@@ -1,4 +1,5 @@
 import { asyncRouter } from '../lib/async-router'
+import messages from './messages'
 import { prisma } from '../lib/prisma'
 import {
   SessionCreateSchema,
@@ -198,5 +199,8 @@ router.delete('/:id/participants/:participantId', async (req, res) => {
   }
   res.status(204).send()
 })
+
+// Keep message endpoints scoped under their owning session.
+router.use('/:sessionId/messages', messages)
 
 export default router

@@ -6,7 +6,7 @@ import { SendMessageSchema } from '@nibhrito/contracts'
 import type { ScenePhase, SceneState } from '@nibhrito/contracts'
 import { ZodError } from 'zod'
 
-const router = asyncRouter()
+const router = asyncRouter({ mergeParams: true })
 const SUMMARY_MESSAGE_THRESHOLD = 24
 const SUMMARY_RECENT_WINDOW = 12
 const SUMMARY_MAX_LENGTH = 4000
@@ -21,7 +21,7 @@ function mapSceneState(scene: { id: string; sessionId: string; location: string 
 }
 
 // GET /api/sessions/:sessionId/messages
-router.get('/session/:sessionId', async (req, res) => {
+router.get('/', async (req, res) => {
   try {
     const messages = await prisma.message.findMany({
       where: { sessionId: req.params.sessionId },
@@ -35,7 +35,7 @@ router.get('/session/:sessionId', async (req, res) => {
 })
 
 // POST /api/sessions/:sessionId/messages
-router.post('/session/:sessionId', async (req, res) => {
+router.post('/', async (req, res) => {
   try {
     const input = SendMessageSchema.parse({
       ...req.body,

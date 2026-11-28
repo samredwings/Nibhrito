@@ -4,8 +4,8 @@ import { Router, type RequestHandler } from 'express'
  * Express 4 does not forward rejected promises to the error middleware, so an
  * async handler that throws leaves the client waiting until it times out.
  */
-export function asyncRouter(): Router {
-  const router = Router()
+export function asyncRouter(options: { mergeParams?: boolean } = {}): Router {
+  const router = Router(options)
   const wrap = (handler: RequestHandler): RequestHandler => (req, res, next) =>
     Promise.resolve(handler(req, res, next)).catch(next)
 
