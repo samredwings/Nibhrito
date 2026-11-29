@@ -1,7 +1,7 @@
 "use client"
 
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from 'react'
-import MessageBubble, { type ChatMessage } from '../../../components/chat/MessageBubble'
+import MessageBubble, { type ChatMessage } from '../../components/chat/MessageBubble'
 
 type SessionCharacter = {
   name: string
