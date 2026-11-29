@@ -283,6 +283,12 @@ router.post('/', async (req, res) => {
     res.end()
     streamClosed = true
   } catch (err) {
+    // Once SSE headers are sent, finish the stream rather than attempting a JSON response.
+    if (res.headersSent) {
+      console.error('Message stream failed:', err)
+      if (!res.writableEnded) res.end()
+      return
+    }
     if (err instanceof ZodError || (err instanceof Error && err.name === 'ZodError')) {
       res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Invalid request data', details: err instanceof ZodError ? err.errors : (err as Error & { errors?: unknown[] }).errors ?? [] })
       return
