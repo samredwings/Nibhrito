@@ -1,6 +1,6 @@
 import { asyncRouter } from '../lib/async-router'
 import { prisma } from '../lib/prisma'
-import { ports } from '../lib/ports'
+import { resolveProvider } from '../lib/providers'
 import { assembleContext, compactSummary } from '@nibhrito/context-engine'
 import { memoryRetriever } from '../services/memory-retriever'
 import { SendMessageSchema } from '@nibhrito/contracts'
@@ -81,6 +81,8 @@ router.post('/', async (req, res) => {
     }
 
     const character = targetParticipant.character
+    const providerResolution = await resolveProvider(input.providerId)
+    const provider = providerResolution.provider
 
     // Persist the user's validated turn before generation. A failed or disconnected
     // generation must never create an assistant row for content that was not produced.
@@ -178,7 +180,7 @@ router.post('/', async (req, res) => {
     }
 
     const startedAt = Date.now()
-    const stream = ports.provider.generate(
+    const stream = provider.generate(
       {
         model: 'default',
         systemPrompt,
@@ -233,7 +235,7 @@ router.post('/', async (req, res) => {
         participantId: targetParticipant.id,
         role: 'ASSISTANT',
         content: assistantContent,
-        provider: ports.provider.id,
+        provider: provider.id,
         model: 'default',
         latencyMs,
       },
@@ -262,10 +264,12 @@ router.post('/', async (req, res) => {
       userMessage,
       assistantMessage,
       meta: {
-        provider: ports.provider.id,
+        provider: provider.id,
+        providerName: provider.name,
+        providerSource: providerResolution.source,
         model: 'default',
         latencyMs,
-        dataLeftDevice: ports.provider.id !== 'fake',
+        dataLeftDevice: provider.id !== 'fake',
         injectedMemoryIds: contextBundle.blocks.find((block) => block.slot === 'MEMORIES')?.sourceIds ?? [],
         injectedLoreIds: [...new Set(
           contextBundle.blocks

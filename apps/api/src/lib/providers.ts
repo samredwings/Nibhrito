@@ -1,0 +1,144 @@
+import type { ProviderAdapter, ProviderConfig } from '@nibhrito/contracts'
+import {
+  createFakeProvider,
+  createHuggingFaceProvider,
+  createOllamaProvider,
+  createOpenRouterProvider,
+} from '@nibhrito/ai-providers'
+import { prisma } from './prisma'
+
+export type ProviderSource = 'requested' | 'default' | 'healthy' | 'fake'
+
+export interface ProviderResolution {
+  provider: ProviderAdapter
+  source: ProviderSource
+}
+
+export type ProviderFactory = (config: ProviderConfig) => ProviderAdapter
+
+function unavailableProvider(config: ProviderConfig, reason: string): ProviderAdapter {
+  return {
+    id: config.id,
+    name: config.name,
+    capabilities: () => ['TEXT'],
+    health: async () => ({ status: 'unavailable', reason }),
+    generate: async function* () {
+      yield {
+        type: 'error' as const,
+        error: {
+          code: 'INTERNAL' as const,
+          message: `${config.name} is unavailable. Check its provider configuration.`,
+          retryable: false,
+        },
+      }
+    },
+  }
+}
+
+function withConfigIdentity(provider: ProviderAdapter, config: ProviderConfig): ProviderAdapter {
+  return { ...provider, id: config.id, name: config.name }
+}
+
+/** Build an adapter from a database row and host-side credentials. Missing configuration
+ * is represented as an unavailable adapter so provider discovery never crashes the API. */
+export function createConfiguredProvider(
+  config: ProviderConfig,
+  env: NodeJS.ProcessEnv = process.env,
+): ProviderAdapter {
+  const adapter = config.adapter.trim().toUpperCase()
+
+  if (adapter === 'OLLAMA') {
+    const baseUrl = config.endpoint?.trim() || env.OLLAMA_URL?.trim()
+    if (!baseUrl) return unavailableProvider(config, 'Ollama endpoint is not configured.')
+    return withConfigIdentity(createOllamaProvider({
+      baseUrl,
+      model: env.OLLAMA_MODEL?.trim() || 'llama3.1',
+    }), config)
+  }
+
+  if (adapter === 'HUGGINGFACE') {
+    const apiKey = env.HUGGINGFACE_API_KEY || env.HUGGINGFACE_API_TOKEN || env.HF_TOKEN
+    const model = env.HUGGINGFACE_MODEL?.trim()
+    if (!apiKey || !model) {
+      return unavailableProvider(config, 'Hugging Face credentials or model configuration are missing.')
+    }
+    return withConfigIdentity(createHuggingFaceProvider({
+      apiKey,
+      model,
+      baseUrl: config.endpoint?.trim() || env.HUGGINGFACE_BASE_URL,
+    }), config)
+  }
+
+  if (adapter === 'OPENROUTER') {
+    const apiKey = env.OPENROUTER_API_KEY
+    const model = env.OPENROUTER_MODEL?.trim()
+    if (!apiKey || !model) {
+      return unavailableProvider(config, 'OpenRouter credentials or model configuration are missing.')
+    }
+    return withConfigIdentity(createOpenRouterProvider({
+      apiKey,
+      model,
+      baseUrl: config.endpoint?.trim() || env.OPENROUTER_BASE_URL,
+      siteUrl: env.OPENROUTER_SITE_URL,
+      appName: env.OPENROUTER_APP_NAME || 'Nibhrito',
+    }), config)
+  }
+
+  if (adapter === 'GGUF') {
+    return unavailableProvider(config, 'The GGUF runtime adapter is not implemented yet.')
+  }
+
+  return unavailableProvider(config, `Unsupported provider adapter: ${config.adapter}.`)
+}
+
+async function healthOf(provider: ProviderAdapter) {
+  try {
+    return await provider.health()
+  } catch {
+    return { status: 'unavailable' as const, reason: 'Provider health check failed.' }
+  }
+}
+
+/** Selects the requested provider first, then a healthy default, then any other
+ * healthy configured provider, and finally the deterministic fake provider. */
+export async function chooseProvider(
+  configs: readonly ProviderConfig[],
+  requestedProviderId?: string,
+  factory: ProviderFactory = createConfiguredProvider,
+  fakeFactory: () => ProviderAdapter = () => createFakeProvider({
+    fixedResponse: 'This is a development response. Configure a provider for a real model.',
+  }),
+): Promise<ProviderResolution> {
+  const enabled = configs.filter((config) => config.isEnabled)
+
+  if (requestedProviderId) {
+    const requested = enabled.find((config) => config.id === requestedProviderId)
+    if (requested) return { provider: factory(requested), source: 'requested' }
+  }
+
+  const defaultConfig = enabled.find((config) => config.isDefault)
+  if (defaultConfig) {
+    const defaultProvider = factory(defaultConfig)
+    if ((await healthOf(defaultProvider)).status === 'healthy') {
+      return { provider: defaultProvider, source: 'default' }
+    }
+  }
+
+  for (const config of enabled) {
+    if (config.id === defaultConfig?.id) continue
+    const provider = factory(config)
+    if ((await healthOf(provider)).status === 'healthy') {
+      return { provider, source: 'healthy' }
+    }
+  }
+
+  return { provider: fakeFactory(), source: 'fake' }
+}
+
+export async function resolveProvider(requestedProviderId?: string): Promise<ProviderResolution> {
+  const configs = await prisma.providerConfig.findMany({
+    where: { isEnabled: true },
+    orderBy: [{ isDefault: 'desc' }, { createdAt: 'asc' }],
+  })
+  return chooseProvider(configs, requestedProviderId)
+}
