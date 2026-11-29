@@ -1,17 +1,15 @@
 import { asyncRouter } from '../lib/async-router'
 import { prisma } from '../lib/prisma'
 import { resolveProvider } from '../lib/providers'
-import { assembleContext, compactSummary } from '@nibhrito/context-engine'
+import { assembleContext } from '@nibhrito/context-engine'
 import { memoryRetriever } from '../services/memory-retriever'
+import { refreshSummary } from '../lib/summarize'
 import { SendMessageSchema } from '@nibhrito/contracts'
 import type { ScenePhase, SceneState } from '@nibhrito/contracts'
 import { ZodError } from 'zod'
 import { openSse, type SseChannel } from '../lib/sse'
 
 const router = asyncRouter({ mergeParams: true })
-const SUMMARY_MESSAGE_THRESHOLD = 24
-const SUMMARY_RECENT_WINDOW = 12
-const SUMMARY_MAX_LENGTH = 4000
 const SSE_HEARTBEAT_MS = 15_000
 
 function isScenePhase(value: string): value is ScenePhase {
@@ -111,10 +109,11 @@ router.post('/', async (req, res) => {
     const sessionMessageCount = await prisma.message.count({ where: { sessionId: input.sessionId } })
     const memoryCandidates = await prisma.memory.findMany({
       where: {
+        isApproved: true,
         OR: [
-          { characterId: character.id },
-          { sessionId: input.sessionId },
           { scope: 'GLOBAL' },
+          { scope: 'CHARACTER', characterId: character.id },
+          { scope: 'SESSION', sessionId: session.id },
         ],
       },
     })
@@ -133,7 +132,11 @@ router.post('/', async (req, res) => {
 
     const allLoreEntries = await prisma.lorebookEntry.findMany({ where: { isEnabled: true } })
     const { triggerLorebook } = await import('@nibhrito/context-engine')
-    const triggeredLoreEntries = triggerLorebook(allLoreEntries, input.content, 5)
+    const triggeredLoreEntries = triggerLorebook(
+      allLoreEntries,
+      orderedMessages,
+      { maxResults: 5, matchMode: 'full-word', messageCount: sessionMessageCount }
+    )
     const loreEntries = triggeredLoreEntries.map((triggered) => triggered.entry)
 
     const contextBundle = assembleContext({
@@ -241,25 +244,6 @@ router.post('/', async (req, res) => {
       },
     })
 
-    // Refresh deterministic rolling context only after a successful assistant turn.
-    try {
-      const messageCount = await prisma.message.count({ where: { sessionId: input.sessionId } })
-      if (messageCount > SUMMARY_MESSAGE_THRESHOLD) {
-        const olderMessages = await prisma.message.findMany({
-          where: { sessionId: input.sessionId },
-          orderBy: { createdAt: 'asc' },
-          take: messageCount - SUMMARY_RECENT_WINDOW,
-        })
-        const summary = compactSummary({
-          messagesToSummarize: olderMessages.map((message) => ({ role: message.role, content: message.content })),
-          maxLength: SUMMARY_MAX_LENGTH,
-        })
-        await prisma.session.update({ where: { id: input.sessionId }, data: { summary: summary.summary } })
-      }
-    } catch (summaryError) {
-      console.error('Failed to update rolling session summary:', summaryError)
-    }
-
     const payload = {
       userMessage,
       assistantMessage,
@@ -285,6 +269,10 @@ router.post('/', async (req, res) => {
     } else {
       res.status(201).json({ data: payload })
     }
+
+    void refreshSummary(input.sessionId).catch((summaryError: unknown) => {
+      console.error('summary refresh failed:', summaryError instanceof Error ? summaryError.message : summaryError)
+    })
   } catch (err) {
     if (channel?.open) {
       channel.send('error', {
