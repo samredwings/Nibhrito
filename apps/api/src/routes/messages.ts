@@ -25,7 +25,7 @@ function mapSceneState(scene: { id: string; sessionId: string; location: string 
 router.get('/', async (req, res) => {
   try {
     const messages = await prisma.message.findMany({
-      where: { sessionId: (req.params as { sessionId: string }).sessionId },
+      where: { sessionId: req.params.sessionId },
       orderBy: { createdAt: 'asc' },
     })
     res.json({ data: messages })
@@ -40,7 +40,7 @@ router.post('/', async (req, res) => {
   try {
     const input = SendMessageSchema.parse({
       ...req.body,
-      sessionId: (req.params as { sessionId: string }).sessionId,
+      sessionId: req.params.sessionId,
     })
 
     // Fetch session with participants and character
