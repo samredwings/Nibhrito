@@ -1,6 +1,7 @@
 import express, { type Express } from 'express'
 import cors from 'cors'
 import routes from './routes'
+import profile from './routes/profile'
 import { errorHandler } from './middleware/error'
 import { localAuth } from './middleware/auth'
 
@@ -13,6 +14,7 @@ export function createApp(): Express {
     res.json({ status: 'ok', version: process.env.APP_VERSION || '0.1.0' })
   })
 
+  app.use('/api/profile', profile)
   app.use('/api', localAuth)
   app.use('/api', routes)
   app.use(errorHandler)
