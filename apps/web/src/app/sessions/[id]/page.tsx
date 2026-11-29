@@ -225,11 +225,13 @@ export default function SessionChatPage({ params }: { params: { id: string } }) 
         throw new Error('The response stream ended before completion.')
       }
 
-      setMessages((current) => current.map((message) => {
-        if (message.id === assistantPlaceholderId) return finalAssistantMessage!
-        if (finalUserMessage && message.id === temporaryId) return finalUserMessage
-        return message
-      }))
+      setMessages((current) => [
+        ...current.filter((message) =>
+          message.id !== temporaryId && message.id !== assistantPlaceholderId
+        ),
+        ...(finalUserMessage ? [finalUserMessage] : []),
+        finalAssistantMessage!,
+      ])
     } catch (sendError) {
       if (!persistedUserMessage) {
         setMessages((current) => current.filter((message) => message.id !== temporaryId))
