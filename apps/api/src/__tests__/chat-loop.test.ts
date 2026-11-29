@@ -8,6 +8,8 @@ const TEST_PIN = '482951'
 const PIN_HEADER = 'x-local-pin'
 
 beforeAll(async () => {
+  // Exercise the PIN gate even if a developer shell disables it for local work.
+  process.env.NIBHRITO_AUTH = 'on'
   // Keep this test deterministic even when the disposable database is reused.
   await prisma.localProfile.deleteMany()
   await request(app)
