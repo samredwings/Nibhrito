@@ -25,7 +25,7 @@ function mapSceneState(scene: { id: string; sessionId: string; location: string 
 router.get('/', async (req, res) => {
   try {
     const messages = await prisma.message.findMany({
-      where: { sessionId: req.params.sessionId },
+      where: { sessionId: (req.params as { sessionId: string }).sessionId },
       orderBy: { createdAt: 'asc' },
     })
     res.json({ data: messages })
@@ -40,7 +40,7 @@ router.post('/', async (req, res) => {
   try {
     const input = SendMessageSchema.parse({
       ...req.body,
-      sessionId: req.params.sessionId,
+      sessionId: (req.params as { sessionId: string }).sessionId,
     })
 
     // Fetch session with participants and character
@@ -110,8 +110,10 @@ router.post('/', async (req, res) => {
     let memories = memoryCandidates
     if (sessionMessageCount > 20) {
       try {
-        memories = (await memoryRetriever.retrieve(input.content, memoryCandidates, 8))
-          .map((result) => result.memory)
+        const rankedMemories = await memoryRetriever.retrieve(input.content, memoryCandidates, 8)
+        memories = rankedMemories
+          .map(({ memory }) => memoryCandidates.find((candidate) => candidate.id === memory.id))
+          .filter((memory): memory is (typeof memoryCandidates)[number] => memory !== undefined)
       } catch (embeddingError) {
         // Keep chat available if a remote embedding endpoint or optional local model is offline.
         console.error('Memory embedding retrieval failed; falling back to scoped memory query:', embeddingError)

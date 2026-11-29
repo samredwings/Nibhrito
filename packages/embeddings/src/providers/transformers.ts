@@ -63,12 +63,15 @@ export class TransformersJsEmbeddingProvider implements EmbeddingProvider {
           )
         }
 
-        const transformers = await import('@huggingface/transformers')
+        // Keep this as a runtime-resolved optional dependency so remote-only deployments
+        // do not need the native ONNX runtime package in their installation graph.
+        const moduleName = '@huggingface/transformers'
+        const transformers = await import(moduleName) as { pipeline: PipelineFactory }
         return transformers.pipeline(
           'feature-extraction',
           this.options.model ?? TRANSFORMERS_MODELS.multilingualMiniLM,
           { device: this.options.device ?? 'wasm' }
-        ) as unknown as FeatureExtractionPipeline
+        )
       })()
     }
     return this.pipelinePromise
