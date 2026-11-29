@@ -1,4 +1,5 @@
 import type { Memory, LorebookEntry, CorpusChunk, SceneState, SessionParticipant } from '@nibhrito/contracts'
+import type { LorebookInjectionPosition, TriggeredLorebookEntry } from './lorebook'
 
 export type ContextSlot =
   | 'IDENTITY'
@@ -15,6 +16,7 @@ export interface ContextBlock {
   text: string
   tokens: number
   sourceIds: string[]
+  injectionPosition?: LorebookInjectionPosition
 }
 
 export interface DroppedBlock {
@@ -53,6 +55,7 @@ export interface AssembleInput {
   rollingSummary?: string | null
   memories: Memory[]
   loreEntries: LorebookEntry[]
+  triggeredLoreEntries?: TriggeredLorebookEntry[]
   corpusChunks: CorpusChunk[]
   userMessage: string
   intensity: number

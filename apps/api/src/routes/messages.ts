@@ -1,7 +1,8 @@
 import { asyncRouter } from '../lib/async-router'
 import { prisma } from '../lib/prisma'
 import { ports } from '../lib/ports'
-import { assembleContext, compactSummary } from '@nibhrito/context-engine'
+import { assembleContext, compactSummary, triggerLorebook } from '@nibhrito/context-engine'
+import { memoryRetriever } from '../services/memory-retriever'
 import { SendMessageSchema } from '@nibhrito/contracts'
 import type { ScenePhase, SceneState } from '@nibhrito/contracts'
 import { ZodError } from 'zod'
@@ -92,8 +93,11 @@ router.post('/', async (req, res) => {
         : undefined,
     }))
 
-    // Fetch memories
-    const memories = await prisma.memory.findMany({
+    const sessionMessageCount = await prisma.message.count({ where: { sessionId: input.sessionId } })
+
+    // Keep the inexpensive scope query for short chats. Long chats additionally rank
+    // approved memories by embedding similarity to the current user message.
+    const memoryCandidates = await prisma.memory.findMany({
       where: {
         OR: [
           { characterId: character.id },
@@ -103,9 +107,28 @@ router.post('/', async (req, res) => {
       },
     })
 
-    // Fetch lorebook
+    let memories = memoryCandidates
+    if (sessionMessageCount > 20) {
+      try {
+        memories = (await memoryRetriever.retrieve(input.content, memoryCandidates, 8))
+          .map((result) => result.memory)
+      } catch (embeddingError) {
+        // Keep chat available if a remote embedding endpoint or optional local model is offline.
+        console.error('Memory embedding retrieval failed; falling back to scoped memory query:', embeddingError)
+      }
+    }
+
+    // Keep the management endpoint as a full enabled-entry list. Runtime prompt assembly
+    // only receives lore entries activated by the recent conversation.
     const loreEntries = await prisma.lorebookEntry.findMany({
       where: { isEnabled: true },
+    })
+    const triggeredLoreEntries = triggerLorebook(loreEntries, orderedMessages, {
+      maxResults: 5,
+      scanDepth: 12,
+      matchMode: 'substring',
+      recursive: true,
+      messageCount: sessionMessageCount,
     })
 
     // Assemble context
@@ -129,6 +152,7 @@ router.post('/', async (req, res) => {
       recentMessages: orderedMessages,
       memories,
       loreEntries,
+      triggeredLoreEntries,
       corpusChunks: [], // TODO: implement corpus retrieval
       userMessage: input.content,
       intensity: input.intensity ?? 5,
@@ -237,9 +261,11 @@ router.post('/', async (req, res) => {
           injectedMemoryIds: contextBundle.blocks
             .find((b) => b.slot === 'MEMORIES')
             ?.sourceIds ?? [],
-          injectedLoreIds: contextBundle.blocks
-            .find((b) => b.slot === 'LOREBOOK')
-            ?.sourceIds ?? [],
+          injectedLoreIds: [...new Set(
+            contextBundle.blocks
+              .flatMap((block) => block.sourceIds)
+              .filter((id) => triggeredLoreEntries.some((item) => item.entry.id === id))
+          )],
         },
       },
     })

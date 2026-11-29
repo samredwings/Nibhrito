@@ -1,5 +1,12 @@
 import type { ContextBlock, ContextSlot, DroppedBlock } from './types'
 
+export interface ContextBlockCandidate {
+  slot: ContextSlot
+  text: string
+  sourceIds: string[]
+  injectionPosition?: ContextBlock['injectionPosition']
+}
+
 // Simple whitespace-based token estimator
 export function estimateTokens(text: string): number {
   if (!text) return 0
@@ -20,7 +27,7 @@ const SLOT_PRIORITY: Record<ContextSlot, number> = {
 }
 
 export function buildBlocksWithBudget(
-  candidateBlocks: Array<{ slot: ContextSlot; text: string; sourceIds: string[] }>,
+  candidateBlocks: ContextBlockCandidate[],
   budget: number
 ): { blocks: ContextBlock[]; dropped: DroppedBlock[]; remaining: number } {
   const selected = new Set<number>()
@@ -55,6 +62,7 @@ export function buildBlocksWithBudget(
       text: candidate.text,
       tokens: estimateTokens(candidate.text),
       sourceIds: candidate.sourceIds,
+      ...(candidate.injectionPosition ? { injectionPosition: candidate.injectionPosition } : {}),
     }))
 
   const dropped = [...droppedByIndex.entries()]

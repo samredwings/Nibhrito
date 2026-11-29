@@ -3,13 +3,81 @@ import type {
   ContextBundle,
   ContextSlot,
 } from './types'
+import type { ContextBlockCandidate } from './budget'
 import { rankMemories } from './ranking'
-import { triggerLorebook } from './lore-trigger'
-import { compactSummary } from './summary'
-import { buildBlocksWithBudget, estimateTokens } from './budget'
+import { triggerLorebook, type TriggeredLorebookEntry } from './lorebook'
+import { buildBlocksWithBudget } from './budget'
+
+const CONTEXT_SLOT_NAMES = new Set<ContextSlot>([
+  'IDENTITY',
+  'SCENE_STATE',
+  'RECENT_TURNS',
+  'ROLLING_SUMMARY',
+  'MEMORIES',
+  'LOREBOOK',
+  'CORPUS',
+  'USER_MESSAGE',
+])
+
+function loreText(entry: TriggeredLorebookEntry): string {
+  const keywords = entry.matchedKeywords.length > 0 ? `[${entry.matchedKeywords.join(', ')}] ` : ''
+  return `${keywords}${entry.content}`
+}
+
+function recentTurnsWithDepthLore(
+  messages: AssembleInput['recentMessages'],
+  lore: TriggeredLorebookEntry[]
+): { text: string; sourceIds: string[] } {
+  const lines: string[] = []
+  const sourceIds: string[] = []
+  const before = new Map<number, TriggeredLorebookEntry[]>()
+  const after = new Map<number, TriggeredLorebookEntry[]>()
+  const unanchored: TriggeredLorebookEntry[] = []
+
+  for (const item of lore) {
+    if (item.injectionPosition.kind !== 'depth') continue
+    if (messages.length === 0) {
+      unanchored.push(item)
+      continue
+    }
+
+    const position = item.injectionPosition
+    const index = position.from === 'end'
+      ? messages.length - 1 - position.depth
+      : position.depth
+
+    if (index < 0 || index >= messages.length) {
+      unanchored.push(item)
+      continue
+    }
+
+    const bucket = position.placement === 'before' ? before : after
+    const entries = bucket.get(index) ?? []
+    entries.push(item)
+    bucket.set(index, entries)
+  }
+
+  const appendEntries = (items: TriggeredLorebookEntry[]) => {
+    for (const item of items) {
+      lines.push(`[Lorebook] ${loreText(item)}`)
+      sourceIds.push(item.entry.id)
+    }
+  }
+
+  messages.forEach((message, index) => {
+    appendEntries(before.get(index) ?? [])
+    const prefix = message.participantName ? `${message.participantName}: ` : `${message.role}: `
+    lines.push(prefix + message.content)
+    appendEntries(after.get(index) ?? [])
+  })
+
+  appendEntries(unanchored)
+
+  return { text: lines.join('\n'), sourceIds }
+}
 
 export function assembleContext(input: AssembleInput): ContextBundle {
-  const candidateBlocks: Array<{ slot: ContextSlot; text: string; sourceIds: string[] }> = []
+  const candidateBlocks: ContextBlockCandidate[] = []
 
   // 1. Identity
   const identityParts = [
@@ -44,7 +112,7 @@ export function assembleContext(input: AssembleInput): ContextBundle {
     })
   }
 
-  // 3. Session Summary
+  // 3. Session Summary. The route passes the persisted session.summary here.
   if (input.session.summary) {
     candidateBlocks.push({
       slot: 'ROLLING_SUMMARY',
@@ -53,19 +121,23 @@ export function assembleContext(input: AssembleInput): ContextBundle {
     })
   }
 
-  // 4. Recent Messages (last 12)
-  if (input.recentMessages.length > 0) {
-    const recentTexts = input.recentMessages
-      .map((m) => {
-        const prefix = m.participantName ? `${m.participantName}: ` : `${m.role}: `
-        return prefix + m.content
-      })
-      .join('\n')
+  // 4. Recent messages, with depth-position lore inserted around the intended turn.
+  const triggered = input.triggeredLoreEntries ?? triggerLorebook(
+    input.loreEntries,
+    [...input.recentMessages, { role: 'USER', content: input.userMessage }],
+    { maxResults: 5 }
+  )
 
+  const depthLore = triggered.filter((item) => item.injectionPosition.kind === 'depth')
+  const recent = input.recentMessages.length > 0 || depthLore.length > 0
+    ? recentTurnsWithDepthLore(input.recentMessages, depthLore)
+    : { text: '', sourceIds: [] as string[] }
+
+  if (recent.text) {
     candidateBlocks.push({
       slot: 'RECENT_TURNS',
-      text: `Recent conversation:\n${recentTexts}`,
-      sourceIds: [],
+      text: `Recent conversation:\n${recent.text}`,
+      sourceIds: recent.sourceIds,
     })
   }
 
@@ -93,20 +165,21 @@ export function assembleContext(input: AssembleInput): ContextBundle {
     }
   }
 
-  // 6. Lorebook (triggered)
-  if (input.loreEntries.length > 0) {
-    const triggered = triggerLorebook(input.loreEntries, input.userMessage, 5)
-    if (triggered.length > 0) {
-      const loreTexts = triggered
-        .map((t) => `[${t.matchedKeywords.join(', ')}] ${t.entry.content}`)
-        .join('\n')
-
-      candidateBlocks.push({
-        slot: 'LOREBOOK',
-        text: `World knowledge:\n${loreTexts}`,
-        sourceIds: triggered.map((t) => t.entry.id),
-      })
-    }
+  // 6. Lorebook. Entries may target a canonical context slot or a turn depth.
+  const slotLore = triggered.filter((item) => item.injectionPosition.kind === 'slot')
+  for (const item of slotLore) {
+    const requestedSlot = item.injectionPosition.kind === 'slot'
+      ? item.injectionPosition.slot as ContextSlot
+      : 'LOREBOOK'
+    const slot = CONTEXT_SLOT_NAMES.has(requestedSlot) && requestedSlot !== 'USER_MESSAGE'
+      ? requestedSlot
+      : 'LOREBOOK'
+    candidateBlocks.push({
+      slot,
+      text: `Lorebook context:\n${loreText(item)}`,
+      sourceIds: [item.entry.id],
+      injectionPosition: item.injectionPosition,
+    })
   }
 
   // 7. Corpus Chunks
@@ -129,15 +202,29 @@ export function assembleContext(input: AssembleInput): ContextBundle {
     sourceIds: [],
   })
 
-  // Build with budget
-  const { blocks, dropped, remaining } = buildBlocksWithBudget(
-    candidateBlocks,
-    input.tokenBudget
-  )
+  const slotOrder: Record<ContextSlot, number> = {
+    IDENTITY: 0,
+    SCENE_STATE: 1,
+    ROLLING_SUMMARY: 2,
+    RECENT_TURNS: 3,
+    MEMORIES: 4,
+    LOREBOOK: 5,
+    CORPUS: 6,
+    USER_MESSAGE: 7,
+  }
+  const orderedCandidates = candidateBlocks
+    .map((candidate, index) => ({ candidate, index }))
+    .sort((a, b) =>
+      slotOrder[a.candidate.slot] - slotOrder[b.candidate.slot] ||
+      a.index - b.index
+    )
+    .map(({ candidate }) => candidate)
+
+  const { blocks, dropped } = buildBlocksWithBudget(orderedCandidates, input.tokenBudget)
 
   return {
     blocks,
-    totalTokens: blocks.reduce((sum, b) => sum + b.tokens, 0),
+    totalTokens: blocks.reduce((sum, block) => sum + block.tokens, 0),
     dropped,
   }
 }

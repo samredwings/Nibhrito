@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { assembleContext } from '../assembler'
 import { buildBlocksWithBudget, estimateTokens } from '../budget'
 import type { ContextSlot } from '../types'
+import type { LorebookEntry } from '@nibhrito/contracts'
 
 const baseInput = {
   character: { id: 'char-1', name: 'Mira', language: 'en' },
@@ -23,6 +24,59 @@ describe('assembleContext', () => {
       'IDENTITY', 'RECENT_TURNS', 'USER_MESSAGE',
     ])
     expect(result.blocks.at(-1)?.slot).toBe('USER_MESSAGE')
+  })
+
+  it('includes the persisted session summary in the rolling-summary system block', () => {
+    const result = assembleContext({
+      ...baseInput,
+      session: { ...baseInput.session, summary: 'Mira promised to return before dawn.' },
+      tokenBudget: 4000,
+    })
+    const summary = result.blocks.find((block) => block.slot === 'ROLLING_SUMMARY')
+    expect(summary?.text).toContain('Mira promised to return before dawn.')
+  })
+
+  it('places slot-position lore beside the context block it targets', () => {
+    const entry: LorebookEntry = {
+      id: 'identity-entry',
+      keywords: 'lantern',
+      content: '{{position::IDENTITY}}The lantern bears the royal seal.',
+      priority: 6,
+      scope: 'GLOBAL',
+      isEnabled: true,
+      createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    }
+    const result = assembleContext({
+      ...baseInput,
+      recentMessages: [{ role: 'USER', content: 'The lantern is glowing.' }],
+      loreEntries: [entry],
+      userMessage: 'The lantern is glowing.',
+      tokenBudget: 4000,
+    })
+    const identityBlocks = result.blocks.filter((block) => block.slot === 'IDENTITY')
+    expect(identityBlocks).toHaveLength(2)
+    expect(identityBlocks[1].text).toContain('The lantern bears the royal seal.')
+  })
+
+  it('places depth-position lore in the recent-turn block', () => {
+    const entry: LorebookEntry = {
+      id: 'depth-entry',
+      keywords: 'moon',
+      content: '{{depth::0}}Moonlight falls across the courtyard.',
+      priority: 7,
+      scope: 'GLOBAL',
+      isEnabled: true,
+      createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    }
+    const result = assembleContext({
+      ...baseInput,
+      recentMessages: [{ role: 'USER', content: 'The moon is bright.' }],
+      loreEntries: [entry],
+      userMessage: 'The moon is bright.',
+      tokenBudget: 4000,
+    })
+    const recent = result.blocks.find((block) => block.slot === 'RECENT_TURNS')
+    expect(recent?.text).toContain('[Lorebook] [moon] Moonlight falls across the courtyard.')
   })
 })
 

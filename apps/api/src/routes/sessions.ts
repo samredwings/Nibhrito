@@ -10,7 +10,7 @@ import {
 const router = asyncRouter()
 
 const select = {
-  participants: { include: { character: true } },
+  participants: { include: { character: { include: { visualProfile: true } } } },
 } as const
 
 // GET /api/sessions

@@ -16,6 +16,9 @@
       ],
       "@nibhrito/ai-providers": [
         "../../packages/ai-providers/src"
+      ],
+      "@nibhrito/embeddings": [
+        "../../packages/embeddings/src"
       ]
     }
   },

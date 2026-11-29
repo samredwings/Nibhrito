@@ -1,6 +1,7 @@
 import { asyncRouter } from '../lib/async-router'
 import type { Prisma } from '@prisma/client'
 import { prisma } from '../lib/prisma'
+import { memoryRetriever } from '../services/memory-retriever'
 import { MemoryCreateSchema, MemoryUpdateSchema } from '@nibhrito/contracts'
 import { ZodError } from 'zod'
 
@@ -39,6 +40,11 @@ router.post('/', async (req, res) => {
   try {
     const data = MemoryCreateSchema.parse(req.body)
     const memory = await prisma.memory.create({ data })
+    try {
+      await memoryRetriever.upsert(memory)
+    } catch (embeddingError) {
+      console.error('Failed to embed newly created memory; it will be indexed on next retrieval:', embeddingError)
+    }
     res.status(201).json({ data: memory })
   } catch (err) { sendError(res, err, 'create') }
 })
@@ -47,6 +53,11 @@ router.patch('/:id', async (req, res) => {
   try {
     const data = MemoryUpdateSchema.parse(req.body)
     const memory = await prisma.memory.update({ where: { id: req.params.id }, data })
+    try {
+      await memoryRetriever.upsert(memory)
+    } catch (embeddingError) {
+      console.error('Failed to refresh updated memory embedding:', embeddingError)
+    }
     res.json({ data: memory })
   } catch (err) { sendError(res, err, 'update') }
 })
@@ -54,6 +65,11 @@ router.patch('/:id', async (req, res) => {
 router.post('/:id/approve', async (req, res) => {
   try {
     const memory = await prisma.memory.update({ where: { id: req.params.id }, data: { isApproved: true } })
+    try {
+      await memoryRetriever.upsert(memory)
+    } catch (embeddingError) {
+      console.error('Failed to embed approved memory:', embeddingError)
+    }
     res.json({ data: memory })
   } catch (err) { sendError(res, err, 'approve') }
 })
@@ -61,6 +77,7 @@ router.post('/:id/approve', async (req, res) => {
 router.delete('/:id', async (req, res) => {
   try {
     await prisma.memory.delete({ where: { id: req.params.id } })
+    memoryRetriever.remove(req.params.id)
     res.status(204).send()
   } catch (err) { sendError(res, err, 'delete') }
 })
