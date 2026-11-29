@@ -6,11 +6,10 @@ import { prisma } from '../lib/prisma'
 const app = createApp()
 const TEST_PIN = '482951'
 const PIN_HEADER = 'x-local-pin'
+const previousAuthMode = process.env.NIBHRITO_AUTH
 
 beforeAll(async () => {
-  // Exercise the PIN gate even if a developer shell disables it for local work.
   process.env.NIBHRITO_AUTH = 'on'
-  // Keep this test deterministic even when the disposable database is reused.
   await prisma.localProfile.deleteMany()
   await request(app)
     .post('/api/profile/setup')
@@ -19,7 +18,6 @@ beforeAll(async () => {
 })
 
 beforeEach(async () => {
-  // Respect foreign-key dependencies and leave the local profile in place.
   await prisma.message.deleteMany()
   await prisma.sceneState.deleteMany()
   await prisma.sessionParticipant.deleteMany()
@@ -31,6 +29,9 @@ beforeEach(async () => {
 })
 
 afterAll(async () => {
+  await prisma.localProfile.deleteMany()
+  if (previousAuthMode === undefined) delete process.env.NIBHRITO_AUTH
+  else process.env.NIBHRITO_AUTH = previousAuthMode
   await prisma.$disconnect()
 })
 
@@ -45,7 +46,6 @@ async function createCharacter(name = 'Mira'): Promise<{ id: string; name: strin
       backstory: 'Grew up beside the river.',
     })
     .expect(201)
-
   return response.body.data as { id: string; name: string }
 }
 
@@ -64,7 +64,6 @@ async function createSession(characterId: string): Promise<{
       characterIds: [characterId],
     })
     .expect(201)
-
   return response.body.data
 }
 
@@ -72,7 +71,6 @@ describe('the database-backed chat loop', () => {
   it('creates a character and a session with its cast attached', async () => {
     const character = await createCharacter()
     const session = await createSession(character.id)
-
     expect(session.participants).toHaveLength(1)
     expect(session.participants[0].characterId).toBe(character.id)
     expect(session.sceneState.presentIds).toContain(character.id)
@@ -94,27 +92,20 @@ describe('the database-backed chat loop', () => {
   it('stores a user and assistant turn and reads them back in order', async () => {
     const character = await createCharacter()
     const session = await createSession(character.id)
-
     const sent = await request(app)
       .post(`/api/sessions/${session.id}/messages`)
       .set(PIN_HEADER, TEST_PIN)
       .set('accept', 'application/json')
       .send({ content: 'The rain is starting again.' })
       .expect(201)
-
     expect(sent.body.data.userMessage.role).toBe('USER')
     expect(sent.body.data.assistantMessage.role).toBe('ASSISTANT')
     expect(sent.body.data.assistantMessage.content.length).toBeGreaterThan(0)
-
     const read = await request(app)
       .get(`/api/sessions/${session.id}/messages`)
       .set(PIN_HEADER, TEST_PIN)
       .expect(200)
-
-    expect(read.body.data.map((message: { role: string }) => message.role)).toEqual([
-      'USER',
-      'ASSISTANT',
-    ])
+    expect(read.body.data.map((message: { role: string }) => message.role)).toEqual(['USER', 'ASSISTANT'])
     expect(read.body.data[0].content).toBe('The rain is starting again.')
   })
 
@@ -122,7 +113,6 @@ describe('the database-backed chat loop', () => {
     const orphan = await prisma.session.create({
       data: { title: 'Orphan', mode: 'CHARACTER_FIRST', language: 'en' },
     })
-
     await request(app)
       .post(`/api/sessions/${orphan.id}/messages`)
       .set(PIN_HEADER, TEST_PIN)
@@ -131,14 +121,7 @@ describe('the database-backed chat loop', () => {
   })
 
   it('rejects a wrong PIN and accepts the configured PIN', async () => {
-    await request(app)
-      .get('/api/sessions')
-      .set(PIN_HEADER, '0000')
-      .expect(401)
-
-    await request(app)
-      .get('/api/sessions')
-      .set(PIN_HEADER, TEST_PIN)
-      .expect(200)
+    await request(app).get('/api/sessions').set(PIN_HEADER, '0000').expect(401)
+    await request(app).get('/api/sessions').set(PIN_HEADER, TEST_PIN).expect(200)
   })
 })
