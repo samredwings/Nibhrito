@@ -166,7 +166,7 @@ export default function SessionChatPage({ params }: { params: { id: string } }) 
       // Render the assistant bubble immediately, then append each incoming delta.
       assistantPlaceholderId = `assistant-${Date.now()}`
       setMessages((current) => [
-        ...current.filter((message) => message.id !== temporaryId),
+        ...current,
         {
           id: assistantPlaceholderId!,
           role: 'ASSISTANT',
