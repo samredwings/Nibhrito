@@ -1,6 +1,12 @@
 import { execFileSync } from 'node:child_process'
 import { URL } from 'node:url'
 
+// Keep legacy route tests in their historical unauthenticated mode by default.
+// The chat-loop suite explicitly enables auth while exercising the PIN gate.
+if (process.env.NIBHRITO_AUTH === undefined) {
+  process.env.NIBHRITO_AUTH = 'off'
+}
+
 /**
  * Apply migrations once before the API integration suite. Never allow this
  * suite to point at a developer database: the tests truncate its tables.
