@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "prisma": {
-    "seed": "tsx prisma/seed.ts"
+    "seed": "prisma generate --schema=prisma/schema.prisma && tsx prisma/seed.ts"
   },
   "scripts": {
     "dev": "prisma generate --schema=prisma/schema.prisma && tsx watch src/index.ts",
@@ -16,7 +16,7 @@
     "db:migrate": "prisma migrate dev",
     "db:generate": "prisma generate --schema=prisma/schema.prisma",
     "db:studio": "prisma studio",
-    "db:seed": "tsx prisma/seed.ts",
+    "db:seed": "prisma generate --schema=prisma/schema.prisma && tsx prisma/seed.ts",
     "auth:set-pin": "tsx scripts/set-local-pin.ts"
   },
   "dependencies": {
@@ -25,7 +25,7 @@
     "@nibhrito/ai-providers": "workspace:*",
     "@prisma/client": "^5.10.0",
     "express": "^4.18.3",
-    "cors": "^2.8.5",
+    "cors": "^2.8.17",
     "zod": "^3.22.4",
     "dotenv": "^16.4.5",
     "@nibhrito/embeddings": "workspace:*"
