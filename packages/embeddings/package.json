@@ -12,14 +12,6 @@
   "dependencies": {
     "@nibhrito/contracts": "workspace:*"
   },
-  "peerDependencies": {
-    "@huggingface/transformers": "^3.0.0"
-  },
-  "peerDependenciesMeta": {
-    "@huggingface/transformers": {
-      "optional": true
-    }
-  },
   "devDependencies": {
     "typescript": "^5.4.0",
     "vitest": "^1.3.0"
