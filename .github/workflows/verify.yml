@@ -31,7 +31,13 @@ jobs:
       - name: Verify idempotent database seed
         run: |
           pnpm --filter @nibhrito/api db:seed
+          counts() {
+            pnpm --filter @nibhrito/api exec tsx -e 'import { PrismaClient } from "@prisma/client"; const p = new PrismaClient(); Promise.all([p.character.count(), p.memory.count(), p.lorebookEntry.count(), p.session.count(), p.sessionParticipant.count(), p.sceneState.count(), p.providerConfig.count()]).then((values) => console.log(JSON.stringify(values))).finally(() => p.$disconnect())'
+          }
+          before="$(counts)"
           pnpm --filter @nibhrito/api db:seed
+          after="$(counts)"
+          test "$before" = "$after"
       - run: pnpm typecheck
       - run: pnpm build
       - run: pnpm test
