@@ -177,10 +177,10 @@ export default function SessionChatPage({ params }: { params: { id: string } }) 
 
       function processFrame(frame: string) {
         const data = frame
-          .split(/\\r?\\n/)
+          .split(/\r?\n/)
           .filter((line) => line.startsWith('data:'))
           .map((line) => line.slice(5).trimStart())
-          .join('\\n')
+          .join('\n')
         if (!data || data === '[DONE]') return
 
         let streamEvent: {
@@ -214,7 +214,7 @@ export default function SessionChatPage({ params }: { params: { id: string } }) 
         const { done, value } = await reader.read()
         if (done) break
         buffer += decoder.decode(value, { stream: true })
-        const frames = buffer.split(/\\r?\\n\\r?\\n/)
+        const frames = buffer.split(/\r?\n\r?\n/)
         buffer = frames.pop() ?? ''
         for (const frame of frames) processFrame(frame)
       }
