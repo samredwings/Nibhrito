@@ -13,7 +13,8 @@ export async function setup(): Promise<void> {
 
   let databaseName: string
   try {
-    databaseName = decodeURIComponent(new URL(databaseUrl).pathname.replace(/^\\/+/, ''))
+    const pathname = new URL(databaseUrl).pathname
+    databaseName = decodeURIComponent(pathname.slice(pathname.lastIndexOf('/') + 1))
   } catch {
     throw new Error('API integration tests require a valid DATABASE_URL.')
   }
