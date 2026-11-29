@@ -1,3 +1,4 @@
+import { ZodError } from 'zod'
 import { asyncRouter } from '../lib/async-router'
 import messages from './messages'
 import { prisma } from '../lib/prisma'
@@ -61,51 +62,64 @@ router.get('/:id', async (req, res) => {
 
 // POST /api/sessions
 router.post('/', async (req, res) => {
-  const input = SessionCreateSchema.parse(req.body)
-  const characterIds = input.characterIds
+  try {
+    const input = SessionCreateSchema.parse(req.body)
+    const characterIds = input.characterIds
 
-  const found = await prisma.character.findMany({
-    where: { id: { in: characterIds } },
-    select: { id: true, name: true },
-  })
-  if (found.length !== characterIds.length) {
-    const known = new Set(found.map((character) => character.id))
-    res.status(400).json({
-      error: 'UNKNOWN_CHARACTER',
-      message: 'One or more characters do not exist',
-      details: characterIds.filter((id) => !known.has(id)),
+    const found = await prisma.character.findMany({
+      where: { id: { in: characterIds } },
+      select: { id: true, name: true },
     })
-    return
+    if (found.length !== characterIds.length) {
+      const known = new Set(found.map((c) => c.id))
+      res.status(400).json({
+        error: 'UNKNOWN_CHARACTER',
+        message: 'One or more characters do not exist',
+        details: characterIds.filter((id) => !known.has(id)),
+      })
+      return
+    }
+
+    const session = await prisma.$transaction(async (tx) => {
+      const created = await tx.session.create({
+        data: {
+          title: input.title,
+          mode: input.mode,
+          language: input.language,
+        },
+      })
+      await tx.sessionParticipant.createMany({
+        data: found.map((c) => ({
+          sessionId: created.id,
+          characterId: c.id,
+          displayName: c.name,
+        })),
+      })
+      await tx.sceneState.create({
+        data: {
+          sessionId: created.id,
+          presentIds: found.map((c) => c.id),
+        },
+      })
+      return tx.session.findUniqueOrThrow({
+        where: { id: created.id },
+        include: { participants: { include: { character: true } }, sceneState: true },
+      })
+    })
+
+    res.status(201).json({ data: session })
+  } catch (err) {
+    if (err instanceof ZodError || (err instanceof Error && err.name === 'ZodError')) {
+      res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'Invalid request data',
+        details: err instanceof ZodError ? err.errors : (err as Error & { errors?: unknown[] }).errors ?? [],
+      })
+      return
+    }
+    console.error('Failed to create session:', err)
+    res.status(500).json({ error: 'CREATE_FAILED', message: 'Could not create session' })
   }
-
-  const session = await prisma.$transaction(async (tx) => {
-    const created = await tx.session.create({
-      data: {
-        title: input.title,
-        mode: input.mode,
-        language: input.language,
-      },
-    })
-    await tx.sessionParticipant.createMany({
-      data: found.map((character) => ({
-        sessionId: created.id,
-        characterId: character.id,
-        displayName: character.name,
-      })),
-    })
-    await tx.sceneState.create({
-      data: {
-        sessionId: created.id,
-        presentIds: found.map((character) => character.id),
-      },
-    })
-    return tx.session.findUniqueOrThrow({
-      where: { id: created.id },
-      include: { ...select, sceneState: true },
-    })
-  })
-
-  res.status(201).json({ data: session })
 })
 
 // PATCH /api/sessions/:id
