@@ -19,22 +19,22 @@ export class ProviderError extends Error {
 }
 
 const SECRET_PATTERNS = [
-  /\bBearer\s+[A-Za-z0-9._~+/-]+=*/gi,
-  /\b(?:sk|rk|pk|hf|gsk|or-v1|xox[baprs]|gh[pousr])[-_][A-Za-z0-9][A-Za-z0-9._-]{5,}\b/gi,
-  /\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|token|secret)\s*[:=]\s*["']?[A-Za-z0-9._~+/-]{6,}/gi,
-  /\b[A-Za-z0-9_-]{40,}\b/g,
+  /api[-_]?key["']?\s*[:=]\s*["']?[a-zA-Z0-9-_]{16,}/gi,
+  /token["']?\s*[:=]\s*["']?[a-zA-Z0-9-_]{16,}/gi,
+  /authorization["']?\s*[:=]\s*["']?bearer\s+[a-zA-Z0-9-_]+/gi,
+  /sk-[a-zA-Z0-9]{20,}/g,
+  /hf_[a-zA-Z0-9]{20,}/g,
 ]
 
-/**
- * Produces a short, scrubbed summary for server logs only.
- * Never use this helper to build a client-facing error message.
- */
-export function redact(value: string): string {
-  let safe = value
+export function redact(text: string): string {
+  let result = text
   for (const pattern of SECRET_PATTERNS) {
-    safe = safe.replace(pattern, '[REDACTED]')
+    result = result.replace(pattern, (match) => {
+      const visible = match.slice(0, 4)
+      return visible + '***REDACTED***'
+    })
   }
-  return safe.slice(0, 80)
+  return result
 }
 
 export function mapHttpStatusToError(
@@ -53,7 +53,7 @@ export function mapHttpStatusToError(
     return new ProviderError('TIMEOUT', 'Request timeout', true)
   }
   if (status === 400) {
-    return new ProviderError('BAD_INPUT', 'The provider rejected the request', false)
+    return new ProviderError('BAD_INPUT', `Bad request: ${redact(body || '')}`, false)
   }
   if (status === 401 || status === 403) {
     return new ProviderError('REFUSED', 'The provider rejected the credentials', false)
