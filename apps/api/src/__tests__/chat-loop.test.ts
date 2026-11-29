@@ -1,0 +1,142 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import request from 'supertest'
+import { createApp } from '../app'
+import { prisma } from '../lib/prisma'
+
+const app = createApp()
+const TEST_PIN = '482951'
+const PIN_HEADER = 'x-local-pin'
+
+beforeAll(async () => {
+  // Keep this test deterministic even when the disposable database is reused.
+  await prisma.localProfile.deleteMany()
+  await request(app)
+    .post('/api/profile/setup')
+    .send({ pin: TEST_PIN, name: 'Integration Test' })
+    .expect(201)
+})
+
+beforeEach(async () => {
+  // Respect foreign-key dependencies and leave the local profile in place.
+  await prisma.message.deleteMany()
+  await prisma.sceneState.deleteMany()
+  await prisma.sessionParticipant.deleteMany()
+  await prisma.session.deleteMany()
+  await prisma.memory.deleteMany()
+  await prisma.lorebookEntry.deleteMany()
+  await prisma.providerConfig.deleteMany()
+  await prisma.character.deleteMany()
+})
+
+afterAll(async () => {
+  await prisma.$disconnect()
+})
+
+async function createCharacter(name = 'Mira'): Promise<{ id: string; name: string }> {
+  const response = await request(app)
+    .post('/api/characters')
+    .set(PIN_HEADER, TEST_PIN)
+    .send({
+      name,
+      language: 'bn',
+      personality: 'Guarded, warm underneath.',
+      backstory: 'Grew up beside the river.',
+    })
+    .expect(201)
+
+  return response.body.data as { id: string; name: string }
+}
+
+async function createSession(characterId: string): Promise<{
+  id: string
+  participants: Array<{ characterId: string }>
+  sceneState: { presentIds: string[] }
+}> {
+  const response = await request(app)
+    .post('/api/sessions')
+    .set(PIN_HEADER, TEST_PIN)
+    .send({
+      title: 'Rain on the ghat',
+      mode: 'CHARACTER_FIRST',
+      language: 'bn',
+      characterIds: [characterId],
+    })
+    .expect(201)
+
+  return response.body.data
+}
+
+describe('the database-backed chat loop', () => {
+  it('creates a character and a session with its cast attached', async () => {
+    const character = await createCharacter()
+    const session = await createSession(character.id)
+
+    expect(session.participants).toHaveLength(1)
+    expect(session.participants[0].characterId).toBe(character.id)
+    expect(session.sceneState.presentIds).toContain(character.id)
+  })
+
+  it('rejects a session whose character does not exist', async () => {
+    await request(app)
+      .post('/api/sessions')
+      .set(PIN_HEADER, TEST_PIN)
+      .send({
+        title: 'Ghost',
+        mode: 'CHARACTER_FIRST',
+        language: 'en',
+        characterIds: ['11111111-1111-4111-8111-111111111111'],
+      })
+      .expect(400)
+  })
+
+  it('stores a user and assistant turn and reads them back in order', async () => {
+    const character = await createCharacter()
+    const session = await createSession(character.id)
+
+    const sent = await request(app)
+      .post(`/api/sessions/${session.id}/messages`)
+      .set(PIN_HEADER, TEST_PIN)
+      .set('accept', 'application/json')
+      .send({ content: 'The rain is starting again.' })
+      .expect(201)
+
+    expect(sent.body.data.userMessage.role).toBe('USER')
+    expect(sent.body.data.assistantMessage.role).toBe('ASSISTANT')
+    expect(sent.body.data.assistantMessage.content.length).toBeGreaterThan(0)
+
+    const read = await request(app)
+      .get(`/api/sessions/${session.id}/messages`)
+      .set(PIN_HEADER, TEST_PIN)
+      .expect(200)
+
+    expect(read.body.data.map((message: { role: string }) => message.role)).toEqual([
+      'USER',
+      'ASSISTANT',
+    ])
+    expect(read.body.data[0].content).toBe('The rain is starting again.')
+  })
+
+  it('refuses to answer in a session with no participants', async () => {
+    const orphan = await prisma.session.create({
+      data: { title: 'Orphan', mode: 'CHARACTER_FIRST', language: 'en' },
+    })
+
+    await request(app)
+      .post(`/api/sessions/${orphan.id}/messages`)
+      .set(PIN_HEADER, TEST_PIN)
+      .send({ content: 'Anyone there?' })
+      .expect(400)
+  })
+
+  it('rejects a wrong PIN and accepts the configured PIN', async () => {
+    await request(app)
+      .get('/api/sessions')
+      .set(PIN_HEADER, '0000')
+      .expect(401)
+
+    await request(app)
+      .get('/api/sessions')
+      .set(PIN_HEADER, TEST_PIN)
+      .expect(200)
+  })
+})
