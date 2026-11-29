@@ -1,0 +1,157 @@
+export const API_BASE = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api').replace(/\/+$/, '')
+
+let pinCache: string | null = null
+
+/** The local PIN lives in memory for this browser tab only. */
+export function setPin(pin: string): void {
+  pinCache = pin
+}
+
+function requestHeaders(json = false): Record<string, string> {
+  return {
+    ...(json ? { 'content-type': 'application/json' } : {}),
+    ...(pinCache ? { 'x-local-pin': pinCache } : {}),
+  }
+}
+
+export class ApiError extends Error {
+  constructor(public readonly status: number, public readonly code: string, message: string) {
+    super(message)
+    this.name = 'ApiError'
+  }
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const response = await fetch(`${API_BASE}${path}`, {
+    ...init,
+    headers: { ...requestHeaders(init.body !== undefined), ...(init.headers as Record<string, string> | undefined) },
+    cache: 'no-store',
+  })
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({})) as { error?: string; message?: string }
+    throw new ApiError(response.status, body.error ?? 'UNKNOWN', body.message ?? response.statusText)
+  }
+  if (response.status === 204) return undefined as T
+  const payload = await response.json() as { data?: T } & T
+  return (payload.data ?? payload) as T
+}
+
+export interface CharacterSummary {
+  id: string
+  name: string
+  language: string
+}
+
+export interface SessionSummary {
+  id: string
+  title: string
+  mode: string
+  status: string
+  language: string
+  participants?: Array<{ id: string; displayName: string; characterId: string }>
+}
+
+export interface ChatMessage {
+  id: string
+  role: 'USER' | 'ASSISTANT' | 'SYSTEM'
+  content: string
+  participantId?: string | null
+  createdAt: string
+}
+
+interface SessionDetail extends SessionSummary {
+  messages: ChatMessage[]
+}
+
+export interface StreamFailure {
+  code: string
+  message: string
+  retryable: boolean
+}
+
+export interface StreamHandlers {
+  onToken(text: string): void
+  onDone(payload: { userMessage: ChatMessage; assistantMessage: ChatMessage; meta?: unknown }): void
+  onError(error: StreamFailure): void
+}
+
+function parseFrame(frame: string, handlers: StreamHandlers): boolean {
+  const lines = frame.split(/\r?\n/)
+  const event = lines.find((line) => line.startsWith('event:'))?.slice(6).trim()
+  const data = lines.filter((line) => line.startsWith('data:')).map((line) => line.slice(5).trimStart()).join('\n')
+  if (!event || !data) return false
+
+  try {
+    const payload = JSON.parse(data) as {
+      text?: string
+      data?: { userMessage: ChatMessage; assistantMessage: ChatMessage; meta?: unknown }
+      error?: StreamFailure
+    }
+    if (event === 'token' && typeof payload.text === 'string') handlers.onToken(payload.text)
+    else if (event === 'done' && payload.data?.assistantMessage) handlers.onDone(payload.data)
+    else if (event === 'error' && payload.error) handlers.onError(payload.error)
+    return event === 'done' || event === 'error'
+  } catch {
+    handlers.onError({ code: 'INVALID_STREAM', message: 'The server sent an unreadable response.', retryable: true })
+    return true
+  }
+}
+
+export const api = {
+  listSessions: () => request<SessionSummary[]>('/sessions'),
+  getSession: (id: string) => request<SessionDetail>(`/sessions/${encodeURIComponent(id)}`),
+  createCharacter: (input: { name: string; personality?: string; backstory?: string; language?: string }) =>
+    request<CharacterSummary>('/characters', { method: 'POST', body: JSON.stringify(input) }),
+  createSession: (input: { title: string; mode: 'CHARACTER_FIRST'; language: string; characterIds: string[] }) =>
+    request<SessionSummary>('/sessions', { method: 'POST', body: JSON.stringify(input) }),
+
+  async streamReply(sessionId: string, content: string, handlers: StreamHandlers): Promise<void> {
+    let response: Response
+    try {
+      response = await fetch(`${API_BASE}/sessions/${encodeURIComponent(sessionId)}/messages`, {
+        method: 'POST',
+        headers: { ...requestHeaders(true), accept: 'text/event-stream' },
+        body: JSON.stringify({ content }),
+      })
+    } catch {
+      handlers.onError({ code: 'NETWORK', message: 'Could not reach the Nibhrito server.', retryable: true })
+      return
+    }
+
+    if (!response.ok || !response.body) {
+      const body = await response.json().catch(() => ({})) as { error?: string; message?: string; retryable?: boolean }
+      handlers.onError({
+        code: body.error ?? 'NETWORK',
+        message: body.message ?? `The server returned ${response.status}.`,
+        retryable: body.retryable ?? response.status >= 500,
+      })
+      return
+    }
+
+    const reader = response.body.getReader()
+    const decoder = new TextDecoder()
+    let buffer = ''
+    let finished = false
+    try {
+      while (!finished) {
+        const { done, value } = await reader.read()
+        buffer += decoder.decode(value, { stream: !done })
+        const frames = buffer.split(/\r?\n\r?\n/)
+        buffer = frames.pop() ?? ''
+        for (const frame of frames) {
+          if (parseFrame(frame, handlers)) {
+            finished = true
+            break
+          }
+        }
+        if (done) break
+      }
+      if (!finished && buffer.trim()) finished = parseFrame(buffer, handlers)
+      if (!finished) handlers.onError({ code: 'STREAM_ENDED', message: 'The response stream ended before completion.', retryable: true })
+    } catch {
+      handlers.onError({ code: 'STREAM_INTERRUPTED', message: 'The response stream was interrupted.', retryable: true })
+    } finally {
+      reader.releaseLock()
+    }
+  },
+}
