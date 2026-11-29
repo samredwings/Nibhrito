@@ -128,6 +128,7 @@ export default function SessionChatPage({ params }: { params: { id: string } }) 
     setGenerating(true)
 
     let persistedUserMessage = false
+    let assistantPlaceholderId: string | null = null
     try {
       const response = await fetch(`${apiBase}/sessions/${sessionId}/messages`, {
         method: 'POST',
@@ -137,12 +138,11 @@ export default function SessionChatPage({ params }: { params: { id: string } }) 
         },
         body: JSON.stringify({ content }),
       })
-      const payload = await response.json() as ApiResponse<{
-        userMessage: ApiMessage
-        assistantMessage: ApiMessage
-      }>
 
-      if (!response.ok || !payload.data?.assistantMessage) {
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({})) as ApiResponse<{
+          userMessage?: ApiMessage
+        }>
         if (payload.data?.userMessage) {
           persistedUserMessage = true
           setMessages((current) => [
@@ -153,14 +153,88 @@ export default function SessionChatPage({ params }: { params: { id: string } }) 
         throw new Error(payload.message || 'The assistant could not complete this response.')
       }
 
+      if (!response.body) throw new Error('No response body received.')
+
+      // The API persists the user turn before opening the SSE response.
+      persistedUserMessage = true
+      const reader = response.body.getReader()
+      const decoder = new TextDecoder()
+      let buffer = ''
+      let finalAssistantMessage: ApiMessage | null = null
+      let finalUserMessage: ApiMessage | null = null
+
+      // Render the assistant bubble immediately, then append each incoming delta.
+      assistantPlaceholderId = `assistant-${Date.now()}`
       setMessages((current) => [
         ...current.filter((message) => message.id !== temporaryId),
-        payload.data!.userMessage!,
-        payload.data!.assistantMessage!,
+        {
+          id: assistantPlaceholderId!,
+          role: 'ASSISTANT',
+          content: '',
+          createdAt: new Date().toISOString(),
+        },
       ])
+
+      function processFrame(frame: string) {
+        const data = frame
+          .split(/\\r?\\n/)
+          .filter((line) => line.startsWith('data:'))
+          .map((line) => line.slice(5).trimStart())
+          .join('\\n')
+        if (!data || data === '[DONE]') return
+
+        let streamEvent: {
+          type: string
+          text?: string
+          error?: { code: string; message: string; retryable?: boolean }
+          data?: { userMessage: ApiMessage; assistantMessage: ApiMessage }
+        }
+        try {
+          streamEvent = JSON.parse(data)
+        } catch {
+          return
+        }
+
+        if (streamEvent.type === 'delta' && streamEvent.text) {
+          const delta = streamEvent.text
+          setMessages((current) => current.map((message) =>
+            message.id === assistantPlaceholderId
+              ? { ...message, content: message.content + delta }
+              : message
+          ))
+        } else if (streamEvent.type === 'error' && streamEvent.error) {
+          throw new Error(streamEvent.error.message)
+        } else if (streamEvent.type === 'done' && streamEvent.data) {
+          finalUserMessage = streamEvent.data.userMessage
+          finalAssistantMessage = streamEvent.data.assistantMessage
+        }
+      }
+
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+        buffer += decoder.decode(value, { stream: true })
+        const frames = buffer.split(/\\r?\\n\\r?\\n/)
+        buffer = frames.pop() ?? ''
+        for (const frame of frames) processFrame(frame)
+      }
+
+      buffer += decoder.decode()
+      if (buffer.trim()) processFrame(buffer)
+      if (!finalAssistantMessage) {
+        throw new Error('The response stream ended before completion.')
+      }
+
+      setMessages((current) => current.map((message) => {
+        if (message.id === assistantPlaceholderId) return finalAssistantMessage!
+        if (finalUserMessage && message.id === temporaryId) return finalUserMessage
+        return message
+      }))
     } catch (sendError) {
-      setMessages((current) => current.filter((message) => message.id !== temporaryId))
-      if (!persistedUserMessage) setInput(content)
+      if (!persistedUserMessage) {
+        setMessages((current) => current.filter((message) => message.id !== temporaryId))
+        setInput(content)
+      }
       setError(sendError instanceof Error ? sendError.message : 'Message could not be sent.')
     } finally {
       setGenerating(false)
