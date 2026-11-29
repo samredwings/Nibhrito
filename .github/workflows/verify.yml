@@ -35,3 +35,5 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm build
       - run: pnpm test
+      - name: Verify database-backed API loop directly
+        run: pnpm --filter @nibhrito/api test
