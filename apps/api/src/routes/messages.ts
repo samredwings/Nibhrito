@@ -1,7 +1,7 @@
 import { asyncRouter } from '../lib/async-router'
 import { prisma } from '../lib/prisma'
 import { ports } from '../lib/ports'
-import { assembleContext, compactSummary, triggerLorebook } from '@nibhrito/context-engine'
+import { assembleContext, compactSummary } from '@nibhrito/context-engine'
 import { memoryRetriever } from '../services/memory-retriever'
 import { SendMessageSchema } from '@nibhrito/contracts'
 import type { ScenePhase, SceneState } from '@nibhrito/contracts'
@@ -120,18 +120,10 @@ router.post('/', async (req, res) => {
       }
     }
 
-    // Keep the management endpoint as a full enabled-entry list. Runtime prompt assembly
-    // only receives lore entries activated by the recent conversation.
-    const loreEntries = await prisma.lorebookEntry.findMany({
-      where: { isEnabled: true },
-    })
-    const triggeredLoreEntries = triggerLorebook(loreEntries, orderedMessages, {
-      maxResults: 5,
-      scanDepth: 12,
-      matchMode: 'substring',
-      recursive: true,
-      messageCount: sessionMessageCount,
-    })
+    const allLoreEntries = await prisma.lorebookEntry.findMany({ where: { isEnabled: true } })
+    const { triggerLorebook } = await import('@nibhrito/context-engine')
+    const triggeredLoreEntries = triggerLorebook(allLoreEntries, input.content, 5)
+    const loreEntries = triggeredLoreEntries.map((t) => t.entry)
 
     // Assemble context
     const contextBundle = assembleContext({
