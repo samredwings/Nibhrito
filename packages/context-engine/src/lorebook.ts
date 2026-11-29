@@ -49,7 +49,7 @@ interface ParsedEntry {
 }
 
 const DECORATOR_PATTERN =
-  /{{\s*(depth|reverse_depth|position|priority|match_full_word|match_partial_word|recursive|unrecursive|activate_only_after|activate_only_every|exclude_keys)(?:::([^}]*))?\s*}}/giu
+  /\{\{\s*(depth|reverse_depth|position|priority|match_full_word|match_partial_word|recursive|unrecursive|activate_only_after|activate_only_every|exclude_keys)(?:::([^}]*))?\s*\}\}/giu
 
 const CONTEXT_SLOTS = new Set([
   'IDENTITY',
