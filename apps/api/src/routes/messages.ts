@@ -183,14 +183,30 @@ router.post('/', async (req, res) => {
       generationController.signal
     )
 
+    // Stream provider output directly to the browser using Server-Sent Events.
+    res.status(200)
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8')
+    res.setHeader('Cache-Control', 'no-cache, no-transform')
+    res.setHeader('Connection', 'keep-alive')
+    res.flushHeaders?.()
+
     let assistantContent = ''
     let errorOccurred: { code: string; message: string; retryable: boolean } | null = null
+    let streamClosed = false
+
+    function sendSse(data: unknown) {
+      if (streamClosed || res.writableEnded || res.destroyed) return
+      res.write(`data: ${JSON.stringify(data)}\\n\\n`)
+    }
 
     for await (const event of stream) {
+      if (generationController.signal.aborted || res.destroyed) break
       if (event.type === 'delta' && event.text) {
         assistantContent += event.text
+        sendSse({ type: 'delta', text: event.text })
       } else if (event.type === 'error' && event.error) {
         errorOccurred = event.error
+        sendSse({ type: 'error', error: event.error })
         break
       }
     }
@@ -199,19 +215,18 @@ router.post('/', async (req, res) => {
     req.off('close', abortIncompleteRequest)
     res.off('close', abortDisconnectedResponse)
 
-    if (generationController.signal.aborted) return
-
-    if (errorOccurred) {
-      res.status(503).json({
-        error: errorOccurred.code,
-        message: errorOccurred.message,
-        retryable: errorOccurred.retryable,
-        data: { userMessage },
-      })
+    if (generationController.signal.aborted || res.destroyed) {
+      streamClosed = true
       return
     }
 
-    // Save assistant message
+    if (errorOccurred) {
+      res.end()
+      streamClosed = true
+      return
+    }
+
+    // Save assistant message only after generation completes successfully.
     const assistantMessage = await prisma.message.create({
       data: {
         sessionId: input.sessionId,
@@ -243,7 +258,8 @@ router.post('/', async (req, res) => {
       console.error('Failed to update rolling session summary:', summaryError)
     }
 
-    res.status(201).json({
+    sendSse({
+      type: 'done',
       data: {
         userMessage,
         assistantMessage,
@@ -263,6 +279,9 @@ router.post('/', async (req, res) => {
         },
       },
     })
+
+    res.end()
+    streamClosed = true
   } catch (err) {
     if (err instanceof ZodError || (err instanceof Error && err.name === 'ZodError')) {
       res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Invalid request data', details: err instanceof ZodError ? err.errors : (err as Error & { errors?: unknown[] }).errors ?? [] })
