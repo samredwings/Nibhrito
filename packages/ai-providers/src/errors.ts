@@ -41,8 +41,6 @@ export function mapHttpStatusToError(
   status: number,
   body?: string
 ): ProviderError {
-  // Provider bodies are untrusted and may contain credentials. Discard them.
-  void body
   if (status === 429) {
     return new ProviderError('QUOTA', 'Rate limit exceeded', true)
   }
