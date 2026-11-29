@@ -196,7 +196,7 @@ router.post('/', async (req, res) => {
 
     function sendSse(data: unknown) {
       if (streamClosed || res.writableEnded || res.destroyed) return
-      res.write(`data: ${JSON.stringify(data)}\\n\\n`)
+      res.write(`data: ${JSON.stringify(data)}\n\n`)
     }
 
     for await (const event of stream) {
