@@ -1,7 +1,7 @@
 "use client"
 
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from 'react'
-import MessageBubble, { type ChatMessage } from '../../../components/chat/MessageBubble'
+import MessageBubble, { type ChatMessage } from '../../components/chat/MessageBubble'
 
 type SessionCharacter = {
   name: string
@@ -36,8 +36,8 @@ type ApiResponse<T> = {
 
 const apiBase = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api').replace(/\/+$/, '')
 
-export default function SessionChatPage({ params }: { params: { id: string } }) {
-  const sessionId = params.id
+export default function SessionChatPage() {
+  const [sessionId, setSessionId] = useState('')
   const [session, setSession] = useState<SessionRecord | null>(null)
   const [messages, setMessages] = useState<ApiMessage[]>([])
   const [input, setInput] = useState('')
@@ -55,6 +55,17 @@ export default function SessionChatPage({ params }: { params: { id: string } }) 
   const avatarUrl = participant?.character?.visualProfile?.portraitUrl
 
   useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('id')
+    if (!id) {
+      setLoading(false)
+      setError('Choose a session from your workspace to open its conversation.')
+      return
+    }
+    setSessionId(id)
+  }, [])
+
+  useEffect(() => {
+    if (!sessionId) return
     const controller = new AbortController()
     setLoading(true)
     setError(null)
@@ -134,6 +145,7 @@ export default function SessionChatPage({ params }: { params: { id: string } }) 
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          Accept: 'text/event-stream',
           ...(pinAttempt ? { 'x-local-pin': pinAttempt } : {}),
         },
         body: JSON.stringify({ content }),

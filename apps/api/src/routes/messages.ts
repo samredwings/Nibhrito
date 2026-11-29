@@ -6,11 +6,13 @@ import { memoryRetriever } from '../services/memory-retriever'
 import { SendMessageSchema } from '@nibhrito/contracts'
 import type { ScenePhase, SceneState } from '@nibhrito/contracts'
 import { ZodError } from 'zod'
+import { openSse, type SseChannel } from '../lib/sse'
 
 const router = asyncRouter({ mergeParams: true })
 const SUMMARY_MESSAGE_THRESHOLD = 24
 const SUMMARY_RECENT_WINDOW = 12
 const SUMMARY_MAX_LENGTH = 4000
+const SSE_HEARTBEAT_MS = 15_000
 
 function isScenePhase(value: string): value is ScenePhase {
   return value === 'INTRO' || value === 'BUILD' || value === 'INTIMATE' || value === 'CLIMAX' || value === 'AFTERCARE'
@@ -25,7 +27,7 @@ function mapSceneState(scene: { id: string; sessionId: string; location: string 
 router.get('/', async (req, res) => {
   try {
     const messages = await prisma.message.findMany({
-      where: { sessionId: req.params.sessionId },
+      where: { sessionId: (req.params as { sessionId: string }).sessionId },
       orderBy: { createdAt: 'asc' },
     })
     res.json({ data: messages })
@@ -37,13 +39,25 @@ router.get('/', async (req, res) => {
 
 // POST /api/sessions/:sessionId/messages
 router.post('/', async (req, res) => {
+  let channel: SseChannel | null = null
+  let heartbeat: NodeJS.Timeout | undefined
+  let generationController: AbortController | undefined
+  let listenersAttached = false
+
+  const abortIncompleteRequest = () => {
+    if (!req.complete) generationController?.abort()
+  }
+  const abortDisconnectedResponse = () => {
+    if (!res.writableEnded) generationController?.abort()
+  }
+
   try {
     const input = SendMessageSchema.parse({
       ...req.body,
-      sessionId: req.params.sessionId,
+      sessionId: (req.params as { sessionId: string }).sessionId,
     })
+    const wantsStream = (req.get('accept') ?? '').includes('text/event-stream')
 
-    // Fetch session with participants and character
     const session = await prisma.session.findUnique({
       where: { id: input.sessionId },
       include: {
@@ -57,9 +71,8 @@ router.post('/', async (req, res) => {
       return
     }
 
-    // Determine target character (first participant if not specified)
     const targetParticipant = input.participantId
-      ? session.participants.find((p) => p.id === input.participantId)
+      ? session.participants.find((participant) => participant.id === input.participantId)
       : session.participants[0]
 
     if (!targetParticipant) {
@@ -69,7 +82,8 @@ router.post('/', async (req, res) => {
 
     const character = targetParticipant.character
 
-    // Save user message
+    // Persist the user's validated turn before generation. A failed or disconnected
+    // generation must never create an assistant row for content that was not produced.
     const userMessage = await prisma.message.create({
       data: {
         sessionId: input.sessionId,
@@ -78,25 +92,21 @@ router.post('/', async (req, res) => {
       },
     })
 
-    // Fetch recent messages (last 12)
+    // Newest rows first, then restore chronological order for context assembly.
     const recentMessages = await prisma.message.findMany({
       where: { sessionId: input.sessionId },
       orderBy: { createdAt: 'desc' },
       take: 12,
     })
-
-    const orderedMessages = recentMessages.reverse().map((m) => ({
-      role: m.role,
-      content: m.content,
-      participantName: m.participantId
-        ? session.participants.find((p) => p.id === m.participantId)?.displayName
+    const orderedMessages = recentMessages.reverse().map((message) => ({
+      role: message.role,
+      content: message.content,
+      participantName: message.participantId
+        ? session.participants.find((participant) => participant.id === message.participantId)?.displayName
         : undefined,
     }))
 
     const sessionMessageCount = await prisma.message.count({ where: { sessionId: input.sessionId } })
-
-    // Keep the inexpensive scope query for short chats. Long chats additionally rank
-    // approved memories by embedding similarity to the current user message.
     const memoryCandidates = await prisma.memory.findMany({
       where: {
         OR: [
@@ -115,7 +125,6 @@ router.post('/', async (req, res) => {
           .map(({ memory }) => memoryCandidates.find((candidate) => candidate.id === memory.id))
           .filter((memory): memory is (typeof memoryCandidates)[number] => memory !== undefined)
       } catch (embeddingError) {
-        // Keep chat available if a remote embedding endpoint or optional local model is offline.
         console.error('Memory embedding retrieval failed; falling back to scoped memory query:', embeddingError)
       }
     }
@@ -123,9 +132,8 @@ router.post('/', async (req, res) => {
     const allLoreEntries = await prisma.lorebookEntry.findMany({ where: { isEnabled: true } })
     const { triggerLorebook } = await import('@nibhrito/context-engine')
     const triggeredLoreEntries = triggerLorebook(allLoreEntries, input.content, 5)
-    const loreEntries = triggeredLoreEntries.map((t) => t.entry)
+    const loreEntries = triggeredLoreEntries.map((triggered) => triggered.entry)
 
-    // Assemble context
     const contextBundle = assembleContext({
       character: {
         id: character.id,
@@ -153,25 +161,23 @@ router.post('/', async (req, res) => {
       tokenBudget: 4000,
     })
 
-    // Build prompt from context
     const systemPrompt = contextBundle.blocks
-      .filter((b) => b.slot !== 'USER_MESSAGE')
-      .map((b) => b.text)
+      .filter((block) => block.slot !== 'USER_MESSAGE')
+      .map((block) => block.text)
       .join('\n\n')
 
-    const startTime = Date.now()
-
-    // Generate response
-    const generationController = new AbortController()
-    const abortIncompleteRequest = () => {
-      if (!req.complete) generationController.abort()
-    }
-    const abortDisconnectedResponse = () => {
-      if (!res.writableEnded) generationController.abort()
-    }
+    generationController = new AbortController()
     req.on('close', abortIncompleteRequest)
     res.on('close', abortDisconnectedResponse)
+    listenersAttached = true
 
+    if (wantsStream) {
+      channel = openSse(res)
+      heartbeat = setInterval(() => channel?.heartbeat(), SSE_HEARTBEAT_MS)
+      heartbeat.unref?.()
+    }
+
+    const startedAt = Date.now()
     const stream = ports.provider.generate(
       {
         model: 'default',
@@ -183,50 +189,44 @@ router.post('/', async (req, res) => {
       generationController.signal
     )
 
-    // Stream provider output directly to the browser using Server-Sent Events.
-    res.status(200)
-    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8')
-    res.setHeader('Cache-Control', 'no-cache, no-transform')
-    res.setHeader('Connection', 'keep-alive')
-    res.flushHeaders?.()
-
     let assistantContent = ''
-    let errorOccurred: { code: string; message: string; retryable: boolean } | null = null
-    let streamClosed = false
-
-    function sendSse(data: unknown) {
-      if (streamClosed || res.writableEnded || res.destroyed) return
-      res.write(`data: ${JSON.stringify(data)}\n\n`)
-    }
+    let providerError: { code: string; message: string; retryable: boolean } | null = null
 
     for await (const event of stream) {
       if (generationController.signal.aborted || res.destroyed) break
       if (event.type === 'delta' && event.text) {
         assistantContent += event.text
-        sendSse({ type: 'delta', text: event.text })
+        channel?.send('token', { type: 'delta', text: event.text })
       } else if (event.type === 'error' && event.error) {
-        errorOccurred = event.error
-        sendSse({ type: 'error', error: event.error })
+        providerError = event.error
         break
       }
     }
 
-    const latencyMs = Date.now() - startTime
-    req.off('close', abortIncompleteRequest)
-    res.off('close', abortDisconnectedResponse)
+    const latencyMs = Date.now() - startedAt
+    if (generationController.signal.aborted || res.destroyed) return
 
-    if (generationController.signal.aborted || res.destroyed) {
-      streamClosed = true
+    if (providerError || assistantContent.trim().length === 0) {
+      const failure = providerError ?? {
+        code: 'INTERNAL',
+        message: 'The model returned an empty reply',
+        retryable: true,
+      }
+      const errorPayload = { type: 'error', error: failure, userMessageId: userMessage.id }
+      if (channel) {
+        channel.send('error', errorPayload)
+        channel.close()
+      } else {
+        res.status(503).json({
+          error: failure.code,
+          message: failure.message,
+          retryable: failure.retryable,
+          data: { userMessage },
+        })
+      }
       return
     }
 
-    if (errorOccurred) {
-      res.end()
-      streamClosed = true
-      return
-    }
-
-    // Save assistant message only after generation completes successfully.
     const assistantMessage = await prisma.message.create({
       data: {
         sessionId: input.sessionId,
@@ -239,7 +239,7 @@ router.post('/', async (req, res) => {
       },
     })
 
-    // Recompute the deterministic rolling summary once a session grows beyond the recent-turn window.
+    // Refresh deterministic rolling context only after a successful assistant turn.
     try {
       const messageCount = await prisma.message.count({ where: { sessionId: input.sessionId } })
       if (messageCount > SUMMARY_MESSAGE_THRESHOLD) {
@@ -258,43 +258,58 @@ router.post('/', async (req, res) => {
       console.error('Failed to update rolling session summary:', summaryError)
     }
 
-    sendSse({
-      type: 'done',
-      data: {
-        userMessage,
-        assistantMessage,
-        meta: {
-          provider: ports.provider.id,
-          model: 'default',
-          latencyMs,
-          dataLeftDevice: ports.provider.id !== 'fake',
-          injectedMemoryIds: contextBundle.blocks
-            .find((b) => b.slot === 'MEMORIES')
-            ?.sourceIds ?? [],
-          injectedLoreIds: [...new Set(
-            contextBundle.blocks
-              .flatMap((block) => block.sourceIds)
-              .filter((id) => triggeredLoreEntries.some((item) => item.entry.id === id))
-          )],
-        },
+    const payload = {
+      userMessage,
+      assistantMessage,
+      meta: {
+        provider: ports.provider.id,
+        model: 'default',
+        latencyMs,
+        dataLeftDevice: ports.provider.id !== 'fake',
+        injectedMemoryIds: contextBundle.blocks.find((block) => block.slot === 'MEMORIES')?.sourceIds ?? [],
+        injectedLoreIds: [...new Set(
+          contextBundle.blocks
+            .flatMap((block) => block.sourceIds)
+            .filter((id) => triggeredLoreEntries.some((item) => item.entry.id === id))
+        )],
       },
-    })
+    }
 
-    res.end()
-    streamClosed = true
+    if (channel) {
+      channel.send('done', { type: 'done', data: payload })
+      channel.close()
+    } else {
+      res.status(201).json({ data: payload })
+    }
   } catch (err) {
-    // Once SSE headers are sent, finish the stream rather than attempting a JSON response.
+    if (channel?.open) {
+      channel.send('error', {
+        type: 'error',
+        error: { code: 'INTERNAL', message: 'Could not complete the response', retryable: true },
+      })
+      channel.close()
+      return
+    }
     if (res.headersSent) {
-      console.error('Message stream failed:', err)
       if (!res.writableEnded) res.end()
       return
     }
     if (err instanceof ZodError || (err instanceof Error && err.name === 'ZodError')) {
-      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Invalid request data', details: err instanceof ZodError ? err.errors : (err as Error & { errors?: unknown[] }).errors ?? [] })
+      res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'Invalid request data',
+        details: err instanceof ZodError ? err.errors : (err as Error & { errors?: unknown[] }).errors ?? [],
+      })
       return
     }
     console.error('Failed to send message:', err)
     res.status(500).json({ error: 'SEND_FAILED', message: 'Could not send message' })
+  } finally {
+    if (heartbeat) clearInterval(heartbeat)
+    if (listenersAttached) {
+      req.off('close', abortIncompleteRequest)
+      res.off('close', abortDisconnectedResponse)
+    }
   }
 })
 

@@ -22,7 +22,11 @@
       "dependsOn": [
         "build"
       ],
-      "outputs": []
+      "outputs": [],
+      "cache": false,
+      "env": [
+        "DATABASE_URL"
+      ]
     },
     "lint": {
       "outputs": []
