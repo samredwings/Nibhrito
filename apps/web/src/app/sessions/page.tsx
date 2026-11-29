@@ -1,7 +1,6 @@
 "use client"
 
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from 'react'
-import { useParams } from 'next/navigation'
 import MessageBubble, { type ChatMessage } from '../../../components/chat/MessageBubble'
 
 type SessionCharacter = {
@@ -38,8 +37,12 @@ type ApiResponse<T> = {
 const apiBase = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api').replace(/\/+$/, '')
 
 export default function SessionChatPage() {
-  const params = useParams<{ id: string }>()
-  const sessionId = params.id
+  const [sessionId, setSessionId] = useState('')
+
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('id')
+    setSessionId(id ?? '')
+  }, [])
   const [session, setSession] = useState<SessionRecord | null>(null)
   const [messages, setMessages] = useState<ApiMessage[]>([])
   const [input, setInput] = useState('')
@@ -57,6 +60,11 @@ export default function SessionChatPage() {
   const avatarUrl = participant?.character?.visualProfile?.portraitUrl
 
   useEffect(() => {
+    if (!sessionId) {
+      setLoading(false)
+      setError('Choose a session from your workspace to open its conversation.')
+      return
+    }
     const controller = new AbortController()
     setLoading(true)
     setError(null)
