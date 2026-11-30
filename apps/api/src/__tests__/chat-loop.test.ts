@@ -109,6 +109,24 @@ describe('the database-backed chat loop', () => {
     expect(read.body.data[0].content).toBe('The rain is starting again.')
   })
 
+  it('streams token and done events through the session-scoped messages route', async () => {
+    const character = await createCharacter()
+    const session = await createSession(character.id)
+
+    const streamed = await request(app)
+      .post(`/api/sessions/${session.id}/messages`)
+      .set(PIN_HEADER, TEST_PIN)
+      .set('accept', 'text/event-stream')
+      .send({ content: 'The river is rising.' })
+      .expect(200)
+      .expect('content-type', /text\/event-stream/)
+
+    expect(streamed.text).toContain('event: token')
+    expect(streamed.text).toContain('event: done')
+    expect(streamed.text).toContain('"assistantMessage"')
+    expect(streamed.text).toContain('"The river is rising."')
+  })
+
   it('refuses to answer in a session with no participants', async () => {
     const orphan = await prisma.session.create({
       data: { title: 'Orphan', mode: 'CHARACTER_FIRST', language: 'en' },
