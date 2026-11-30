@@ -24,6 +24,6 @@ export const ParticipantCreateSchema = z.object({
   knowledgeScope: z.enum(['ALL', 'SESSION_ONLY']).default('ALL'),
 })
 
-export type SessionCreatePayload = z.infer<typeof SessionCreateSchema>
-export type SessionUpdateSchema = z.infer<typeof SessionUpdateSchema>
+export type SessionCreateInput = z.infer<typeof SessionCreateSchema>
+export type SessionUpdateInput = z.infer<typeof SessionUpdateSchema>
 export type ParticipantCreateInput = z.infer<typeof ParticipantCreateSchema>
