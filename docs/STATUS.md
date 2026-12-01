@@ -137,9 +137,9 @@ The Android SDK setup failure was reproduced in Android run #19. The action's
 default package list included the retired SDK package `tools`; its log ended
 with `Warning: Failed to find package 'tools'` and
 `sdkmanager` exit code 1. The workflow now explicitly passes
-`packages: platform-tools`. Android run #21 confirms that
-`android-actions/setup-android@v3` completes successfully and the dependency
-install step also passes.
+`packages: platform-tools`. [Android run #21](https://github.com/samredwings/Nibhrito/actions/runs/46633131125)
+confirms that `android-actions/setup-android@v3` completes successfully and the
+dependency install step also passes.
 
 Next.js now uses `output: 'export'` with the existing `distDir: 'dist'`,
 `images.unoptimized: true` and `trailingSlash: true`. The routing choice is
@@ -196,7 +196,11 @@ remains unchanged.
 | Android CI API URL validation (run #21) | Blocked: the runner log shows `NEXT_PUBLIC_API_URL:` is empty and requests the repository variable described above. |
 | `assembleDebug` / APK artifact | Not reached; no APK artifact exists yet. The lane is **not fixed** until the API variable is configured, Gradle produces `app-debug.apk`, and the workflow uploads it. |
 
-The normal Verify workflow on the Batch 2.4 source commit is running separately;
-its result will be recorded after completion. The previous Batch 2.3 corpus
+The normal Verify workflow on the Batch 2.4 source commit completed successfully
+in [Verify run #72](https://github.com/samredwings/Nibhrito/actions/runs/46633131202):
+migration deploy, seed idempotency, typecheck, production build, workspace tests,
+and the explicit database-backed API integration command all passed. This does
+not include the Android build, which remains blocked on the missing
+`NEXT_PUBLIC_API_URL` repository variable above. The previous Batch 2.3 corpus
 retrieval deferral remains unchanged. No corpus, character import, visual
 profile, speech, image-generation or job-system work is included in this batch.
