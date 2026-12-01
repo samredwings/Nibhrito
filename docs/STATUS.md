@@ -127,3 +127,76 @@ corpus source exist, a separate narrowly scoped task can wire retrieval into
 the existing `CORPUS` slot and test scope isolation, ordering, duplicate IDs,
 empty results and limits. No schema, endpoint, upload UI, dependency or
 retrieval behavior was added in Batch 2.3.
+
+
+## Batch 2.4 Android build lane (2026-12-01)
+
+### Implementation
+
+The Android SDK setup failure was reproduced in Android run #19. The action's
+default package list included the retired SDK package `tools`; its log ended
+with `Warning: Failed to find package 'tools'` and
+`sdkmanager` exit code 1. The workflow now explicitly passes
+`packages: platform-tools`. Android run #21 confirms that
+`android-actions/setup-android@v3` completes successfully and the dependency
+install step also passes.
+
+Next.js now uses `output: 'export'` with the existing `distDir: 'dist'`,
+`images.unoptimized: true` and `trailingSlash: true`. The routing choice is
+a single static query-string route, not a separate export-only build:
+`/sessions/[id]` is now `/sessions/view?id=<session-id>`, and
+`/sessions/view?id=new` opens the create-conversation form. The page reads
+`id` using `useSearchParams()` inside a `Suspense` boundary. This avoids an
+unbounded dynamic segment that Next static export cannot emit without a
+`generateStaticParams()` list, while retaining the existing chat component
+and API contracts.
+
+The Capacitor packages are aligned to `6.2.3`:
+`@capacitor/core`, `@capacitor/android` and the new
+`@capacitor/cli` devDependency. Package scripts and the workflow use the
+workspace-local `pnpm exec cap` binary. The empty
+`apps/web/android/.gitkeep` marker is removed, `cap add android` no longer
+has `continue-on-error`, and CI verifies the required export files before
+calling Capacitor.
+
+### Android API address configuration
+
+The Android build reads `NEXT_PUBLIC_API_URL` from the repository-level
+GitHub Actions variable `NEXT_PUBLIC_API_URL` at build time. Set it under
+**Settings → Secrets and variables → Actions → Variables** to the API base
+address reachable from the Android device, for example:
+
+```text
+http://<host-LAN-IP>:3001/api
+```
+
+Replace `<host-LAN-IP>` with the IPv4 address of the machine running the
+Nibhrito API on the same LAN/Wi-Fi as the device. Do not use `localhost`,
+`127.0.0.1` or `0.0.0.0`; do not commit a personal IP to the repository.
+The workflow fails before building if this variable is missing, is a loopback
+address, or does not end in `/api`. The regular web development fallback
+remains unchanged.
+
+### Verification evidence
+
+| Check | Result |
+|---|---|
+| Local `pnpm typecheck` | Passed; 14 Turbo tasks. |
+| Local `pnpm lint` | Passed; API and web lint tasks, no warnings or errors. |
+| Local `pnpm build` | Passed; 10 workspace package builds and static Next.js export. |
+| Local `pnpm test` | Passed; 15 Turbo tasks, including API 7 files / 28 tests, context engine 18, contracts 4, embeddings 3, AI providers 13. |
+| Local `pnpm --filter @nibhrito/api test` | Passed separately; 7 files / 28 tests, including chat, SSE, PIN and database integration coverage. |
+| Export files | Present: `apps/web/dist/index.html` (4.9 KB) and `apps/web/dist/sessions/view/index.html` (5.3 KB). |
+| Browser smoke test | `/sessions/view/?id=new` returned HTTP 200 and hydrated the create-conversation form in Chromium. |
+| Local Capacitor CLI | `cap --version` reported `6.2.3`. |
+| Local `cap add android` | Passed from a clean target. |
+| Local `cap sync android` | Passed; both exported HTML files were copied into `android/app/src/main/assets/public`. |
+| Android CI SDK setup (run #21) | Passed; the log shows `packages: platform-tools`. |
+| Android CI dependency install (run #21) | Passed. |
+| Android CI API URL validation (run #21) | Blocked: the runner log shows `NEXT_PUBLIC_API_URL:` is empty and requests the repository variable described above. |
+| `assembleDebug` / APK artifact | Not reached; no APK artifact exists yet. The lane is **not fixed** until the API variable is configured, Gradle produces `app-debug.apk`, and the workflow uploads it. |
+
+The normal Verify workflow on the Batch 2.4 source commit is running separately;
+its result will be recorded after completion. The previous Batch 2.3 corpus
+retrieval deferral remains unchanged. No corpus, character import, visual
+profile, speech, image-generation or job-system work is included in this batch.
