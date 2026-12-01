@@ -17,6 +17,8 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
       - run: pnpm install --no-frozen-lockfile
       - run: pnpm --filter @nibhrito/web build
       - run: cd apps/web && pnpm dlx @capacitor/cli@6 add android
@@ -28,3 +30,4 @@ jobs:
           name: nibhrito-debug-apk
           path: apps/web/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
