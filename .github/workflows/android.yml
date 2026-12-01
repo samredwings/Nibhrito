@@ -20,14 +20,47 @@ jobs:
         with:
           packages: platform-tools
       - run: pnpm install --no-frozen-lockfile
-      - run: pnpm --filter @nibhrito/web build
-      - run: cd apps/web && pnpm dlx @capacitor/cli@6 add android
-        continue-on-error: true
-      - run: cd apps/web && pnpm dlx @capacitor/cli@6 sync android
-      - run: chmod +x apps/web/android/gradlew && cd apps/web/android && ./gradlew assembleDebug
+      - name: Validate device API URL
+        env:
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
+        run: |
+          if [ -z "$NEXT_PUBLIC_API_URL" ]; then
+            echo "::error::Set the repository Actions variable NEXT_PUBLIC_API_URL to the API base URL reachable from Android devices, e.g. http://<host-LAN-IP>:3001/api."
+            exit 1
+          fi
+          case "$NEXT_PUBLIC_API_URL" in
+            http://*|https://*) ;;
+            *) echo "::error::NEXT_PUBLIC_API_URL must start with http:// or https://."; exit 1 ;;
+          esac
+          case "$NEXT_PUBLIC_API_URL" in
+            *localhost*|*127.0.0.1*|*0.0.0.0*|*'::1'*)
+              echo "::error::NEXT_PUBLIC_API_URL must use the host machine's LAN address, not a loopback address."
+              exit 1
+              ;;
+          esac
+          case "$NEXT_PUBLIC_API_URL" in
+            */api|*/api/) ;;
+            *) echo "::error::NEXT_PUBLIC_API_URL must end in /api."; exit 1 ;;
+          esac
+      - name: Build static web export
+        run: pnpm --filter @nibhrito/web build
+        env:
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
+      - name: Verify static export files
+        run: |
+          test -s apps/web/dist/index.html
+          test -s apps/web/dist/sessions/view/index.html
+          echo "Static Capacitor bundle verified: dist/index.html and dist/sessions/view/index.html"
+      - name: Add Android platform
+        run: pnpm --filter @nibhrito/web exec cap add android
+      - name: Sync Capacitor Android
+        run: pnpm --filter @nibhrito/web exec cap sync android
+      - name: Assemble debug APK
+        run: chmod +x apps/web/android/gradlew && cd apps/web/android && ./gradlew assembleDebug
+      - name: Verify debug APK
+        run: test -s apps/web/android/app/build/outputs/apk/debug/app-debug.apk && du -h apps/web/android/app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
           name: nibhrito-debug-apk
           path: apps/web/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-

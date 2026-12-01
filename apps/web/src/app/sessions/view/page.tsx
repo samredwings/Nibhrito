@@ -1,7 +1,7 @@
 'use client'
 
-import { FormEvent, KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import { FormEvent, KeyboardEvent, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { api, setPin, type ChatMessage, type SessionSummary } from '../../../lib/api'
 
@@ -24,7 +24,7 @@ function CreateConversation() {
     try {
       const character = await api.createCharacter({ name: name.trim(), personality: personality.trim() || undefined, language })
       const session = await api.createSession({ title: title.trim() || `A story with ${character.name}`, mode: 'CHARACTER_FIRST', language, characterIds: [character.id] })
-      router.push(`/sessions/${session.id}`)
+      router.push(`/sessions/view?id=${encodeURIComponent(session.id)}`)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not create your conversation.')
       setBusy(false)
@@ -143,7 +143,29 @@ function Conversation({ sessionId }: { sessionId: string }) {
   )
 }
 
+function SessionPageContent() {
+  const searchParams = useSearchParams()
+  const sessionId = searchParams.get('id')
+
+  if (sessionId === 'new') return <CreateConversation />
+  if (sessionId) return <Conversation sessionId={sessionId} />
+
+  return (
+    <main className="chat-page">
+      <section className="chat-gate">
+        <p className="eyebrow">PRIVATE WORKSPACE</p>
+        <h2>Choose a conversation</h2>
+        <p>Open a session from your workspace to continue its story.</p>
+        <Link className="chat-back-link" href="/">Back to sessions</Link>
+      </section>
+    </main>
+  )
+}
+
 export default function SessionPage() {
-  const params = useParams<{ id: string }>()
-  return params.id === 'new' ? <CreateConversation /> : <Conversation sessionId={params.id} />
+  return (
+    <Suspense fallback={<main className="chat-page"><p className="chat-state">Opening your conversation…</p></main>}>
+      <SessionPageContent />
+    </Suspense>
+  )
 }
