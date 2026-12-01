@@ -76,3 +76,54 @@ de09921 docs: record Batch 2.2 verification and deferrals
 2fd0337 fix: preserve API dependency version
 420f9e6 fix: generate Prisma client before database seeding
 ```
+
+## Batch 2.3 re-audit verification (2026-12-01)
+
+The live repository was cloned and verified on the existing `main` branch at
+`99410441aa918f429ba5ec0587f3cb9056b71506` (the same HEAD recorded by the
+Batch 2.3 work order). GitHub reported one branch (`main`) and no open pull
+requests. The clone was clean before verification. No application code was
+changed during this audit.
+
+The following checks passed locally against that exact source tree:
+
+| Command / check | Result |
+|---|---|
+| `pnpm install --frozen-lockfile` | Passed; lockfile unchanged. |
+| `pnpm typecheck` | Passed; 14 Turbo tasks. |
+| `pnpm build` | Passed; all 10 workspace package builds, including the Next.js production build. |
+| `pnpm lint` | Passed; API and web lint tasks, no warnings or errors. |
+| `pnpm test` | Passed; 15 Turbo tasks. API: 7 files / 28 tests; contracts: 1 / 4; context engine: 5 / 18; embeddings: 1 / 3; AI providers: 4 / 13. |
+| `pnpm --filter @nibhrito/api test` | Passed separately; 7 files / 28 tests, including session-scoped JSON/SSE chat and PIN-auth coverage. |
+| API seed run twice | Passed; character, memory, lore, session, participant, scene-state and provider row counts remained `[2,2,1,1,2,1,3]`. |
+| `git diff --check` | Passed. |
+
+The database-backed checks used a disposable PostgreSQL 16 database and the
+repository's existing migrations. The production build added `dist/types` to
+`apps/web/tsconfig.json`; that generated-only edit was discarded and is not
+part of this status update.
+
+### Corpus retrieval prerequisite (not implemented)
+
+The context engine already accepts `CorpusChunk[]` and has a `CORPUS` prompt
+slot, and the shared contracts define `CorpusDocument`, `CorpusChunk` and
+`CorpusSearchResult`. However, the current checkout has no corpus Prisma model
+or migration, no persisted corpus repository, no ingestion path, and no corpus
+search/index implementation. `packages/bengali-corpus/src/index.ts` remains an
+empty placeholder, while the message route still supplies `corpusChunks: []`.
+The embeddings package currently provides memory retrieval primitives, not a
+persisted corpus index. Therefore there is no existing source or search method
+to wire into the context assembler safely.
+
+Corpus retrieval remains **deferred / not integrated**. The smallest design
+prerequisite for approval is to establish (1) the corpus owner/scope contract
+(for example, the owner-controlled library and how documents are made available
+to a character or session), (2) persisted `CorpusDocument` and ordered
+`CorpusChunk` records containing normalized text and language/tag metadata,
+and (3) a deterministic bounded search strategy. PostgreSQL full-text search
+is a dependency-free first option; semantic retrieval would additionally need
+an explicit persisted embedding/index strategy. Once those choices and a real
+corpus source exist, a separate narrowly scoped task can wire retrieval into
+the existing `CORPUS` slot and test scope isolation, ordering, duplicate IDs,
+empty results and limits. No schema, endpoint, upload UI, dependency or
+retrieval behavior was added in Batch 2.3.
