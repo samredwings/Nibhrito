@@ -22,7 +22,7 @@ jobs:
       - run: pnpm install --no-frozen-lockfile
       - name: Validate device API URL (optional for packaging)
         env:
-          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api' }}
         run: |
           if [ -z "$NEXT_PUBLIC_API_URL" ]; then
             echo "::warning::NEXT_PUBLIC_API_URL is unset. Building the debug APK with the development fallback http://localhost:3001/api. Configure a LAN URL and rebuild before using the APK on a physical device."
