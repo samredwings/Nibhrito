@@ -161,21 +161,27 @@ calling Capacitor.
 
 ### Android API address configuration
 
-The Android build reads `NEXT_PUBLIC_API_URL` from the repository-level
-GitHub Actions variable `NEXT_PUBLIC_API_URL` at build time. Set it under
-**Settings → Secrets and variables → Actions → Variables** to the API base
-address reachable from the Android device, for example:
+The Android build accepts `NEXT_PUBLIC_API_URL` from the repository-level
+GitHub Actions variable at build time. When supplied, it must be an HTTP(S)
+URL ending in `/api` and must not be a loopback address. For a physical-device
+build, set it under **Settings → Secrets and variables → Actions → Variables**
+to the API base address reachable from the device, for example:
 
 ```text
 http://<host-LAN-IP>:3001/api
 ```
 
 Replace `<host-LAN-IP>` with the IPv4 address of the machine running the
-Nibhrito API on the same LAN/Wi-Fi as the device. Do not use `localhost`,
-`127.0.0.1` or `0.0.0.0`; do not commit a personal IP to the repository.
-The workflow fails before building if this variable is missing, is a loopback
-address, or does not end in `/api`. The regular web development fallback
-remains unchanged.
+Nibhrito API on the same LAN/Wi-Fi as the device. Do not commit a personal IP
+to the repository.
+
+For this packaging pass, the variable is optional: if it is unset, CI emits a
+warning and builds with the existing development fallback
+`http://localhost:3001/api`. This allows Gradle to produce a debug APK for
+installation/package validation, but that APK will not reach an API running
+on the host machine from a physical Android device. Configure the LAN URL and
+rebuild before using chat or other API-backed features on a physical device.
+The regular web development fallback remains unchanged.
 
 ### Verification evidence
 
@@ -193,8 +199,8 @@ remains unchanged.
 | Local `cap sync android` | Passed; both exported HTML files were copied into `android/app/src/main/assets/public`. |
 | Android CI SDK setup (run #21) | Passed; the log shows `packages: platform-tools`. |
 | Android CI dependency install (run #21) | Passed. |
-| Android CI API URL validation (run #21) | Blocked: the runner log shows `NEXT_PUBLIC_API_URL:` is empty and requests the repository variable described above. |
-| `assembleDebug` / APK artifact | Not reached; no APK artifact exists yet. The lane is **not fixed** until the API variable is configured, Gradle produces `app-debug.apk`, and the workflow uploads it. |
+| Android CI API URL validation (initial run #21) | The empty variable stopped the initial run. The packaging workflow was subsequently changed to warn and use the development fallback when the variable is absent; malformed explicitly supplied URLs still fail validation. |
+| `assembleDebug` / APK artifact | Pending the workflow run triggered by the optional-variable change. Packaging can proceed without the LAN URL, but the resulting fallback-configured APK is not ready for physical-device API use. |
 
 The normal Verify workflow on the Batch 2.4 source commit completed successfully
 in [Verify run #72](https://github.com/samredwings/Nibhrito/actions/runs/46633131202):
@@ -204,3 +210,8 @@ not include the Android build, which remains blocked on the missing
 `NEXT_PUBLIC_API_URL` repository variable above. The previous Batch 2.3 corpus
 retrieval deferral remains unchanged. No corpus, character import, visual
 profile, speech, image-generation or job-system work is included in this batch.
+
+
+### Batch 2.4 packaging continuation
+
+The user deferred LAN API configuration and requested that the remaining Android packaging work proceed. The Android workflow now treats `NEXT_PUBLIC_API_URL` as optional for APK packaging: when absent, it emits a warning and Next.js uses the existing `http://localhost:3001/api` fallback. When a value is supplied, scheme, loopback and `/api` validation remain enforced. This is a packaging-only allowance; the fallback APK cannot reach the host API from a physical device. Set the LAN URL and rebuild before relying on API-backed app features. The workflow still requires a nonempty `app-debug.apk` and uploads it with `if-no-files-found: error`.
