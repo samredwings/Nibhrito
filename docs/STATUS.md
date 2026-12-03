@@ -144,12 +144,12 @@ dependency install step also passes.
 Next.js now uses `output: 'export'` with the existing `distDir: 'dist'`,
 `images.unoptimized: true` and `trailingSlash: true`. The routing choice is
 a single static query-string route, not a separate export-only build:
-`/sessions/[id]` is now `/sessions/view?id=<session-id>`, and
-`/sessions/view?id=new` opens the create-conversation form. The page reads
-`id` using `useSearchParams()` inside a `Suspense` boundary. This avoids an
-unbounded dynamic segment that Next static export cannot emit without a
-`generateStaticParams()` list, while retaining the existing chat component
-and API contracts.
+`/sessions/view/index.html?id=<session-id>` opens an existing conversation,
+and `/sessions/view/index.html?id=new` opens the create-conversation form.
+The page reads the query string after hydration because Capacitor's local asset
+server serves nested static pages by their explicit `index.html` path; links
+that omit it remain on the home page on Android. This retains the existing
+chat component and API contracts while keeping the route statically exportable.
 
 The Capacitor packages are aligned to `6.2.3`:
 `@capacitor/core`, `@capacitor/android` and the new
@@ -163,9 +163,11 @@ calling Capacitor.
 
 The Android build accepts `NEXT_PUBLIC_API_URL` from the repository-level
 GitHub Actions variable at build time. When supplied, it must be an HTTP(S)
-URL ending in `/api` and must not be a loopback address. For a physical-device
-build, set it under **Settings → Secrets and variables → Actions → Variables**
-to the API base address reachable from the device, for example:
+URL ending in `/api` and must not be a loopback address. When it is absent,
+the native app does not fall back to localhost: it prompts the user to enter
+a reachable API address and stores that address on the device. For a
+physical-device build or device setup, use the API base address reachable
+from the phone, for example:
 
 ```text
 http://<host-LAN-IP>:3001/api
@@ -175,13 +177,13 @@ Replace `<host-LAN-IP>` with the IPv4 address of the machine running the
 Nibhrito API on the same LAN/Wi-Fi as the device. Do not commit a personal IP
 to the repository.
 
-For this packaging pass, the variable is optional: if it is unset, CI emits a
-warning and builds with the existing development fallback
-`http://localhost:3001/api`. This allows Gradle to produce a debug APK for
-installation/package validation, but that APK will not reach an API running
-on the host machine from a physical Android device. Configure the LAN URL and
-rebuild before using chat or other API-backed features on a physical device.
-The regular web development fallback remains unchanged.
+For packaging, the variable is optional: if it is unset, CI emits a warning
+and the Android app opens its server-connection form rather than embedding a
+loopback URL. The regular browser development fallback remains
+`http://localhost:3001/api`. Capacitor's Android WebView is configured to
+allow mixed-content requests for a user-configured HTTP LAN API; use HTTPS
+for hosted endpoints where possible. Keep the phone and API host on the same
+network when using a private LAN address.
 
 ### Verification evidence
 
@@ -192,15 +194,16 @@ The regular web development fallback remains unchanged.
 | Local `pnpm build` | Passed; 10 workspace package builds and static Next.js export. |
 | Local `pnpm test` | Passed; 15 Turbo tasks, including API 7 files / 28 tests, context engine 18, contracts 4, embeddings 3, AI providers 13. |
 | Local `pnpm --filter @nibhrito/api test` | Passed separately; 7 files / 28 tests, including chat, SSE, PIN and database integration coverage. |
-| Export files | Present: `apps/web/dist/index.html` (4.9 KB) and `apps/web/dist/sessions/view/index.html` (5.3 KB). |
-| Browser smoke test | `/sessions/view/?id=new` returned HTTP 200 and hydrated the create-conversation form in Chromium. |
+| Export files | Present: `apps/web/dist/index.html` and `apps/web/dist/sessions/view/index.html`; both are copied into the generated Capacitor assets. |
+| Android route test | Installed APK opened `/sessions/view/index.html?id=new` and rendered the create-conversation form. Capacitor's route links now include the explicit nested `index.html` path. |
+| Android HTTP test | With `android.allowMixedContent: true`, WebView attempted `http://10.0.2.2:3001/api/sessions` and returned `ERR_CONNECTION_REFUSED` in this sandbox; it no longer returned `ERR_CLEARTEXT_NOT_PERMITTED`. The sandbox emulator could not reach its host API, so full API-backed creation remains unverified here. |
 | Local Capacitor CLI | `cap --version` reported `6.2.3`. |
 | Local `cap add android` | Passed from a clean target. |
 | Local `cap sync android` | Passed; both exported HTML files were copied into `android/app/src/main/assets/public`. |
 | Android CI SDK setup (run #21) | Passed; the log shows `packages: platform-tools`. |
 | Android CI dependency install (run #21) | Passed. |
 | Android CI API URL validation (initial run #21) | The empty variable stopped the initial run. The packaging workflow was subsequently changed to warn and use the development fallback when the variable is absent; malformed explicitly supplied URLs still fail validation. |
-| `assembleDebug` / APK artifact | Pending the workflow run triggered by the optional-variable change. Packaging can proceed without the LAN URL, but the resulting fallback-configured APK is not ready for physical-device API use. |
+| Local `assembleDebug` / APK | Passed in the Android emulator fix pass; see the runtime evidence below. GitHub Actions artifact upload will be checked after the fix commit is pushed. |
 
 The normal Verify workflow on the Batch 2.4 source commit completed successfully
 in [Verify run #72](https://github.com/samredwings/Nibhrito/actions/runs/46633131202):
@@ -214,4 +217,39 @@ profile, speech, image-generation or job-system work is included in this batch.
 
 ### Batch 2.4 packaging continuation
 
-The user deferred LAN API configuration and requested that the remaining Android packaging work proceed. The Android workflow now treats `NEXT_PUBLIC_API_URL` as optional for APK packaging: when absent, it emits a warning and Next.js uses the existing `http://localhost:3001/api` fallback. When a value is supplied, scheme, loopback and `/api` validation remain enforced. This is a packaging-only allowance; the fallback APK cannot reach the host API from a physical device. Set the LAN URL and rebuild before relying on API-backed app features. The workflow still requires a nonempty `app-debug.apk` and uploads it with `if-no-files-found: error`.
+The user deferred LAN API configuration and requested that the remaining Android packaging work proceed. `NEXT_PUBLIC_API_URL` remains optional for packaging; when absent, the native app prompts for a device-reachable API URL rather than embedding localhost. When supplied, scheme, loopback and `/api` validation remain enforced. The workflow still requires a nonempty `app-debug.apk` and uploads it with `if-no-files-found: error`. The runtime fix and local emulator evidence are recorded in the Android debug APK section below.
+
+
+### Android debug APK runtime fix (2026-12-03)
+
+The installed debug APK was reproduced on an Android 15 emulator. The initial
+request failed with `net::ERR_CLEARTEXT_NOT_PERMITTED` for
+`http://localhost:3001/api/sessions`; this showed that WebView mixed-content
+policy blocked the HTTP API call before it reached a server. A second issue
+was found in Capacitor's nested static routing: `/sessions/view?id=new` did
+not resolve to the exported nested page, while
+`/sessions/view/index.html?id=new` did. Home-page links and the post-create
+navigation now use the explicit static path. The new-conversation screen
+shows the API connection form when no native API URL is configured and
+recovers by retrying creation after a server address is saved.
+
+Capacitor is configured with `android.allowMixedContent: true` for
+user-configured local HTTP API addresses. The native API resolver rejects
+loopback build URLs and asks for a device-reachable server address; no
+personal IP is embedded. The generated Android project remains untracked
+because CI creates it with `cap add android`.
+
+| Runtime check | Result |
+|---|---|
+| `pnpm --filter @nibhrito/web typecheck` | Passed. |
+| `pnpm --filter @nibhrito/web exec vitest run src/lib/api-config.test.ts` | Passed; 6 tests. |
+| `pnpm typecheck` | Passed; 14 Turbo tasks. |
+| `pnpm --filter @nibhrito/web build` | Passed; static export generated. |
+| `cap sync android` + `./gradlew assembleDebug` | Passed. |
+| Debug APK install on Android 15 emulator | Passed; package installed and app launched. APK size: 3.9 MB. |
+| New conversation navigation | Passed; tapping the home link opened the create-conversation form. |
+| API connectivity | Mixed-content block resolved; sandbox emulator's request to the host API returned `ERR_CONNECTION_REFUSED`, so end-to-end character/session creation could not be verified in this environment. A real phone still needs the API host's LAN IP or an HTTPS API URL. |
+| `pnpm test` | API integration suite stopped at its safety guard because `DATABASE_URL` for a disposable test database was not provided. Other package suites passed. |
+
+The Batch 2.3 corpus retrieval deferral remains unchanged. No corpus schema,
+ingestion, retrieval, or unrelated feature work is included.

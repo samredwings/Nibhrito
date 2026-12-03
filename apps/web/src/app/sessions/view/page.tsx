@@ -1,9 +1,11 @@
 'use client'
 
-import { FormEvent, KeyboardEvent, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { FormEvent, KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { api, setPin, type ChatMessage, type SessionSummary } from '../../../lib/api'
+import { getApiBaseUrl, isApiConnectionError } from '../../../lib/api-config'
+import ApiConnectionForm from '../../../components/network/ApiConnectionForm'
 
 function CreateConversation() {
   const router = useRouter()
@@ -14,9 +16,13 @@ function CreateConversation() {
   const [language, setLanguage] = useState('en')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [connectionRequired, setConnectionRequired] = useState(false)
 
-  async function create(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  useEffect(() => {
+    try { getApiBaseUrl() } catch { setConnectionRequired(true) }
+  }, [])
+
+  async function createConversation() {
     if (!pin || !name.trim() || busy) return
     setBusy(true)
     setError(null)
@@ -24,11 +30,21 @@ function CreateConversation() {
     try {
       const character = await api.createCharacter({ name: name.trim(), personality: personality.trim() || undefined, language })
       const session = await api.createSession({ title: title.trim() || `A story with ${character.name}`, mode: 'CHARACTER_FIRST', language, characterIds: [character.id] })
-      router.push(`/sessions/view?id=${encodeURIComponent(session.id)}`)
+      router.push(`/sessions/view/index.html?id=${encodeURIComponent(session.id)}`)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not create your conversation.')
+      if (isApiConnectionError(cause)) {
+        setConnectionRequired(true)
+        setError(null)
+      } else {
+        setError(cause instanceof Error ? cause.message : 'Could not create your conversation.')
+      }
       setBusy(false)
     }
+  }
+
+  function create(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    void createConversation()
   }
 
   return (
@@ -38,6 +54,7 @@ function CreateConversation() {
         <p className="eyebrow">BEGIN A NEW STORY</p>
         <h1>Who will join you?</h1>
         <p className="intro">Create your first character and give this conversation a place to begin.</p>
+        {connectionRequired ? <ApiConnectionForm message="The app needs a reachable API server before it can create a conversation. Enter your computer’s LAN address, or use HTTPS for a hosted server." onConnected={() => { setConnectionRequired(false); void createConversation() }} /> : null}
         <form className="create-form" onSubmit={create}>
           <label htmlFor="pin">Local PIN</label>
           <input id="pin" type="password" autoComplete="current-password" value={pin} onChange={(event) => setPinValue(event.target.value)} required />
@@ -144,9 +161,15 @@ function Conversation({ sessionId }: { sessionId: string }) {
 }
 
 function SessionPageContent() {
-  const searchParams = useSearchParams()
-  const sessionId = searchParams.get('id')
+  const [sessionId, setSessionId] = useState<string | null>(null)
+  const [queryReady, setQueryReady] = useState(false)
 
+  useEffect(() => {
+    setSessionId(new URLSearchParams(window.location.search).get('id'))
+    setQueryReady(true)
+  }, [])
+
+  if (!queryReady) return <main className="chat-page"><p className="chat-state">Opening your conversation…</p></main>
   if (sessionId === 'new') return <CreateConversation />
   if (sessionId) return <Conversation sessionId={sessionId} />
 
@@ -163,9 +186,5 @@ function SessionPageContent() {
 }
 
 export default function SessionPage() {
-  return (
-    <Suspense fallback={<main className="chat-page"><p className="chat-state">Opening your conversation…</p></main>}>
-      <SessionPageContent />
-    </Suspense>
-  )
+  return <SessionPageContent />
 }

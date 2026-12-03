@@ -45,7 +45,7 @@ jobs:
       - name: Build static web export
         run: pnpm --filter @nibhrito/web build
         env:
-          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api' }}
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
       - name: Verify static export files
         run: |
           test -s apps/web/dist/index.html
@@ -53,6 +53,8 @@ jobs:
           echo "Static Capacitor bundle verified: dist/index.html and dist/sessions/view/index.html"
       - name: Add Android platform
         run: pnpm --filter @nibhrito/web exec cap add android
+      - name: Enable HTTP for configured local API on debug APK
+        run: python3 scripts/enable-android-local-http.py apps/web/android/app/src/main/AndroidManifest.xml
       - name: Sync Capacitor Android
         run: pnpm --filter @nibhrito/web exec cap sync android
       - name: Assemble debug APK

@@ -1,4 +1,8 @@
-export const API_BASE = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api').replace(/\/+$/, '')
+import { getApiBaseUrl } from './api-config'
+
+function apiUrl(path: string): string {
+  return `${getApiBaseUrl()}${path}`
+}
 
 let pinCache: string | null = null
 
@@ -22,7 +26,7 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(`${API_BASE}${path}`, {
+  const response = await fetch(apiUrl(path), {
     ...init,
     headers: { ...requestHeaders(init.body !== undefined), ...(init.headers as Record<string, string> | undefined) },
     cache: 'no-store',
@@ -108,7 +112,7 @@ export const api = {
   async streamReply(sessionId: string, content: string, handlers: StreamHandlers): Promise<void> {
     let response: Response
     try {
-      response = await fetch(`${API_BASE}/sessions/${encodeURIComponent(sessionId)}/messages`, {
+      response = await fetch(apiUrl(`/sessions/${encodeURIComponent(sessionId)}/messages`), {
         method: 'POST',
         headers: { ...requestHeaders(true), accept: 'text/event-stream' },
         body: JSON.stringify({ content }),

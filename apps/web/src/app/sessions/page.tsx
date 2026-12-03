@@ -2,6 +2,8 @@
 
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from 'react'
 import MessageBubble, { type ChatMessage } from '../../components/chat/MessageBubble'
+import ApiConnectionForm from '../../components/network/ApiConnectionForm'
+import { getApiBaseUrl, isApiConnectionError } from '../../lib/api-config'
 
 type SessionCharacter = {
   name: string
@@ -34,7 +36,6 @@ type ApiResponse<T> = {
   message?: string
 }
 
-const apiBase = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api').replace(/\/+$/, '')
 
 export default function SessionChatPage() {
   const [sessionId, setSessionId] = useState('')
@@ -47,6 +48,8 @@ export default function SessionChatPage() {
   const [loading, setLoading] = useState(true)
   const [generating, setGenerating] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [connectionRequired, setConnectionRequired] = useState(false)
+  const [connectionRetry, setConnectionRetry] = useState(0)
   const scrollEndRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
 
@@ -74,12 +77,12 @@ export default function SessionChatPage() {
       const headers: HeadersInit = pinAttempt ? { 'x-local-pin': pinAttempt } : {}
       try {
         const [sessionResponse, messagesResponse] = await Promise.all([
-          fetch(`${apiBase}/sessions/${sessionId}`, {
+          fetch(`${getApiBaseUrl()}/sessions/${sessionId}`, {
             headers,
             cache: 'no-store',
             signal: controller.signal,
           }),
-          fetch(`${apiBase}/sessions/${sessionId}/messages`, {
+          fetch(`${getApiBaseUrl()}/sessions/${sessionId}/messages`, {
             headers,
             cache: 'no-store',
             signal: controller.signal,
@@ -105,6 +108,7 @@ export default function SessionChatPage() {
         setError(null)
       } catch (loadError) {
         if (loadError instanceof Error && loadError.name !== 'AbortError') {
+          setConnectionRequired(isApiConnectionError(loadError))
           setError(loadError.message)
         }
       } finally {
@@ -114,7 +118,7 @@ export default function SessionChatPage() {
 
     void load()
     return () => controller.abort()
-  }, [sessionId, pinAttempt])
+  }, [sessionId, pinAttempt, connectionRetry])
 
   useEffect(() => {
     scrollEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
@@ -141,7 +145,7 @@ export default function SessionChatPage() {
     let persistedUserMessage = false
     let assistantPlaceholderId: string | null = null
     try {
-      const response = await fetch(`${apiBase}/sessions/${sessionId}/messages`, {
+      const response = await fetch(`${getApiBaseUrl()}/sessions/${sessionId}/messages`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

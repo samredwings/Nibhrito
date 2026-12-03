@@ -100,3 +100,16 @@ footer { margin: 64px 0 30px; padding-top: 20px; border-top: 1px solid var(--lin
 .session-open span { display: inline-block; margin-left: 4px; transition: transform .2s ease; }
 .session-open:hover span { transform: translateX(3px); }
 @media (max-width: 560px) { .session-card-actions { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; } }
+
+/* Device API connection setup */
+.api-connection { width: min(560px, calc(100% - 40px)); margin: 24px auto; padding: 24px; border: 1px solid #465444; border-radius: 16px; background: #191d19; }
+.api-connection h2 { margin: 8px 0 10px; color: var(--text); font: 500 26px/1.2 'Playfair Display', Georgia, serif; }
+.api-connection > p { color: var(--muted); font-size: 13px; line-height: 1.6; }
+.api-connection form { display: grid; gap: 10px; }
+.api-connection label { color: var(--text); font-size: 12px; font-weight: 600; }
+.api-connection input { width: 100%; min-width: 0; padding: 13px; border: 1px solid var(--line); border-radius: 9px; outline: none; background: #101510; color: var(--text); font: inherit; font-size: 14px; }
+.api-connection input:focus { border-color: var(--accent); }
+.api-connection button { justify-self: start; min-height: 42px; padding: 0 16px; border: 0; border-radius: 9px; background: var(--accent); color: #172117; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.api-connection .api-connection-error { margin: 0; color: #e7a09a; font-size: 12px; }
+.api-connection .api-connection-help { margin: 16px 0 0; font-size: 11px; }
+.api-connection code { color: var(--accent); overflow-wrap: anywhere; }

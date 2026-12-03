@@ -1,9 +1,97 @@
-"use client"
+'use client'
+
 import { useEffect, useState } from 'react'
-type Session = { id: string; title: string; mode: string; status: string; language: string; participants?: Array<{ id: string; displayName: string }> }
-const apiBase = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api').replace(/\/+$/, '')
+import ApiConnectionForm from '../components/network/ApiConnectionForm'
+import { getApiBaseUrl, isApiConnectionError } from '../lib/api-config'
+
+type Session = {
+  id: string
+  title: string
+  mode: string
+  status: string
+  language: string
+  participants?: Array<{ id: string; displayName: string }>
+}
+
 export default function HomePage() {
- const [sessions,setSessions]=useState<Session[]>([]); const [loading,setLoading]=useState(true); const [error,setError]=useState<string|null>(null); const [pin,setPin]=useState('')
- useEffect(()=>{const controller=new AbortController();setLoading(true);fetch(apiBase+'/sessions',{signal:controller.signal,cache:'no-store',headers:pin?{'x-local-pin':pin}:{}}).then(async r=>{if(r.status===401)throw new Error('Enter your local PIN to access Nibhrito.');if(!r.ok)throw new Error('API returned '+r.status);return r.json() as Promise<{data?:Session[]}>}).then(p=>{setSessions(p.data??[]);setError(null)}).catch((e:unknown)=>{if(e instanceof Error&&e.name!=='AbortError')setError(e.message)}).finally(()=>setLoading(false));return()=>controller.abort()},[pin])
- return <main className="shell"><header className="topbar"><a className="brand" href="/">Nibhrito</a><span className="local-label">Private · local-first</span></header><section className="hero"><p className="eyebrow">YOUR STORIES, CONTINUED</p><h1>Every story has a place to return to.</h1><p className="intro">Your sessions and their continuity, collected in one private workspace.</p></section>{error?.startsWith('Enter your local PIN')?<form className="pin-form" onSubmit={e=>e.preventDefault()}><label htmlFor="local-pin">Local PIN</label><input id="local-pin" type="password" inputMode="numeric" autoComplete="current-password" value={pin} onChange={e=>setPin(e.target.value)} /><p>Enter the PIN configured on your Nibhrito API host.</p></form>:null}<section className="sessions" aria-labelledby="sessions-heading"><div className="section-heading"><div><p className="eyebrow">WORKSPACE</p><h2 id="sessions-heading">Recent sessions</h2></div><div style={{display:"flex",alignItems:"center",gap:14}}><span className="count">{sessions.length}</span><a className="session-open" href="/sessions/view?id=new">＋ New conversation</a></div></div>{loading?<p className="state">Loading sessions…</p>:null}{!loading&&error?<p className="state error">{error}</p>:null}{!loading&&!error&&sessions.length===0?<div className="empty"><h3>No sessions yet</h3><p>Start with a character and create your first conversation.</p></div>:null}<ul className="session-list">{sessions.map(s=><li className="session-card" key={s.id}><div><h3>{s.title}</h3><p>{s.mode} · {s.language}</p><p>{s.participants?.map(p=>p.displayName).join(', ')}</p></div><span className="session-card-actions"><span className="status">{s.status}</span><a className="session-open" href={`/sessions/view?id=${encodeURIComponent(s.id)}`}>Open session <span aria-hidden="true">→</span></a></span></li>)}</ul></section><footer>Continuity belongs to you.</footer></main>
+  const [sessions, setSessions] = useState<Session[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [pin, setPin] = useState('')
+  const [connectionRequired, setConnectionRequired] = useState(false)
+  const [connectionRetry, setConnectionRetry] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    setLoading(true)
+
+    async function loadSessions() {
+      try {
+        const response = await fetch(`${getApiBaseUrl()}/sessions`, {
+          signal: controller.signal,
+          cache: 'no-store',
+          headers: pin ? { 'x-local-pin': pin } : {},
+        })
+        if (response.status === 401) throw new Error('Enter your local PIN to access Nibhrito.')
+        if (!response.ok) throw new Error(`API returned ${response.status}`)
+        const payload = await response.json() as { data?: Session[] }
+        setSessions(payload.data ?? [])
+        setError(null)
+        setConnectionRequired(false)
+      } catch (cause) {
+        if (cause instanceof Error && cause.name === 'AbortError') return
+        if (isApiConnectionError(cause)) {
+          setConnectionRequired(true)
+          setError('Could not reach the Nibhrito API server.')
+        } else {
+          setError(cause instanceof Error ? cause.message : 'Could not load sessions.')
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoading(false)
+      }
+    }
+
+    void loadSessions()
+    return () => controller.abort()
+  }, [pin, connectionRetry])
+
+  return (
+    <main className="shell">
+      <header className="topbar"><a className="brand" href="/">Nibhrito</a><span className="local-label">Private · local-first</span></header>
+      <section className="hero">
+        <p className="eyebrow">YOUR STORIES, CONTINUED</p>
+        <h1>Every story has a place to return to.</h1>
+        <p className="intro">Your sessions and their continuity, collected in one private workspace.</p>
+      </section>
+      {connectionRequired ? <ApiConnectionForm onConnected={() => setConnectionRetry((value) => value + 1)} /> : null}
+      {error?.startsWith('Enter your local PIN') ? (
+        <form className="pin-form" onSubmit={(event) => event.preventDefault()}>
+          <label htmlFor="local-pin">Local PIN</label>
+          <input id="local-pin" type="password" inputMode="numeric" autoComplete="current-password" value={pin} onChange={(event) => setPin(event.target.value)} />
+          <p>Enter the PIN configured on your Nibhrito API host.</p>
+        </form>
+      ) : null}
+      <section className="sessions" aria-labelledby="sessions-heading">
+        <div className="section-heading">
+          <div><p className="eyebrow">WORKSPACE</p><h2 id="sessions-heading">Recent sessions</h2></div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+            <span className="count">{sessions.length}</span>
+            <a className="session-open" href="/sessions/view/index.html?id=new">＋ New conversation</a>
+          </div>
+        </div>
+        {loading ? <p className="state">Loading sessions…</p> : null}
+        {!loading && error && !connectionRequired ? <p className="state error" role="alert">{error}</p> : null}
+        {!loading && !error && sessions.length === 0 ? <div className="empty"><h3>No sessions yet</h3><p>Start with a character and create your first conversation.</p></div> : null}
+        <ul className="session-list">
+          {sessions.map((session) => (
+            <li className="session-card" key={session.id}>
+              <div><h3>{session.title}</h3><p>{session.mode} · {session.language}</p><p>{session.participants?.map((person) => person.displayName).join(', ')}</p></div>
+              <span className="session-card-actions"><span className="status">{session.status}</span><a className="session-open" href={`/sessions/view/index.html?id=${encodeURIComponent(session.id)}`}>Open session <span aria-hidden="true">→</span></a></span>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <footer>Continuity belongs to you.</footer>
+    </main>
+  )
 }
