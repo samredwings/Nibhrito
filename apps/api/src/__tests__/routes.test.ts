@@ -54,6 +54,34 @@ describe('API routes', () => {
     expect(response.body.error).toBe('VALIDATION_ERROR')
   })
 
+  it('returns 404 when patching a nonexistent session', async () => {
+    const response = await request(app)
+      .patch(`/api/sessions/${crypto.randomUUID()}`)
+      .send({ title: 'Missing session' })
+    expect(response.status).toBe(404)
+    expect(response.body.error).toBe('NOT_FOUND')
+  })
+
+  it('returns 404 when deleting a nonexistent session', async () => {
+    const response = await request(app).delete(`/api/sessions/${crypto.randomUUID()}`)
+    expect(response.status).toBe(404)
+    expect(response.body.error).toBe('NOT_FOUND')
+  })
+
+  it('returns 404 when patching a nonexistent character', async () => {
+    const response = await request(app)
+      .patch(`/api/characters/${crypto.randomUUID()}`)
+      .send({ name: 'Missing character' })
+    expect(response.status).toBe(404)
+    expect(response.body.error).toBe('NOT_FOUND')
+  })
+
+  it('returns 404 when deleting a nonexistent character', async () => {
+    const response = await request(app).delete(`/api/characters/${crypto.randomUUID()}`)
+    expect(response.status).toBe(404)
+    expect(response.body.error).toBe('NOT_FOUND')
+  })
+
   it('validates memory payload', async () => {
     const response = await request(app).post('/api/memories').send({ content: '' })
     expect(response.status).toBe(400)

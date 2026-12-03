@@ -68,20 +68,14 @@ router.patch('/:id', async (req, res) => {
       res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Invalid request data', details: err instanceof ZodError ? err.errors : (err as Error & { errors?: unknown[] }).errors ?? [] })
       return
     }
-    console.error('Failed to update character:', err)
-    res.status(500).json({ error: 'UPDATE_FAILED', message: 'Could not update character' })
+    throw err
   }
 })
 
 // DELETE /api/characters/:id
 router.delete('/:id', async (req, res) => {
-  try {
-    await prisma.character.delete({ where: { id: req.params.id } })
-    res.status(204).send()
-  } catch (err) {
-    console.error('Failed to delete character:', err)
-    res.status(500).json({ error: 'DELETE_FAILED', message: 'Could not delete character' })
-  }
+  await prisma.character.delete({ where: { id: req.params.id } })
+  res.status(204).send()
 })
 
 export default router
