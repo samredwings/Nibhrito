@@ -8,4 +8,4 @@ export const SendMessageSchema = z.object({
   intensity: z.number().int().min(1).max(10).default(5),
 })
 
-export type SendMessageSchema = z.infer<typeof SendMessageSchema>
+export type SendMessagePayload = z.infer<typeof SendMessageSchema>

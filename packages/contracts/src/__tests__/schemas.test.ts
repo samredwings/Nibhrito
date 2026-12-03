@@ -1,4 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import type { SendMessagePayload as MessagePayload } from '../schemas/message'
+import type { SendMessagePayload as ChatPayload } from '../schemas/chat'
+import { SendMessageSchema } from '../schemas/message'
+import { SendMessageInputSchema } from '../schemas'
 import {
   CharacterCreateSchema,
   ParticipantCreateSchema,
@@ -8,6 +12,13 @@ import {
 const characterId = '00000000-0000-4000-8000-000000000001'
 
 describe('contract schemas', () => {
+  it('exports distinct message payload types alongside their Zod schemas', () => {
+    const message: MessagePayload = { sessionId: characterId, content: 'Hello', intensity: 5 }
+    const chat: ChatPayload = { sessionId: characterId, content: 'Hello', intensity: 5 }
+    expect(SendMessageSchema.parse(message)).toMatchObject({ content: 'Hello' })
+    expect(SendMessageInputSchema.parse(chat)).toMatchObject({ content: 'Hello' })
+  })
+
   it('rejects a character age below the adult minimum', () => {
     expect(() => CharacterCreateSchema.parse({ name: 'Mira', age: 17 })).toThrow()
   })
