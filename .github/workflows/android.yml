@@ -25,7 +25,7 @@ jobs:
           NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
         run: |
           if [ -z "$NEXT_PUBLIC_API_URL" ]; then
-            echo "::warning::NEXT_PUBLIC_API_URL is unset. Building the debug APK with the development fallback http://localhost:3001/api. Configure a LAN URL and rebuild before using the APK on a physical device."
+            echo "::warning::NEXT_PUBLIC_API_URL is unset. The native app will ask for a device-reachable API URL; the browser-only localhost development default is not embedded in the APK."
             exit 0
           fi
           case "$NEXT_PUBLIC_API_URL" in

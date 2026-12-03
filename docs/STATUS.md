@@ -202,16 +202,10 @@ network when using a private LAN address.
 | Local `cap sync android` | Passed; both exported HTML files were copied into `android/app/src/main/assets/public`. |
 | Android CI SDK setup (run #21) | Passed; the log shows `packages: platform-tools`. |
 | Android CI dependency install (run #21) | Passed. |
-| Android CI API URL validation (initial run #21) | The empty variable stopped the initial run. The packaging workflow was subsequently changed to warn and use the development fallback when the variable is absent; malformed explicitly supplied URLs still fail validation. |
-| Local `assembleDebug` / APK | Passed in the Android emulator fix pass; see the runtime evidence below. GitHub Actions artifact upload will be checked after the fix commit is pushed. |
+| Android CI API URL validation | Optional when packaging; if unset, the native app asks for a device-reachable API URL. Malformed explicitly supplied URLs still fail validation. |
+| Android CI run #25 / APK artifact | Passed; `app-debug.apk` verified at 3.9 MB and uploaded as `nibhrito-debug-apk` (artifact ID `15688290475`). |
 
-The normal Verify workflow on the Batch 2.4 source commit completed successfully
-in [Verify run #72](https://github.com/samredwings/Nibhrito/actions/runs/46633131202):
-migration deploy, seed idempotency, typecheck, production build, workspace tests,
-and the explicit database-backed API integration command all passed. This does
-not include the Android build, which remains blocked on the missing
-`NEXT_PUBLIC_API_URL` repository variable above. The previous Batch 2.3 corpus
-retrieval deferral remains unchanged. No corpus, character import, visual
+The follow-up Verify workflow completed successfully in [Verify run #79](https://github.com/samredwings/Nibhrito/actions/runs/47039303629): migration deploy, seed idempotency, typecheck, production build, workspace tests, and the explicit database-backed API integration command all passed. The Android APK build and artifact upload also passed in [Android run #25](https://github.com/samredwings/Nibhrito/actions/runs/47039303574). The previous Batch 2.3 corpus retrieval deferral remains unchanged. No corpus, character import, visual
 profile, speech, image-generation or job-system work is included in this batch.
 
 
@@ -253,3 +247,8 @@ because CI creates it with `cap add android`.
 
 The Batch 2.3 corpus retrieval deferral remains unchanged. No corpus schema,
 ingestion, retrieval, or unrelated feature work is included.
+
+
+### CI artifact evidence (2026-12-03)
+
+- Commit on `main`: `f6b44d3065d14655a367e390e8a91386414c68c8` (`fix(android): repair API connection a
