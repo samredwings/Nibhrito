@@ -166,12 +166,18 @@ router.post('/:id/participants', async (req, res) => {
         },
         include: { character: true },
       })
-      // Older sessions may predate scene-state creation. Upsert keeps the
-      // participant list and scene presence in sync for both old and new rows.
+      // Older sessions may predate scene-state creation. Normalize the full
+      // scalar list before writing so stale or historical duplicates do not
+      // accumulate when a participant is added again.
+      const existingScene = await tx.sceneState.findUnique({
+        where: { sessionId: session.id },
+        select: { presentIds: true },
+      })
+      const presentIds = [...new Set([...(existingScene?.presentIds ?? []), character.id])]
       await tx.sceneState.upsert({
         where: { sessionId: session.id },
-        create: { sessionId: session.id, presentIds: [character.id] },
-        update: { presentIds: { push: character.id } },
+        create: { sessionId: session.id, presentIds },
+        update: { presentIds },
       })
       return created
     })

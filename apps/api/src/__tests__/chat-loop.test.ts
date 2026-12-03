@@ -76,6 +76,44 @@ describe('the database-backed chat loop', () => {
     expect(session.sceneState.presentIds).toContain(character.id)
   })
 
+  it('keeps scene presence unique when a participant is removed and re-added', async () => {
+    const host = await createCharacter('Host')
+    const guest = await createCharacter('Guest')
+    const session = await createSession(host.id)
+
+    const added = await request(app)
+      .post(`/api/sessions/${session.id}/participants`)
+      .set(PIN_HEADER, TEST_PIN)
+      .send({ characterId: guest.id })
+      .expect(201)
+
+    await request(app)
+      .delete(`/api/sessions/${session.id}/participants/${added.body.data.id}`)
+      .set(PIN_HEADER, TEST_PIN)
+      .expect(204)
+
+    // A stale scene-presence entry can survive from an earlier version of
+    // the participant flow. Re-adding must normalize it instead of pushing
+    // another copy into the scalar list.
+    await prisma.sceneState.update({
+      where: { sessionId: session.id },
+      data: { presentIds: { push: guest.id } },
+    })
+
+    await request(app)
+      .post(`/api/sessions/${session.id}/participants`)
+      .set(PIN_HEADER, TEST_PIN)
+      .send({ characterId: guest.id })
+      .expect(201)
+
+    const reloaded = await request(app)
+      .get(`/api/sessions/${session.id}`)
+      .set(PIN_HEADER, TEST_PIN)
+      .expect(200)
+
+    expect(reloaded.body.data.sceneState.presentIds.filter((id: string) => id === guest.id)).toHaveLength(1)
+  })
+
   it('rejects a session whose character does not exist', async () => {
     await request(app)
       .post('/api/sessions')
