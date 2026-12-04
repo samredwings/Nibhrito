@@ -33,7 +33,10 @@ function isLoopbackEndpoint(endpoint: string | null): boolean {
   if (!endpoint) return false
 
   try {
-    const hostname = new URL(endpoint).hostname.toLowerCase().replace(/^\\[|\\]$/g, '')
+    const rawHostname = new URL(endpoint).hostname.toLowerCase()
+    const hostname = rawHostname.startsWith('[') && rawHostname.endsWith(']')
+      ? rawHostname.slice(1, -1)
+      : rawHostname
     if (hostname === 'localhost' || hostname.endsWith('.localhost') || hostname === '::1') {
       return true
     }
@@ -41,7 +44,11 @@ function isLoopbackEndpoint(endpoint: string | null): boolean {
     const octets = hostname.split('.')
     return octets.length === 4 &&
       octets[0] === '127' &&
-      octets.every((octet) => /^\\d{1,3}$/.test(octet) && Number(octet) <= 255)
+      octets.every((octet) => {
+        if (!octet || octet.length > 3) return false
+        const value = Number(octet)
+        return Number.isInteger(value) && value >= 0 && value <= 255 && String(value) === octet
+      })
   } catch {
     return false
   }
