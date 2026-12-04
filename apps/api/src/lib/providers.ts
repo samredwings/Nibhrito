@@ -12,6 +12,18 @@ export type ProviderSource = 'requested' | 'default' | 'healthy' | 'fake'
 export interface ProviderResolution {
   provider: ProviderAdapter
   source: ProviderSource
+  dataLeftDevice: boolean
+}
+
+const LOCAL_ADAPTERS = new Set(['OLLAMA', 'GGUF'])
+const CLOUD_ADAPTERS = new Set(['HUGGINGFACE', 'OPENROUTER'])
+
+function adapterName(config: ProviderConfig): string {
+  return config.adapter.trim().toUpperCase()
+}
+
+function dataLeavesDevice(config: ProviderConfig): boolean {
+  return CLOUD_ADAPTERS.has(adapterName(config))
 }
 
 export type ProviderFactory = (config: ProviderConfig) => ProviderAdapter
@@ -99,8 +111,9 @@ async function healthOf(provider: ProviderAdapter) {
   }
 }
 
-/** Selects the requested provider first, then a healthy default, then any other
- * healthy configured provider, and finally the deterministic fake provider. */
+/** Selects an explicitly requested provider or healthy configured default.
+ * Automatic recovery may use another local adapter, but never silently sends
+ * story content to a cloud provider when the selected provider is unavailable. */
 export async function chooseProvider(
   configs: readonly ProviderConfig[],
   requestedProviderId?: string,
@@ -113,26 +126,36 @@ export async function chooseProvider(
 
   if (requestedProviderId) {
     const requested = enabled.find((config) => config.id === requestedProviderId)
-    if (requested) return { provider: factory(requested), source: 'requested' }
+    if (requested) {
+      return {
+        provider: factory(requested),
+        source: 'requested',
+        dataLeftDevice: dataLeavesDevice(requested),
+      }
+    }
   }
 
   const defaultConfig = enabled.find((config) => config.isDefault)
   if (defaultConfig) {
     const defaultProvider = factory(defaultConfig)
     if ((await healthOf(defaultProvider)).status === 'healthy') {
-      return { provider: defaultProvider, source: 'default' }
+      return {
+        provider: defaultProvider,
+        source: 'default',
+        dataLeftDevice: dataLeavesDevice(defaultConfig),
+      }
     }
   }
 
   for (const config of enabled) {
-    if (config.id === defaultConfig?.id) continue
+    if (config.id === defaultConfig?.id || !LOCAL_ADAPTERS.has(adapterName(config))) continue
     const provider = factory(config)
     if ((await healthOf(provider)).status === 'healthy') {
-      return { provider, source: 'healthy' }
+      return { provider, source: 'healthy', dataLeftDevice: false }
     }
   }
 
-  return { provider: fakeFactory(), source: 'fake' }
+  return { provider: fakeFactory(), source: 'fake', dataLeftDevice: false }
 }
 
 export async function resolveProvider(requestedProviderId?: string): Promise<ProviderResolution> {

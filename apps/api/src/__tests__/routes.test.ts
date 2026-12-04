@@ -23,6 +23,28 @@ describe('API routes', () => {
     }
   })
 
+  it('blocks untrusted browser origins before they can call first-run profile setup', async () => {
+    const response = await request(app)
+      .post('/api/profile/setup')
+      .set('Origin', 'https://attacker.example')
+      .send({ pin: '123456' })
+
+    expect(response.status).toBe(403)
+    expect(response.body.error).toBe('ORIGIN_FORBIDDEN')
+    expect(response.headers['access-control-allow-origin']).toBeUndefined()
+  })
+
+  it('allows the Capacitor WebView origin to complete a CORS preflight', async () => {
+    const response = await request(app)
+      .options('/api/profile/setup')
+      .set('Origin', 'https://localhost')
+      .set('Access-Control-Request-Method', 'POST')
+      .set('Access-Control-Request-Headers', 'content-type')
+
+    expect(response.status).toBe(204)
+    expect(response.headers['access-control-allow-origin']).toBe('https://localhost')
+  })
+
   it('requires a PIN on protected production routes', async () => {
     const old = process.env.NODE_ENV
     process.env.NODE_ENV = 'production'

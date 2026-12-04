@@ -14,8 +14,8 @@ function provider(id: string, status: 'healthy' | 'unavailable' = 'healthy'): Pr
   }
 }
 
-function config(id: string, isDefault = false): ProviderConfig {
-  return { id, name: `Provider ${id}`, adapter: 'OLLAMA', endpoint: 'http://127.0.0.1:11434', isDefault, isEnabled: true }
+function config(id: string, isDefault = false, adapter = 'OLLAMA'): ProviderConfig {
+  return { id, name: `Provider ${id}`, adapter, endpoint: 'http://127.0.0.1:11434', isDefault, isEnabled: true }
 }
 
 describe('provider selection', () => {
@@ -33,6 +33,7 @@ describe('provider selection', () => {
 
     expect(result.provider.id).toBe('default')
     expect(result.source).toBe('default')
+    expect(result.dataLeftDevice).toBe(false)
   })
 
   it('falls back to another healthy provider when the default is unavailable', async () => {
@@ -46,6 +47,37 @@ describe('provider selection', () => {
 
     expect(result.provider.id).toBe('backup')
     expect(result.source).toBe('healthy')
+    expect(result.dataLeftDevice).toBe(false)
+  })
+
+  it('does not silently fall back from an unavailable local default to a cloud provider', async () => {
+    const configs = [
+      config('ollama', true),
+      config('openrouter', false, 'OPENROUTER'),
+    ]
+    const result = await chooseProvider(
+      configs,
+      undefined,
+      (row) => provider(row.id, row.id === 'ollama' ? 'unavailable' : 'healthy'),
+      () => provider('fake'),
+    )
+
+    expect(result.provider.id).toBe('fake')
+    expect(result.source).toBe('fake')
+    expect(result.dataLeftDevice).toBe(false)
+  })
+
+  it('uses a cloud provider only when the owner deliberately makes it the default', async () => {
+    const result = await chooseProvider(
+      [config('openrouter', true, 'OPENROUTER')],
+      undefined,
+      (row) => provider(row.id),
+      () => provider('fake'),
+    )
+
+    expect(result.provider.id).toBe('openrouter')
+    expect(result.source).toBe('default')
+    expect(result.dataLeftDevice).toBe(true)
   })
 
   it('falls back to the fake adapter only when no configured provider is healthy', async () => {

@@ -26,6 +26,24 @@ describe('assembleContext', () => {
     expect(result.blocks.at(-1)?.slot).toBe('USER_MESSAGE')
   })
 
+  it('keeps the current user turn out of recent history when it is also sent separately', () => {
+    const result = assembleContext({
+      ...baseInput,
+      recentMessages: [
+        { role: 'USER', content: 'Earlier turn' },
+        { role: 'USER', content: 'Continue the story' },
+      ],
+      userMessage: 'Continue the story',
+      tokenBudget: 4000,
+    })
+    const recent = result.blocks.find((block) => block.slot === 'RECENT_TURNS')
+    const current = result.blocks.find((block) => block.slot === 'USER_MESSAGE')
+
+    expect(recent?.text).toContain('Earlier turn')
+    expect(recent?.text).not.toContain('Continue the story')
+    expect(current?.text).toContain('User: Continue the story')
+  })
+
   it('includes the persisted session summary in the rolling-summary system block', () => {
     const result = assembleContext({
       ...baseInput,
@@ -77,6 +95,7 @@ describe('assembleContext', () => {
     })
     const recent = result.blocks.find((block) => block.slot === 'RECENT_TURNS')
     expect(recent?.text).toContain('[Lorebook] [moon] Moonlight falls across the courtyard.')
+    expect(recent?.text).not.toContain('The moon is bright.')
   })
 })
 

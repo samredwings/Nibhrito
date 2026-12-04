@@ -253,7 +253,7 @@ router.post('/', async (req, res) => {
         providerSource: providerResolution.source,
         model: 'default',
         latencyMs,
-        dataLeftDevice: provider.id !== 'fake',
+        dataLeftDevice: providerResolution.dataLeftDevice,
         injectedMemoryIds: contextBundle.blocks.find((block) => block.slot === 'MEMORIES')?.sourceIds ?? [],
         injectedLoreIds: [...new Set(
           contextBundle.blocks

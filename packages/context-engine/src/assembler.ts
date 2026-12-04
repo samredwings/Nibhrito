@@ -26,7 +26,8 @@ function loreText(entry: TriggeredLorebookEntry): string {
 
 function recentTurnsWithDepthLore(
   messages: AssembleInput['recentMessages'],
-  lore: TriggeredLorebookEntry[]
+  lore: TriggeredLorebookEntry[],
+  currentUserMessage: string
 ): { text: string; sourceIds: string[] } {
   const lines: string[] = []
   const sourceIds: string[] = []
@@ -66,8 +67,14 @@ function recentTurnsWithDepthLore(
 
   messages.forEach((message, index) => {
     appendEntries(before.get(index) ?? [])
-    const prefix = message.participantName ? `${message.participantName}: ` : `${message.role}: `
-    lines.push(prefix + message.content)
+    const isCurrentUserMessage =
+      index === messages.length - 1 &&
+      message.role.toUpperCase() === 'USER' &&
+      message.content === currentUserMessage
+    if (!isCurrentUserMessage) {
+      const prefix = message.participantName ? `${message.participantName}: ` : `${message.role}: `
+      lines.push(prefix + message.content)
+    }
     appendEntries(after.get(index) ?? [])
   })
 
@@ -122,15 +129,27 @@ export function assembleContext(input: AssembleInput): ContextBundle {
   }
 
   // 4. Recent messages, with depth-position lore inserted around the intended turn.
+  // Keep the current turn in the depth-lore timeline, but do not repeat it in
+  // the history block: the API sends it separately as the provider's user turn.
+  const promptMessages = [...input.recentMessages]
+  const lastMessage = promptMessages[promptMessages.length - 1]
+  if (
+    !lastMessage ||
+    lastMessage.role.toUpperCase() !== 'USER' ||
+    lastMessage.content !== input.userMessage
+  ) {
+    promptMessages.push({ role: 'USER', content: input.userMessage })
+  }
+
   const triggered = input.triggeredLoreEntries ?? triggerLorebook(
     input.loreEntries,
-    [...input.recentMessages, { role: 'USER', content: input.userMessage }],
+    promptMessages,
     { maxResults: 5 }
   )
 
   const depthLore = triggered.filter((item) => item.injectionPosition.kind === 'depth')
-  const recent = input.recentMessages.length > 0 || depthLore.length > 0
-    ? recentTurnsWithDepthLore(input.recentMessages, depthLore)
+  const recent = promptMessages.length > 0 || depthLore.length > 0
+    ? recentTurnsWithDepthLore(promptMessages, depthLore, input.userMessage)
     : { text: '', sourceIds: [] as string[] }
 
   if (recent.text) {
