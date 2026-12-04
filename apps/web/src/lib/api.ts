@@ -139,7 +139,7 @@ export const api = {
   advanceIntimateScene: (id: string) => request<IntimateScenePayload>(`/sessions/${encodeURIComponent(id)}/intimate-scene/advance`, { method: 'POST', body: JSON.stringify({}) }),
   moveIntimateSceneToAftercare: (id: string) => request<IntimateScenePayload>(`/sessions/${encodeURIComponent(id)}/intimate-scene/aftercare`, { method: 'POST', body: JSON.stringify({}) }),
   completeIntimateScene: (id: string) => request<IntimateScenePayload>(`/sessions/${encodeURIComponent(id)}/intimate-scene/complete`, { method: 'POST', body: JSON.stringify({}) }),
-  createCharacter: (input: { name: string; personality?: string; backstory?: string; language?: string }) =>
+  createCharacter: (input: { name: string; age?: number; personality?: string; backstory?: string; language?: string }) =>
     request<CharacterSummary>('/characters', { method: 'POST', body: JSON.stringify(input) }),
   createSession: (input: { title: string; mode: 'CHARACTER_FIRST'; language: string; characterIds: string[] }) =>
     request<SessionSummary>('/sessions', { method: 'POST', body: JSON.stringify(input) }),
