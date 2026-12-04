@@ -1,4 +1,217 @@
-bsent, the native app prompts for a device-reachable API URL rather than embedding localhost. When supplied, scheme, loopback and `/api` validation remain enforced. The workflow still requires a nonempty `app-debug.apk` and uploads it with `if-no-files-found: error`. The runtime fix and local emulator evidence are recorded in the Android debug APK section below.
+# Nibhrito Build Status
+
+## Batch 2.2 automated checks
+
+| Command | What it proves |
+|---|---|
+| `pnpm typecheck` | Types across every workspace package. |
+| `pnpm build` | Package, API, and Next.js production builds. |
+| `pnpm test` | Workspace unit suites plus the database-backed chat loop. |
+| `DATABASE_URL="postgresql://nibhrito:nibhrito@localhost:5432/nibhrito_test?schema=public" pnpm --filter @nibhrito/api test` | The create-character → create-session-with-cast → send-message → read-message loop, including invalid character, missing participant, and wrong PIN paths against disposable PostgreSQL. |
+| `pnpm --filter @nibhrito/api db:seed` (run twice) | Creates the sample characters, lore, memories, cast-attached session, scene state, and provider defaults without duplicating records. The seed command generates Prisma Client before executing. |
+
+## Known gaps / explicit deferrals (Batch 2.2)
+
+- Response streaming is implemented with SSE and delivered over `fetch`; `EventSource` was rejected because it cannot send the PIN header.
+- Corpus retrieval is still an empty list. `@nibhrito/bengali-corpus`, `@nibhrito/domain`, `@nibhrito/media` and `@nibhrito/speech` remain stubs.
+- Provider selection resolves at runtime, but per-provider model choice is still environment-driven rather than stored per profile.
+- PIN auth uses scrypt with in-process throttling. It is adequate for a single local user and is not a hardened multi-user authentication system.
+- Voice, video, image generation, appearance consistency, export/import and the job system remain unimplemented.
+
+## Batch 2.2 CI evidence
+
+- [T-09 full workspace gate: typecheck, build, and tests passed](https://github.com/samredwings/Nibhrito/actions/runs/46287678479).
+- [T-10 disposable-PostgreSQL seed command ran twice successfully](https://github.com/samredwings/Nibhrito/actions/runs/46287678479).
+- The workflow also runs the explicit API integration command against the disposable `nibhrito_test` database.
+- Seed idempotency is checked by comparing character, memory, lore, session, participant, scene-state, and provider row counts before and after the second seed run.
+
+## Re-audit verification (2026-11-30)
+
+The re-audit report was checked against the current `main` tree at
+`2c168c66` and the follow-up verification commits. The following items were
+already implemented in that tree; an end-to-end regression test now protects
+the session-scoped streaming path:
+
+- Route chain: `app.ts` mounts `routes/index.ts` under `/api`;
+  `routes/index.ts` mounts `sessions.ts` under `/sessions`; and
+  `sessions.ts` mounts the merge-params messages router at
+  `/:sessionId/messages`. The public API path is
+  `/api/sessions/:sessionId/messages`.
+- Streaming: `messages.ts` calls `openSse(res)` for
+  `Accept: text/event-stream` and emits named `token`, `done`, and
+  `error` events. JSON remains available to non-streaming callers.
+- Cancellation: the route owns an `AbortController`, aborts generation on an
+  incomplete request or disconnected response, and passes its signal to the
+  provider.
+- Continuity: successful assistant persistence triggers `refreshSummary`;
+  memory retrieval uses `memoryRetriever` with a scoped-query fallback;
+  response metadata includes injected memory and lore IDs.
+- Provider errors: `packages/ai-providers/src/errors.ts` contains
+  `SECRET_PATTERNS`, `redact()`, and `mapHttpStatusToError()`.
+- Contract names: the Zod schema exports inferred payload names, while the
+  canonical `SessionCreateInput` and `SessionUpdateInput` interfaces are in
+  `packages/contracts/src/types/session.ts`. Duplicate barrel exports were
+  avoided rather than introducing shadowing type aliases.
+
+The following database-backed CI run passed, including the new
+session-scoped SSE end-to-end test, typecheck, build, full tests, seed
+idempotency, and the explicit API integration command:
+
+- [Re-audit verification on `e7b8945`: all verification steps passed](https://github.com/samredwings/Nibhrito/actions/runs/46462317582).
+
+## Batch 2.2 commit evidence
+
+Output of `git log --oneline -11` on `main`:
+
+```text
+e7b8945 fix: avoid duplicate session contract exports
+fccddb5 refactor: give session input types distinct names
+779eafa test: verify session-scoped SSE chat end to end
+2c168c6 docs: include Batch 2.2 commit evidence
+d824b01 docs: link complete Batch 2.2 CI evidence
+8072313 docs: record seed idempotency assertion
+3074430 ci: assert seed reruns do not add database rows
+de09921 docs: record Batch 2.2 verification and deferrals
+0859afa ci: run the explicit database-backed API gate
+2fd0337 fix: preserve API dependency version
+420f9e6 fix: generate Prisma client before database seeding
+```
+
+## Batch 2.3 re-audit verification (2026-12-01)
+
+The live repository was cloned and verified on the existing `main` branch at
+`99410441aa918f429ba5ec0587f3cb9056b71506` (the same HEAD recorded by the
+Batch 2.3 work order). GitHub reported one branch (`main`) and no open pull
+requests. The clone was clean before verification. No application code was
+changed during this audit.
+
+The following checks passed locally against that exact source tree:
+
+| Command / check | Result |
+|---|---|
+| `pnpm install --frozen-lockfile` | Passed; lockfile unchanged. |
+| `pnpm typecheck` | Passed; 14 Turbo tasks. |
+| `pnpm build` | Passed; all 10 workspace package builds, including the Next.js production build. |
+| `pnpm lint` | Passed; API and web lint tasks, no warnings or errors. |
+| `pnpm test` | Passed; 15 Turbo tasks. API: 7 files / 28 tests; contracts: 1 / 4; context engine: 5 / 18; embeddings: 1 / 3; AI providers: 4 / 13. |
+| `pnpm --filter @nibhrito/api test` | Passed separately; 7 files / 28 tests, including session-scoped JSON/SSE chat and PIN-auth coverage. |
+| API seed run twice | Passed; character, memory, lore, session, participant, scene-state and provider row counts remained `[2,2,1,1,2,1,3]`. |
+| `git diff --check` | Passed. |
+
+The database-backed checks used a disposable PostgreSQL 16 database and the
+repository's existing migrations. The production build added `dist/types` to
+`apps/web/tsconfig.json`; that generated-only edit was discarded and is not
+part of this status update.
+
+### Corpus retrieval prerequisite (not implemented)
+
+The context engine already accepts `CorpusChunk[]` and has a `CORPUS` prompt
+slot, and the shared contracts define `CorpusDocument`, `CorpusChunk` and
+`CorpusSearchResult`. However, the current checkout has no corpus Prisma model
+or migration, no persisted corpus repository, no ingestion path, and no corpus
+search/index implementation. `packages/bengali-corpus/src/index.ts` remains an
+empty placeholder, while the message route still supplies `corpusChunks: []`.
+The embeddings package currently provides memory retrieval primitives, not a
+persisted corpus index. Therefore there is no existing source or search method
+to wire into the context assembler safely.
+
+Corpus retrieval remains **deferred / not integrated**. The smallest design
+prerequisite for approval is to establish (1) the corpus owner/scope contract
+(for example, the owner-controlled library and how documents are made available
+to a character or session), (2) persisted `CorpusDocument` and ordered
+`CorpusChunk` records containing normalized text and language/tag metadata,
+and (3) a deterministic bounded search strategy. PostgreSQL full-text search
+is a dependency-free first option; semantic retrieval would additionally need
+an explicit persisted embedding/index strategy. Once those choices and a real
+corpus source exist, a separate narrowly scoped task can wire retrieval into
+the existing `CORPUS` slot and test scope isolation, ordering, duplicate IDs,
+empty results and limits. No schema, endpoint, upload UI, dependency or
+retrieval behavior was added in Batch 2.3.
+
+
+## Batch 2.4 Android build lane (2026-12-01)
+
+### Implementation
+
+The Android SDK setup failure was reproduced in Android run #19. The action's
+default package list included the retired SDK package `tools`; its log ended
+with `Warning: Failed to find package 'tools'` and
+`sdkmanager` exit code 1. The workflow now explicitly passes
+`packages: platform-tools`. [Android run #21](https://github.com/samredwings/Nibhrito/actions/runs/46633131125)
+confirms that `android-actions/setup-android@v3` completes successfully and the
+dependency install step also passes.
+
+Next.js now uses `output: 'export'` with the existing `distDir: 'dist'`,
+`images.unoptimized: true` and `trailingSlash: true`. The routing choice is
+a single static query-string route, not a separate export-only build:
+`/sessions/view/index.html?id=<session-id>` opens an existing conversation,
+and `/sessions/view/index.html?id=new` opens the create-conversation form.
+The page reads the query string after hydration because Capacitor's local asset
+server serves nested static pages by their explicit `index.html` path; links
+that omit it remain on the home page on Android. This retains the existing
+chat component and API contracts while keeping the route statically exportable.
+
+The Capacitor packages are aligned to `6.2.3`:
+`@capacitor/core`, `@capacitor/android` and the new
+`@capacitor/cli` devDependency. Package scripts and the workflow use the
+workspace-local `pnpm exec cap` binary. The empty
+`apps/web/android/.gitkeep` marker is removed, `cap add android` no longer
+has `continue-on-error`, and CI verifies the required export files before
+calling Capacitor.
+
+### Android API address configuration
+
+The Android build accepts `NEXT_PUBLIC_API_URL` from the repository-level
+GitHub Actions variable at build time. When supplied, it must be an HTTP(S)
+URL ending in `/api` and must not be a loopback address. When it is absent,
+the native app does not fall back to localhost: it prompts the user to enter
+a reachable API address and stores that address on the device. For a
+physical-device build or device setup, use the API base address reachable
+from the phone, for example:
+
+```text
+http://<host-LAN-IP>:3001/api
+```
+
+Replace `<host-LAN-IP>` with the IPv4 address of the machine running the
+Nibhrito API on the same LAN/Wi-Fi as the device. Do not commit a personal IP
+to the repository.
+
+For packaging, the variable is optional: if it is unset, CI emits a warning
+and the Android app opens its server-connection form rather than embedding a
+loopback URL. The regular browser development fallback remains
+`http://localhost:3001/api`. Capacitor's Android WebView is configured to
+allow mixed-content requests for a user-configured HTTP LAN API; use HTTPS
+for hosted endpoints where possible. Keep the phone and API host on the same
+network when using a private LAN address.
+
+### Verification evidence
+
+| Check | Result |
+|---|---|
+| Local `pnpm typecheck` | Passed; 14 Turbo tasks. |
+| Local `pnpm lint` | Passed; API and web lint tasks, no warnings or errors. |
+| Local `pnpm build` | Passed; 10 workspace package builds and static Next.js export. |
+| Local `pnpm test` | Passed; 15 Turbo tasks, including API 7 files / 28 tests, context engine 18, contracts 4, embeddings 3, AI providers 13. |
+| Local `pnpm --filter @nibhrito/api test` | Passed separately; 7 files / 28 tests, including chat, SSE, PIN and database integration coverage. |
+| Export files | Present: `apps/web/dist/index.html` and `apps/web/dist/sessions/view/index.html`; both are copied into the generated Capacitor assets. |
+| Android route test | Installed APK opened `/sessions/view/index.html?id=new` and rendered the create-conversation form. Capacitor's route links now include the explicit nested `index.html` path. |
+| Android HTTP test | With `android.allowMixedContent: true`, WebView attempted `http://10.0.2.2:3001/api/sessions` and returned `ERR_CONNECTION_REFUSED` in this sandbox; it no longer returned `ERR_CLEARTEXT_NOT_PERMITTED`. The sandbox emulator could not reach its host API, so full API-backed creation remains unverified here. |
+| Local Capacitor CLI | `cap --version` reported `6.2.3`. |
+| Local `cap add android` | Passed from a clean target. |
+| Local `cap sync android` | Passed; both exported HTML files were copied into `android/app/src/main/assets/public`. |
+| Android CI SDK setup (run #21) | Passed; the log shows `packages: platform-tools`. |
+| Android CI dependency install (run #21) | Passed. |
+| Android CI API URL validation | Optional when packaging; if unset, the native app asks for a device-reachable API URL. Malformed explicitly supplied URLs still fail validation. |
+| Android CI run #25 / APK artifact | Passed; `app-debug.apk` verified at 3.9 MB and uploaded as `nibhrito-debug-apk` (artifact ID `15688290475`). |
+
+The follow-up Verify workflow completed successfully in [Verify run #79](https://github.com/samredwings/Nibhrito/actions/runs/47039303629): migration deploy, seed idempotency, typecheck, production build, workspace tests, and the explicit database-backed API integration command all passed. The Android APK build and artifact upload also passed in [Android run #25](https://github.com/samredwings/Nibhrito/actions/runs/47039303574). The previous Batch 2.3 corpus retrieval deferral remains unchanged. No corpus, character import, visual
+profile, speech, image-generation or job-system work is included in this batch.
+
+
+### Batch 2.4 packaging continuation
+
+The user deferred LAN API configuration and requested that the remaining Android packaging work proceed. `NEXT_PUBLIC_API_URL` remains optional for packaging; when absent, the native app prompts for a device-reachable API URL rather than embedding localhost. When supplied, scheme, loopback and `/api` validation remain enforced. The workflow still requires a nonempty `app-debug.apk` and uploads it with `if-no-files-found: error`. The runtime fix and local emulator evidence are recorded in the Android debug APK section below.
 
 
 ### Android debug APK runtime fix (2026-12-03)
@@ -116,7 +329,6 @@ migration, or dependency changes were required. The Android workflow was not
 re-run for Batch 2.6 because no Android packaging source changed; the previous
 Batch 2.5 Android run #29 remains the latest independently confirmed APK lane.
 
-
 ## Batch 2.7 — F-11 interactive intimate scene engine
 
 F-11 was marked P2 in the Master Blueprint. It has been elevated as the current user-requested implementation priority. This batch implements the first integrated F-11 slice; it does not claim the entire adult roleplay product is complete.
@@ -128,17 +340,17 @@ Implemented in the current working tree:
 - Adult-only gate: every session participant must have a character profile age of 18 or older; unknown ages are rejected. The existing character schema already rejects newly-created ages below 18.
 - Persisted scene activation, consent state, completion timestamp, and ordered transition audit records.
 - API controls for start, intensity changes, next phase, immediate aftercare, completion, and transition-history retrieval. Conditional updates prevent concurrent advance clicks from recording the same phase twice.
-- Conversation UI controls for situation, intensity, consent, progression, aftercare, and completion.
+- Conversation UI controls for situation, intensity, consent, progression, aftercare, and completion. Character creation now asks for an age so eligible adult profiles can use the mode.
 - Active scene state and the user-written situation are passed into the context engine; the model is instructed to follow the persisted phase, respect boundaries, and only advance when the user advances it.
 
 Verification in a fresh disposable PostgreSQL database:
 
 - F-11 context-engine unit tests: 7 passed; scene context injection regression included.
 - F-11 API integration tests: 6 passed; adult-age gate, consent gate, persisted situation, full intensity-8 progression, low-intensity progression, intensity changes, safe aftercare, completion, and transition audit covered.
-- Mobile-sized browser smoke test: passed through setup, consent, intensity 8, INTRO → BUILD → INTIMATE → CLIMAX, immediate aftercare, completion, and visible persisted transition history; no page/console errors.
 - Full workspace test suite: 93 tests passed across 20 test files (API 45, context engine 27, AI providers 13, contracts 5, embeddings 3).
 - `pnpm build`: passed across 10 workspaces.
 - `pnpm typecheck`: passed across 14 Turbo tasks.
 - API lint, web lint, and `git diff --check`: passed.
+- Mobile-sized browser smoke test: passed through setup, consent, intensity 8, INTRO → BUILD → INTIMATE → CLIMAX, immediate aftercare, completion, and visible persisted transition history; no page/console errors.
 
 Remaining F-11 work: richer boundary/preferences integration, model-evaluated phase progression from the narrative, scene templates, and additional safety/consent UX. The current engine is a deterministic control/state layer and does not itself generate explicit scene prose.

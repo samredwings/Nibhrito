@@ -1,6 +1,76 @@
-��লা</option></select>
+'use client'
+
+import { FormEvent, KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import Link from 'next/link'
+import { api, setPin, type ChatMessage, type SessionSummary, type IntimateScenePayload } from '../../../lib/api'
+import { getApiBaseUrl, isApiConnectionError } from '../../../lib/api-config'
+import ApiConnectionForm from '../../../components/network/ApiConnectionForm'
+
+function CreateConversation() {
+  const router = useRouter()
+  const [pin, setPinValue] = useState('')
+  const [name, setName] = useState('')
+  const [age, setAge] = useState('18')
+  const [personality, setPersonality] = useState('')
+  const [title, setTitle] = useState('A new story')
+  const [language, setLanguage] = useState('en')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [connectionRequired, setConnectionRequired] = useState(false)
+
+  useEffect(() => {
+    try { getApiBaseUrl() } catch { setConnectionRequired(true) }
+  }, [])
+
+  async function createConversation() {
+    if (!pin || !name.trim() || busy) return
+    setBusy(true)
+    setError(null)
+    setPin(pin)
+    try {
+      const character = await api.createCharacter({ name: name.trim(), age: Number(age), personality: personality.trim() || undefined, language })
+      const session = await api.createSession({ title: title.trim() || `A story with ${character.name}`, mode: 'CHARACTER_FIRST', language, characterIds: [character.id] })
+      router.push(`/sessions/view/index.html?id=${encodeURIComponent(session.id)}`)
+    } catch (cause) {
+      if (isApiConnectionError(cause)) {
+        setConnectionRequired(true)
+        setError(null)
+      } else {
+        setError(cause instanceof Error ? cause.message : 'Could not create your conversation.')
+      }
+      setBusy(false)
+    }
+  }
+
+  function create(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    void createConversation()
+  }
+
+  return (
+    <main className="shell">
+      <header className="topbar"><Link className="brand" href="/">Nibhrito</Link><span className="local-label">PRIVATE · LOCAL-FIRST</span></header>
+      <section className="create-panel">
+        <p className="eyebrow">BEGIN A NEW STORY</p>
+        <h1>Who will join you?</h1>
+        <p className="intro">Create your first character and give this conversation a place to begin.</p>
+        {connectionRequired ? <ApiConnectionForm message="The app needs a reachable API server before it can create a conversation. Enter your computer’s LAN address, or use HTTPS for a hosted server." onConnected={() => { setConnectionRequired(false); void createConversation() }} /> : null}
+        <form className="create-form" onSubmit={create}>
+          <label htmlFor="pin">Local PIN</label>
+          <input id="pin" type="password" autoComplete="current-password" value={pin} onChange={(event) => setPinValue(event.target.value)} required />
+          <label htmlFor="character-name">Character name</label>
+          <input id="character-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={200} required placeholder="e.g. Mira" />
+          <label htmlFor="character-age">Character age <span>(18+)</span></label>
+          <input id="character-age" type="number" min={18} max={150} step={1} value={age} onChange={(event) => setAge(event.target.value)} required />
+          <label htmlFor="personality">Personality <span>(optional)</span></label>
+          <textarea id="personality" value={personality} onChange={(event) => setPersonality(event.target.value)} rows={3} placeholder="A few words about who they are…" />
+          <label htmlFor="session-title">Conversation title</label>
+          <input id="session-title" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={300} required />
+          <label htmlFor="language">Language</label>
+          <select id="language" value={language} onChange={(event) => setLanguage(event.target.value)}><option value="en">English</option><option value="bn">বাংলা</option></select>
           {error ? <p className="form-error" role="alert">{error}</p> : null}
-          <button className="primary-button" type="submit" disabled={busy || !pin || !name.trim()}>{busy ? 'Creating…' : 'Create conversation'}</button>
+          <button className="primary-button" type="submit" disabled={busy || !pin || !name.trim() || !age || Number(age) < 18 || Number(age) > 150}>{busy ? 'Creating…' : 'Create conversation'}</button>
         </form>
       </section>
     </main>
@@ -127,7 +197,7 @@ function Conversation({ sessionId }: { sessionId: string }) {
             </>}
           </div>
           <ol className="scene-history">{(scene.transitions ?? []).slice(-5).map((transition) => <li key={transition.id}><span>{transition.action === 'INTENSITY' ? 'Intensity adjusted' : transition.action === 'START' ? 'Scene started' : `${transition.fromPhase ?? '—'} → ${transition.toPhase}`}</span><small>{transition.intensity}/10</small></li>)}</ol>
-          {scene?.sceneState?.completedAt ? <p className="scene-completed">Scene completed. Your timeline is preserved.</p> : null}
+          {scene.sceneState?.completedAt ? <p className="scene-completed">Scene completed. Your timeline is preserved.</p> : null}
         </div>}
         {sceneError ? <p className="chat-error" role="alert">{sceneError}</p> : null}
       </section>

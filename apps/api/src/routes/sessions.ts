@@ -1,4 +1,152 @@
-' })
+import { ZodError, z } from 'zod'
+import { getIntimateSceneLadder, getNextIntimateScenePhase, isAdultCast } from '@nibhrito/context-engine'
+import { asyncRouter } from '../lib/async-router'
+import messages from './messages'
+import { prisma } from '../lib/prisma'
+import {
+  SessionCreateSchema,
+  SessionUpdateSchema,
+  ParticipantCreateSchema,
+} from '@nibhrito/contracts'
+
+const router = asyncRouter()
+
+const select = {
+  participants: { include: { character: { include: { visualProfile: true } } } },
+} as const
+
+// GET /api/sessions
+router.get('/', async (_req, res) => {
+  const sessions = await prisma.session.findMany({
+    orderBy: { updatedAt: 'desc' },
+    include: select,
+  })
+  res.json({ data: sessions })
+})
+
+// GET /api/sessions/:sessionId/participants
+// Retained for compatibility with clients that use the original endpoint.
+router.get('/:sessionId/participants', async (req, res) => {
+  const session = await prisma.session.findUnique({
+    where: { id: req.params.sessionId },
+    select: { id: true },
+  })
+  if (!session) {
+    res.status(404).json({ error: 'NOT_FOUND', message: 'Session not found' })
+    return
+  }
+
+  const participants = await prisma.sessionParticipant.findMany({
+    where: { sessionId: session.id },
+    include: { character: true },
+    orderBy: { id: 'asc' },
+  })
+  res.json({ data: participants })
+})
+
+// GET /api/sessions/:id
+router.get('/:id', async (req, res) => {
+  const session = await prisma.session.findUnique({
+    where: { id: req.params.id },
+    include: {
+      ...select,
+      messages: { orderBy: { createdAt: 'asc' } },
+      sceneState: { include: { transitions: { orderBy: { createdAt: 'asc' } } } },
+    },
+  })
+  if (!session) {
+    res.status(404).json({ error: 'NOT_FOUND', message: 'Session not found' })
+    return
+  }
+  res.json({ data: session })
+})
+
+// POST /api/sessions
+router.post('/', async (req, res) => {
+  try {
+    const input = SessionCreateSchema.parse(req.body)
+    const characterIds = input.characterIds
+
+    const found = await prisma.character.findMany({
+      where: { id: { in: characterIds } },
+      select: { id: true, name: true },
+    })
+    if (found.length !== characterIds.length) {
+      const known = new Set(found.map((c) => c.id))
+      res.status(400).json({
+        error: 'UNKNOWN_CHARACTER',
+        message: 'One or more characters do not exist',
+        details: characterIds.filter((id) => !known.has(id)),
+      })
+      return
+    }
+
+    const session = await prisma.$transaction(async (tx) => {
+      const created = await tx.session.create({
+        data: {
+          title: input.title,
+          mode: input.mode,
+          language: input.language,
+        },
+      })
+      await tx.sessionParticipant.createMany({
+        data: found.map((c) => ({
+          sessionId: created.id,
+          characterId: c.id,
+          displayName: c.name,
+        })),
+      })
+      await tx.sceneState.create({
+        data: {
+          sessionId: created.id,
+          presentIds: found.map((c) => c.id),
+        },
+      })
+      return tx.session.findUniqueOrThrow({
+        where: { id: created.id },
+        include: { participants: { include: { character: true } }, sceneState: true },
+      })
+    })
+
+    res.status(201).json({ data: session })
+  } catch (err) {
+    if (err instanceof ZodError || (err instanceof Error && err.name === 'ZodError')) {
+      res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'Invalid request data',
+        details: err instanceof ZodError ? err.errors : (err as Error & { errors?: unknown[] }).errors ?? [],
+      })
+      return
+    }
+    console.error('Failed to create session:', err)
+    res.status(500).json({ error: 'CREATE_FAILED', message: 'Could not create session' })
+  }
+})
+
+// PATCH /api/sessions/:id
+router.patch('/:id', async (req, res) => {
+  const data = SessionUpdateSchema.parse(req.body)
+  const session = await prisma.session.update({
+    where: { id: req.params.id },
+    data,
+    include: select,
+  })
+  res.json({ data: session })
+})
+
+// DELETE /api/sessions/:id
+router.delete('/:id', async (req, res) => {
+  await prisma.session.delete({ where: { id: req.params.id } })
+  res.status(204).send()
+})
+
+// POST /api/sessions/:id/participants
+router.post('/:id/participants', async (req, res) => {
+  const input = ParticipantCreateSchema.parse(req.body)
+
+  const session = await prisma.session.findUnique({ where: { id: req.params.id } })
+  if (!session) {
+    res.status(404).json({ error: 'NOT_FOUND', message: 'Session not found' })
     return
   }
 
@@ -99,7 +247,6 @@ const sceneStartSchema = z.object({
   situation: z.string().trim().min(1).max(2000),
 })
 
-// POST /api/sessions/:id/intimate-scene/start
 router.post('/:id/intimate-scene/start', async (req, res) => {
   const parsed = sceneStartSchema.safeParse(req.body)
   if (!parsed.success) {
@@ -132,20 +279,14 @@ router.post('/:id/intimate-scene/start', async (req, res) => {
       create: {
         sessionId: session.id,
         presentIds: session.participants.map(({ characterId }) => characterId),
-        phase: 'INTRO',
-        intensity: parsed.data.intensity,
-        intimateModeEnabled: true,
-        consentConfirmed: true,
-        completedAt: null,
-        situation: parsed.data.situation,
+        phase: 'INTRO', intensity: parsed.data.intensity,
+        intimateModeEnabled: true, consentConfirmed: true,
+        completedAt: null, situation: parsed.data.situation,
       },
       update: {
-        phase: 'INTRO',
-        intensity: parsed.data.intensity,
-        intimateModeEnabled: true,
-        consentConfirmed: true,
-        completedAt: null,
-        situation: parsed.data.situation,
+        phase: 'INTRO', intensity: parsed.data.intensity,
+        intimateModeEnabled: true, consentConfirmed: true,
+        completedAt: null, situation: parsed.data.situation,
       },
     })
     await tx.sceneTransition.create({
@@ -159,7 +300,6 @@ router.post('/:id/intimate-scene/start', async (req, res) => {
   res.status(201).json({ data: { sceneState: result, transitions: result.transitions } })
 })
 
-// PATCH /api/sessions/:id/intimate-scene/intensity
 router.patch('/:id/intimate-scene/intensity', async (req, res) => {
   const parsed = z.object({ intensity: z.number().int().min(1).max(10) }).safeParse(req.body)
   if (!parsed.success) {
@@ -172,14 +312,10 @@ router.patch('/:id/intimate-scene/intensity', async (req, res) => {
     if (!current.intimateModeEnabled || !current.consentConfirmed) return { error: 'SCENE_NOT_ACTIVE' as const }
     let ladder
     try { ladder = getIntimateSceneLadder(parsed.data.intensity) } catch { return { error: 'VALIDATION_ERROR' as const } }
-    if (!ladder.includes(current.phase as 'INTRO' | 'BUILD' | 'INTIMATE' | 'CLIMAX' | 'AFTERCARE')) {
-      return { error: 'INTENSITY_CONFLICT' as const }
-    }
+    if (!ladder.includes(current.phase as 'INTRO' | 'BUILD' | 'INTIMATE' | 'CLIMAX' | 'AFTERCARE')) return { error: 'INTENSITY_CONFLICT' as const }
     const updated = await tx.sceneState.updateMany({ where: { id: current.id, phase: current.phase, intensity: current.intensity, intimateModeEnabled: true }, data: { intensity: parsed.data.intensity } })
     if (updated.count !== 1) return { error: 'SCENE_CONFLICT' as const }
-    await tx.sceneTransition.create({
-      data: { sceneStateId: current.id, action: 'INTENSITY', fromPhase: current.phase, toPhase: current.phase, intensity: parsed.data.intensity },
-    })
+    await tx.sceneTransition.create({ data: { sceneStateId: current.id, action: 'INTENSITY', fromPhase: current.phase, toPhase: current.phase, intensity: parsed.data.intensity } })
     return { state: await tx.sceneState.findUniqueOrThrow({ where: { id: current.id }, include: { transitions: { orderBy: { createdAt: 'asc' } } } }) }
   })
   if ('error' in result) {
@@ -190,7 +326,6 @@ router.patch('/:id/intimate-scene/intensity', async (req, res) => {
   res.json({ data: { sceneState: result.state, transitions: result.state.transitions } })
 })
 
-// POST /api/sessions/:id/intimate-scene/advance
 router.post('/:id/intimate-scene/advance', async (req, res) => {
   const result = await prisma.$transaction(async (tx) => {
     const current = await tx.sceneState.findUnique({ where: { sessionId: req.params.id } })
@@ -202,20 +337,16 @@ router.post('/:id/intimate-scene/advance', async (req, res) => {
     if (!next) return { error: 'SCENE_COMPLETE' as const }
     const updated = await tx.sceneState.updateMany({ where: { id: current.id, phase: current.phase, intensity: current.intensity, intimateModeEnabled: true }, data: { phase: next } })
     if (updated.count !== 1) return { error: 'SCENE_CONFLICT' as const }
-    await tx.sceneTransition.create({
-      data: { sceneStateId: current.id, action: 'ADVANCE', fromPhase: current.phase, toPhase: next, intensity: current.intensity },
-    })
+    await tx.sceneTransition.create({ data: { sceneStateId: current.id, action: 'ADVANCE', fromPhase: current.phase, toPhase: next, intensity: current.intensity } })
     return { state: await tx.sceneState.findUniqueOrThrow({ where: { id: current.id }, include: { transitions: { orderBy: { createdAt: 'asc' } } } }) }
   })
   if ('error' in result) {
-    const status = result.error === 'NOT_FOUND' ? 404 : 409
-    res.status(status).json({ error: result.error, message: 'The scene cannot advance from its current state.' })
+    res.status(result.error === 'NOT_FOUND' ? 404 : 409).json({ error: result.error, message: 'The scene cannot advance from its current state.' })
     return
   }
   res.json({ data: { sceneState: result.state, transitions: result.state.transitions } })
 })
 
-// POST /api/sessions/:id/intimate-scene/aftercare: an always-available safe exit.
 router.post('/:id/intimate-scene/aftercare', async (req, res) => {
   const result = await prisma.$transaction(async (tx) => {
     const current = await tx.sceneState.findUnique({ where: { sessionId: req.params.id } })
@@ -223,9 +354,7 @@ router.post('/:id/intimate-scene/aftercare', async (req, res) => {
     if (!current.intimateModeEnabled || !current.consentConfirmed) return { error: 'SCENE_NOT_ACTIVE' as const }
     const updated = await tx.sceneState.updateMany({ where: { id: current.id, phase: current.phase, intensity: current.intensity, intimateModeEnabled: true }, data: { phase: 'AFTERCARE' } })
     if (updated.count !== 1) return { error: 'SCENE_CONFLICT' as const }
-    await tx.sceneTransition.create({
-      data: { sceneStateId: current.id, action: 'AFTERCARE', fromPhase: current.phase, toPhase: 'AFTERCARE', intensity: current.intensity },
-    })
+    await tx.sceneTransition.create({ data: { sceneStateId: current.id, action: 'AFTERCARE', fromPhase: current.phase, toPhase: 'AFTERCARE', intensity: current.intensity } })
     return { state: await tx.sceneState.findUniqueOrThrow({ where: { id: current.id }, include: { transitions: { orderBy: { createdAt: 'asc' } } } }) }
   })
   if ('error' in result) {
@@ -235,20 +364,14 @@ router.post('/:id/intimate-scene/aftercare', async (req, res) => {
   res.json({ data: { sceneState: result.state, transitions: result.state.transitions } })
 })
 
-// POST /api/sessions/:id/intimate-scene/complete
 router.post('/:id/intimate-scene/complete', async (req, res) => {
   const result = await prisma.$transaction(async (tx) => {
     const current = await tx.sceneState.findUnique({ where: { sessionId: req.params.id } })
     if (!current) return { error: 'NOT_FOUND' as const }
     if (!current.intimateModeEnabled || !current.consentConfirmed) return { error: 'SCENE_NOT_ACTIVE' as const }
-    const updated = await tx.sceneState.updateMany({
-      where: { id: current.id, phase: current.phase, intensity: current.intensity, intimateModeEnabled: true },
-      data: { phase: 'AFTERCARE', intimateModeEnabled: false, completedAt: new Date() },
-    })
+    const updated = await tx.sceneState.updateMany({ where: { id: current.id, phase: current.phase, intensity: current.intensity, intimateModeEnabled: true }, data: { phase: 'AFTERCARE', intimateModeEnabled: false, completedAt: new Date() } })
     if (updated.count !== 1) return { error: 'SCENE_CONFLICT' as const }
-    await tx.sceneTransition.create({
-      data: { sceneStateId: current.id, action: 'COMPLETE', fromPhase: current.phase, toPhase: 'AFTERCARE', intensity: current.intensity },
-    })
+    await tx.sceneTransition.create({ data: { sceneStateId: current.id, action: 'COMPLETE', fromPhase: current.phase, toPhase: 'AFTERCARE', intensity: current.intensity } })
     return { state: await tx.sceneState.findUniqueOrThrow({ where: { id: current.id }, include: { transitions: { orderBy: { createdAt: 'asc' } } } }) }
   })
   if ('error' in result) {
