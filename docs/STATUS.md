@@ -301,12 +301,13 @@ and two documentation issues.
 
 - Main behavior fixes and regression tests: [`8cdc2b26e1bd5101fff3dbe892c9e88d5b8f9828`](https://github.com/samredwings/Nibhrito/commit/8cdc2b26e1bd5101fff3dbe892c9e88d5b8f9828).
 - Endpoint-aware privacy classification and loopback-only automatic fallback were finalized in [`16f9d177ec3df0053e2424debf2cbca2fc6efb55`](https://github.com/samredwings/Nibhrito/commit/16f9d177ec3df0053e2424debf2cbca2fc6efb55) and corrected after focused regression tests in [`233057d963d9d2b912a5ae3861629b0056b6234f`](https://github.com/samredwings/Nibhrito/commit/233057d963d9d2b912a5ae3861629b0056b6234f).
-- Documentation recovery and README references: [`b9f9e9b7c6761784e5fcf420cea5f52a32ac7be2`](https://github.com/samredwings/Nibhrito/commit/b9f9e9b7c6761784e5fcf420cea5f52a32ac7be2).
+- Status recovery and verification: [`0ea31d4a8240ec699a1b373a9ee9d7872394fccd`](https://github.com/samredwings/Nibhrito/commit/0ea31d4a8240ec699a1b373a9ee9d7872394fccd).
+- The README correction was reapplied to the final tree in [`ca7e038efcb0276c5a358fb096719dc88ad7312e`](https://github.com/samredwings/Nibhrito/commit/ca7e038efcb0276c5a358fb096719dc88ad7312e).
 - All commits were published directly to `main`; no branch was created.
 
 ### Batch 2.6 final verification
 
-Verified from a fresh clone of the final `main` tree at
+Verified from a fresh clone of the final code tree at
 `233057d963d9d2b912a5ae3861629b0056b6234f`, using a disposable PostgreSQL 16
 database. The code and documentation changes are on `main`; this is the
 reproducible sandbox verification evidence (not a claim that GitHub Actions
@@ -321,7 +322,7 @@ ran for these Git-data API ref updates).
 | `pnpm --filter @nibhrito/api lint` | Passed. |
 | `pnpm --filter @nibhrito/web lint` | Passed with no warnings or errors. |
 | API seed run twice | Passed; row counts remained `[2,2,1,1,2,1,3]` before and after the second run. |
-| `git diff --check` and checkout status | Passed; clean checkout at the final commit. |
+| `git diff --check` and checkout status | Passed; clean checkout at the final code commit. |
 
 The disposable database was isolated from production data. No Prisma schema,
 migration, or dependency changes were required. The Android workflow was not
