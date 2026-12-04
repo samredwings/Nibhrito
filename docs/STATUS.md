@@ -1,4 +1,114 @@
-ersisted corpus repository, no ingestion path, and no corpus
+# Nibhrito Build Status
+
+## Batch 2.2 automated checks
+
+| Command | What it proves |
+|---|---|
+| `pnpm typecheck` | Types across every workspace package. |
+| `pnpm build` | Package, API, and Next.js production builds. |
+| `pnpm test` | Workspace unit suites plus the database-backed chat loop. |
+| `DATABASE_URL="postgresql://nibhrito:nibhrito@localhost:5432/nibhrito_test?schema=public" pnpm --filter @nibhrito/api test` | The create-character → create-session-with-cast → send-message → read-message loop, including invalid character, missing participant, and wrong PIN paths against disposable PostgreSQL. |
+| `pnpm --filter @nibhrito/api db:seed` (run twice) | Creates the sample characters, lore, memories, cast-attached session, scene state, and provider defaults without duplicating records. The seed command generates Prisma Client before executing. |
+
+## Known gaps / explicit deferrals (Batch 2.2)
+
+- Response streaming is implemented with SSE and delivered over `fetch`; `EventSource` was rejected because it cannot send the PIN header.
+- Corpus retrieval is still an empty list. `@nibhrito/bengali-corpus`, `@nibhrito/domain`, `@nibhrito/media` and `@nibhrito/speech` remain stubs.
+- Provider selection resolves at runtime, but per-provider model choice is still environment-driven rather than stored per profile.
+- PIN auth uses scrypt with in-process throttling. It is adequate for a single local user and is not a hardened multi-user authentication system.
+- Voice, video, image generation, appearance consistency, export/import and the job system remain unimplemented.
+
+## Batch 2.2 CI evidence
+
+- [T-09 full workspace gate: typecheck, build, and tests passed](https://github.com/samredwings/Nibhrito/actions/runs/46287678479).
+- [T-10 disposable-PostgreSQL seed command ran twice successfully](https://github.com/samredwings/Nibhrito/actions/runs/46287678479).
+- The workflow also runs the explicit API integration command against the disposable `nibhrito_test` database.
+- Seed idempotency is checked by comparing character, memory, lore, session, participant, scene-state, and provider row counts before and after the second seed run.
+
+## Re-audit verification (2026-11-30)
+
+The re-audit report was checked against the current `main` tree at
+`2c168c66` and the follow-up verification commits. The following items were
+already implemented in that tree; an end-to-end regression test now protects
+the session-scoped streaming path:
+
+- Route chain: `app.ts` mounts `routes/index.ts` under `/api`;
+  `routes/index.ts` mounts `sessions.ts` under `/sessions`; and
+  `sessions.ts` mounts the merge-params messages router at
+  `/:sessionId/messages`. The public API path is
+  `/api/sessions/:sessionId/messages`.
+- Streaming: `messages.ts` calls `openSse(res)` for
+  `Accept: text/event-stream` and emits named `token`, `done`, and
+  `error` events. JSON remains available to non-streaming callers.
+- Cancellation: the route owns an `AbortController`, aborts generation on an
+  incomplete request or disconnected response, and passes its signal to the
+  provider.
+- Continuity: successful assistant persistence triggers `refreshSummary`;
+  memory retrieval uses `memoryRetriever` with a scoped-query fallback;
+  response metadata includes injected memory and lore IDs.
+- Provider errors: `packages/ai-providers/src/errors.ts` contains
+  `SECRET_PATTERNS`, `redact()`, and `mapHttpStatusToError()`.
+- Contract names: the Zod schema exports inferred payload names, while the
+  canonical `SessionCreateInput` and `SessionUpdateInput` interfaces are in
+  `packages/contracts/src/types/session.ts`. Duplicate barrel exports were
+  avoided rather than introducing shadowing type aliases.
+
+The following database-backed CI run passed, including the new
+session-scoped SSE end-to-end test, typecheck, build, full tests, seed
+idempotency, and the explicit API integration command:
+
+- [Re-audit verification on `e7b8945`: all verification steps passed](https://github.com/samredwings/Nibhrito/actions/runs/46462317582).
+
+## Batch 2.2 commit evidence
+
+Output of `git log --oneline -11` on `main`:
+
+```text
+e7b8945 fix: avoid duplicate session contract exports
+fccddb5 refactor: give session input types distinct names
+779eafa test: verify session-scoped SSE chat end to end
+2c168c6 docs: include Batch 2.2 commit evidence
+d824b01 docs: link complete Batch 2.2 CI evidence
+8072313 docs: record seed idempotency assertion
+3074430 ci: assert seed reruns do not add database rows
+de09921 docs: record Batch 2.2 verification and deferrals
+0859afa ci: run the explicit database-backed API gate
+2fd0337 fix: preserve API dependency version
+420f9e6 fix: generate Prisma client before database seeding
+```
+
+## Batch 2.3 re-audit verification (2026-12-01)
+
+The live repository was cloned and verified on the existing `main` branch at
+`99410441aa918f429ba5ec0587f3cb9056b71506` (the same HEAD recorded by the
+Batch 2.3 work order). GitHub reported one branch (`main`) and no open pull
+requests. The clone was clean before verification. No application code was
+changed during this audit.
+
+The following checks passed locally against that exact source tree:
+
+| Command / check | Result |
+|---|---|
+| `pnpm install --frozen-lockfile` | Passed; lockfile unchanged. |
+| `pnpm typecheck` | Passed; 14 Turbo tasks. |
+| `pnpm build` | Passed; all 10 workspace package builds, including the Next.js production build. |
+| `pnpm lint` | Passed; API and web lint tasks, no warnings or errors. |
+| `pnpm test` | Passed; 15 Turbo tasks. API: 7 files / 28 tests; contracts: 1 / 4; context engine: 5 / 18; embeddings: 1 / 3; AI providers: 4 / 13. |
+| `pnpm --filter @nibhrito/api test` | Passed separately; 7 files / 28 tests, including session-scoped JSON/SSE chat and PIN-auth coverage. |
+| API seed run twice | Passed; character, memory, lore, session, participant, scene-state and provider row counts remained `[2,2,1,1,2,1,3]`. |
+| `git diff --check` | Passed. |
+
+The database-backed checks used a disposable PostgreSQL 16 database and the
+repository's existing migrations. The production build added `dist/types` to
+`apps/web/tsconfig.json`; that generated-only edit was discarded and is not
+part of this status update.
+
+### Corpus retrieval prerequisite (not implemented)
+
+The context engine already accepts `CorpusChunk[]` and has a `CORPUS` prompt
+slot, and the shared contracts define `CorpusDocument`, `CorpusChunk` and
+`CorpusSearchResult`. However, the current checkout has no corpus Prisma model
+or migration, no persisted corpus repository, no ingestion path, and no corpus
 search/index implementation. `packages/bengali-corpus/src/index.ts` remains an
 empty placeholder, while the message route still supplies `corpusChunks: []`.
 The embeddings package currently provides memory retrieval primitives, not a
@@ -139,10 +249,14 @@ The Batch 2.3 corpus retrieval deferral remains unchanged. No corpus schema,
 ingestion, retrieval, or unrelated feature work is included.
 
 
+
 ### CI artifact evidence (2026-12-03)
 
-- Commit on `main`: `f6b44d3065d14655a367e390e8a91386414c68c8` (`fix(android): repair API connection a
-### Batch 2.5 re-audit fixes (2026-12-04)
+- Android runtime fix commit: [`f6b44d3065d14655a367e390e8a91386414c68c8`](https://github.com/samredwings/Nibhrito/commit/f6b44d3065d14655a367e390e8a91386414c68c8) (`fix(android): repair API connection and static routing`).
+- Batch 2.5 implementation commit: [`d5d19674d0caeb1ad6ad03b0f2b35f0db5f2827f`](https://github.com/samredwings/Nibhrito/commit/d5d19674d0caeb1ad6ad03b0f2b35f0db5f2827f). Verify run #85 and Android run #29 both completed successfully.
+- Batch 2.5 closeout commit: [`d723598cd86ed8e59868f7bc5c41fb94adfac5b0`](https://github.com/samredwings/Nibhrito/commit/d723598cd86ed8e59868f7bc5c41fb94adfac5b0). Verify run #86 completed successfully.
+
+## Batch 2.5 re-audit fixes (2026-12-04)
 
 Implemented the five ordered work orders from the 2026-12-03 re-audit at
 `8d8ca08210710b829e4b707928b39a70584e7fe3`. No new features or deferred gaps
@@ -150,25 +264,42 @@ were included.
 
 | Work order | Change | Verification |
 |---|---|---|
-| F-01 / D-10 | Deleted the stale `apps/web/src/app/sessions/page.tsx` route. Existing navigation remains on `/sessions/view/index.html?id=...`; no source imports or links to the deleted route remain. | `pnpm --filter @nibhrito/web build` and `pnpm --filter @nibhrito/web lint` passed. |
-| F-02 / D-01 | Centralized Prisma known-request error handling: `P2025` returns 404; `P2002` and `P2034` return 409. Character PATCH/DELETE now allow unexpected Prisma errors to reach the middleware instead of converting them to generic 500 responses. | Added four database-backed route regressions for nonexistent session/character PATCH and DELETE; all passed. API lint passed. |
-| F-03 / D-02 | Participant addition now reads the existing `presentIds`, deduplicates with a `Set`, and writes the normalized list through the scene-state upsert. | Added a database-backed remove/re-add regression with a stale legacy presence entry; it failed before the fix and passed after. |
-| F-04 / D-03, D-04 | Renamed inferred types in both message schema modules to `SendMessagePayload`; kept schema values as `SendMessageSchema` and `SendMessageInputSchema`. | Added type-only import coverage and schema parsing assertions; contracts tests and workspace typecheck passed. |
-| F-05 / D-09 | Replaced `--no-frozen-lockfile` with `--frozen-lockfile` in both Verify and Android workflows. | `pnpm install --frozen-lockfile` passed with the checked-in lockfile unchanged. |
+| F-01 / D-10 | Removed the duplicate `apps/web/src/app/sessions/page.tsx` route. Existing navigation uses the statically exported sessions view. | Web production build and lint passed. |
+| F-02 / D-01 | Centralized Prisma known-request error handling: `P2025` returns 404; `P2002` and `P2034` return 409. | Four database-backed missing-resource PATCH/DELETE regressions and API lint passed. |
+| F-03 / D-02 | Deduplicated `SceneState.presentIds` when a participant is added again. | Database-backed remove/re-add regression with a stale legacy entry passed. |
+| F-04 / D-03, D-04 | Renamed conflicting inferred schema types to `SendMessagePayload`, preserving schema value exports. | Type-only import coverage, contracts tests and workspace typecheck passed. |
+| F-05 / D-09 | Changed both CI workflows to use `pnpm install --frozen-lockfile`. | Frozen install passed with the checked-in lockfile unchanged. |
 
-#### Final local verification
+### Batch 2.5 final verification
 
-The complete post-fix gate ran against the published code commit on `main`:
-
-- `pnpm install --frozen-lockfile` — passed; lockfile already up to date.
+- `pnpm install --frozen-lockfile` — passed.
 - `pnpm typecheck` — passed; 14 Turbo tasks.
 - `pnpm build` — passed; 10 workspace builds, including Next.js static export.
-- `pnpm test` — passed; 15 Turbo tasks, 72 tests across 18 test files, including 33 API tests against the isolated `nibhrito_test` PostgreSQL database.
-- `pnpm --filter @nibhrito/api lint` — passed.
-- `pnpm --filter @nibhrito/web lint` — passed with no warnings or errors.
+- `pnpm test` — passed; 72 tests across 18 test files, including 33 API tests against disposable PostgreSQL.
+- API lint and web lint — passed.
 - `git diff --check` — passed.
 
-The low-severity O-01 observation remains intentionally unchanged: the API
-connection form validates the URL format but does not verify reachability
-before saving. The seven deferred gaps listed in the re-audit are also out of
-scope and remain deferred.
+The low-severity O-01 observation remains unchanged: the API connection form
+validates URL format but does not check reachability before saving. The seven
+deferred gaps from the re-audit remain deferred.
+
+## Batch 2.6 repository audit and fixes (2026-12-04)
+
+The audit started from Batch 2.5 closeout commit
+`d723598cd86ed8e59868f7bc5c41fb94adfac5b0`. It found three behavior defects
+and two documentation issues.
+
+| Priority | Finding | Resolution |
+|---|---|---|
+| P0 | Wildcard CORS allowed browser origins outside the local app to invoke the unauthenticated first-run profile setup route. Omitting CORS response headers alone would not prevent the browser request from causing a side effect. | Added an exact-origin allowlist and request-level 403 rejection for untrusted `Origin` values. Defaults cover localhost development and Capacitor origins; separately hosted frontends can be listed with `NIBHRITO_CORS_ORIGINS`. Added regression tests for rejection and the Capacitor preflight path. |
+| P0 | Automatic provider recovery could switch from an unavailable local default to an enabled, healthy cloud provider, contrary to the product blueprint's explicit cloud opt-in requirement. | Automatic fallback now considers local adapters only. A cloud adapter is used only when explicitly requested or deliberately configured as the enabled default. Provider metadata now classifies off-device transfer by adapter type rather than treating every non-fake provider as cloud. |
+| P1 | The persisted current user turn was placed in recent-history context and also sent as the provider's separate user message. | The context assembler keeps the current turn available for lore-depth positioning but omits it from the history block when it is separately sent as the user turn. |
+| P2 | README product-document links used names that do not exist in the repository; README also claimed a SQLite mobile fallback although the current Prisma datasource is PostgreSQL. | Corrected links to the tracked lowercase filenames and described PostgreSQL as the current Prisma database requirement. |
+| P2 | The previous closeout commit accidentally truncated the first 114 lines of this status file and left a partial word at the beginning. | Restored the historical status content from the preceding Batch 2.5 implementation commit and added the Batch 2.5/2.6 closeout records. |
+
+### Batch 2.6 implementation
+
+- Code and regression tests: [`8cdc2b26e1bd5101fff3dbe892c9e88d5b8f9828`](https://github.com/samredwings/Nibhrito/commit/8cdc2b26e1bd5101fff3dbe892c9e88d5b8f9828).
+- No branch was created; the code commit was pushed directly to `main`.
+- CI run for the code commit was not yet visible when this status entry was prepared. Results will be recorded in the follow-up verification entry.
+
