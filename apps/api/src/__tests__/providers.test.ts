@@ -14,8 +14,13 @@ function provider(id: string, status: 'healthy' | 'unavailable' = 'healthy'): Pr
   }
 }
 
-function config(id: string, isDefault = false, adapter = 'OLLAMA'): ProviderConfig {
-  return { id, name: `Provider ${id}`, adapter, endpoint: 'http://127.0.0.1:11434', isDefault, isEnabled: true }
+function config(
+  id: string,
+  isDefault = false,
+  adapter = 'OLLAMA',
+  endpoint = 'http://127.0.0.1:11434',
+): ProviderConfig {
+  return { id, name: `Provider ${id}`, adapter, endpoint, isDefault, isEnabled: true }
 }
 
 describe('provider selection', () => {
@@ -78,6 +83,35 @@ describe('provider selection', () => {
     expect(result.provider.id).toBe('openrouter')
     expect(result.source).toBe('default')
     expect(result.dataLeftDevice).toBe(true)
+  })
+
+  it('marks a non-loopback Ollama endpoint as off-device when explicitly selected', async () => {
+    const result = await chooseProvider(
+      [config('remote-ollama', true, 'OLLAMA', 'https://ollama.example/api')],
+      undefined,
+      (row) => provider(row.id),
+      () => provider('fake'),
+    )
+
+    expect(result.provider.id).toBe('remote-ollama')
+    expect(result.dataLeftDevice).toBe(true)
+  })
+
+  it('does not automatically fail over to a non-loopback Ollama endpoint', async () => {
+    const configs = [
+      config('local-ollama', true),
+      config('remote-ollama', false, 'OLLAMA', 'https://ollama.example/api'),
+    ]
+    const result = await chooseProvider(
+      configs,
+      undefined,
+      (row) => provider(row.id, row.id === 'local-ollama' ? 'unavailable' : 'healthy'),
+      () => provider('fake'),
+    )
+
+    expect(result.provider.id).toBe('fake')
+    expect(result.source).toBe('fake')
+    expect(result.dataLeftDevice).toBe(false)
   })
 
   it('falls back to the fake adapter only when no configured provider is healthy', async () => {

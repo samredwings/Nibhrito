@@ -22,8 +22,39 @@ function adapterName(config: ProviderConfig): string {
   return config.adapter.trim().toUpperCase()
 }
 
+function endpointFor(config: ProviderConfig): string | null {
+  const configured = config.endpoint?.trim()
+  if (configured) return configured
+  if (adapterName(config) === 'OLLAMA') return process.env.OLLAMA_URL?.trim() || null
+  return null
+}
+
+function isLoopbackEndpoint(endpoint: string | null): boolean {
+  if (!endpoint) return false
+
+  try {
+    const hostname = new URL(endpoint).hostname.toLowerCase().replace(/^\\[|\\]$/g, '')
+    if (hostname === 'localhost' || hostname.endsWith('.localhost') || hostname === '::1') {
+      return true
+    }
+
+    const octets = hostname.split('.')
+    return octets.length === 4 &&
+      octets[0] === '127' &&
+      octets.every((octet) => /^\\d{1,3}$/.test(octet) && Number(octet) <= 255)
+  } catch {
+    return false
+  }
+}
+
+function isLocalFallback(config: ProviderConfig): boolean {
+  return LOCAL_ADAPTERS.has(adapterName(config)) && isLoopbackEndpoint(endpointFor(config))
+}
+
 function dataLeavesDevice(config: ProviderConfig): boolean {
-  return CLOUD_ADAPTERS.has(adapterName(config))
+  const adapter = adapterName(config)
+  if (CLOUD_ADAPTERS.has(adapter)) return true
+  return !LOCAL_ADAPTERS.has(adapter) || !isLoopbackEndpoint(endpointFor(config))
 }
 
 export type ProviderFactory = (config: ProviderConfig) => ProviderAdapter
@@ -148,7 +179,7 @@ export async function chooseProvider(
   }
 
   for (const config of enabled) {
-    if (config.id === defaultConfig?.id || !LOCAL_ADAPTERS.has(adapterName(config))) continue
+    if (config.id === defaultConfig?.id || !isLocalFallback(config)) continue
     const provider = factory(config)
     if ((await healthOf(provider)).status === 'healthy') {
       return { provider, source: 'healthy', dataLeftDevice: false }
