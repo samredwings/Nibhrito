@@ -44,6 +44,24 @@ describe('assembleContext', () => {
     expect(current?.text).toContain('User: Continue the story')
   })
 
+  it('injects the confirmed intimate scene phase and intensity into the model context', () => {
+    const result = assembleContext({
+      ...baseInput,
+      sceneState: {
+        id: 'scene-1', sessionId: 'session-1', phase: 'INTIMATE', intensity: 8,
+        presentIds: ['char-1'], intimateModeEnabled: true, consentConfirmed: true,
+        situation: 'Two adult fictional characters reconnect after a long journey.',
+      },
+      tokenBudget: 4000,
+    })
+    const scene = result.blocks.find((block) => block.slot === 'SCENE_STATE')
+    expect(scene?.text).toContain('Interactive scene engine: active')
+    expect(scene?.text).toContain('Consent: explicitly confirmed')
+    expect(scene?.text).toContain('Current phase: INTIMATE')
+    expect(scene?.text).toContain('Intensity: 8/10')
+    expect(scene?.text).toContain('User-written situation: Two adult fictional characters reconnect after a long journey.')
+  })
+
   it('includes the persisted session summary in the rolling-summary system block', () => {
     const result = assembleContext({
       ...baseInput,

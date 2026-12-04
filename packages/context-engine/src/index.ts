@@ -11,3 +11,4 @@ export type {
 } from './lorebook'
 export { compactSummary } from './summary'
 export { buildBlocksWithBudget, estimateTokens } from './budget'
+export * from './intimate-scene'

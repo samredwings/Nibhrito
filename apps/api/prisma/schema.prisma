@@ -130,9 +130,28 @@ model SceneState {
   timeOfDay  String?
   phase      String  @default("INTRO")
   intensity  Int     @default(5)
-  presentIds String[] @default([])
+  presentIds          String[] @default([])
+  intimateModeEnabled Boolean  @default(false)
+  consentConfirmed    Boolean  @default(false)
+  completedAt         DateTime?
+  situation           String?
 
-  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  session     Session            @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  transitions SceneTransition[]
+}
+
+model SceneTransition {
+  id           String   @id @default(uuid())
+  sceneStateId String
+  action       String
+  fromPhase    String?
+  toPhase      String
+  intensity    Int
+  createdAt    DateTime @default(now())
+
+  sceneState SceneState @relation(fields: [sceneStateId], references: [id], onDelete: Cascade)
+
+  @@index([sceneStateId, createdAt])
 }
 
 model ProviderConfig {

@@ -55,6 +55,34 @@ export interface SessionSummary {
   participants?: Array<{ id: string; displayName: string; characterId: string }>
 }
 
+export type ScenePhase = 'INTRO' | 'BUILD' | 'INTIMATE' | 'CLIMAX' | 'AFTERCARE'
+
+export interface SceneTransition {
+  id: string
+  action: 'START' | 'ADVANCE' | 'AFTERCARE' | 'COMPLETE' | 'INTENSITY'
+  fromPhase: ScenePhase | null
+  toPhase: ScenePhase
+  intensity: number
+  createdAt: string
+}
+
+export interface IntimateSceneState {
+  id: string
+  phase: ScenePhase
+  intensity: number
+  intimateModeEnabled: boolean
+  consentConfirmed: boolean
+  completedAt: string | null
+  situation: string | null
+  transitions?: SceneTransition[]
+}
+
+export interface IntimateScenePayload {
+  sceneState: IntimateSceneState | null
+  transitions: SceneTransition[]
+  adultCastEligible?: boolean
+}
+
 export interface ChatMessage {
   id: string
   role: 'USER' | 'ASSISTANT' | 'SYSTEM'
@@ -65,6 +93,7 @@ export interface ChatMessage {
 
 interface SessionDetail extends SessionSummary {
   messages: ChatMessage[]
+  sceneState?: IntimateSceneState | null
 }
 
 export interface StreamFailure {
@@ -104,6 +133,12 @@ function parseFrame(frame: string, handlers: StreamHandlers): boolean {
 export const api = {
   listSessions: () => request<SessionSummary[]>('/sessions'),
   getSession: (id: string) => request<SessionDetail>(`/sessions/${encodeURIComponent(id)}`),
+  getIntimateScene: (id: string) => request<IntimateScenePayload>(`/sessions/${encodeURIComponent(id)}/intimate-scene`),
+  startIntimateScene: (id: string, intensity: number, situation: string) => request<IntimateScenePayload>(`/sessions/${encodeURIComponent(id)}/intimate-scene/start`, { method: 'POST', body: JSON.stringify({ intensity, consentConfirmed: true, situation }) }),
+  setIntimateSceneIntensity: (id: string, intensity: number) => request<IntimateScenePayload>(`/sessions/${encodeURIComponent(id)}/intimate-scene/intensity`, { method: 'PATCH', body: JSON.stringify({ intensity }) }),
+  advanceIntimateScene: (id: string) => request<IntimateScenePayload>(`/sessions/${encodeURIComponent(id)}/intimate-scene/advance`, { method: 'POST', body: JSON.stringify({}) }),
+  moveIntimateSceneToAftercare: (id: string) => request<IntimateScenePayload>(`/sessions/${encodeURIComponent(id)}/intimate-scene/aftercare`, { method: 'POST', body: JSON.stringify({}) }),
+  completeIntimateScene: (id: string) => request<IntimateScenePayload>(`/sessions/${encodeURIComponent(id)}/intimate-scene/complete`, { method: 'POST', body: JSON.stringify({}) }),
   createCharacter: (input: { name: string; personality?: string; backstory?: string; language?: string }) =>
     request<CharacterSummary>('/characters', { method: 'POST', body: JSON.stringify(input) }),
   createSession: (input: { title: string; mode: 'CHARACTER_FIRST'; language: string; characterIds: string[] }) =>

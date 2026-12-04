@@ -107,9 +107,18 @@ export function assembleContext(input: AssembleInput): ContextBundle {
     const sceneParts = [
       `Scene: ${input.sceneState.phase}`,
       input.sceneState.location ? `Location: ${input.sceneState.location}` : '',
+      input.sceneState.intimateModeEnabled && input.sceneState.consentConfirmed && input.sceneState.situation
+        ? `User-written situation: ${input.sceneState.situation}`
+        : '',
       input.sceneState.timeOfDay ? `Time: ${input.sceneState.timeOfDay}` : '',
       `Intensity: ${input.sceneState.intensity}/10`,
       `Present: ${input.sceneState.presentIds.length} character(s)`,
+      input.sceneState.intimateModeEnabled && input.sceneState.consentConfirmed
+        ? 'Interactive scene engine: active; fictional adults only; user-confirmed consensual roleplay.'
+        : '',
+      input.sceneState.intimateModeEnabled && input.sceneState.consentConfirmed
+        ? `Consent: explicitly confirmed\nCurrent phase: ${input.sceneState.phase}\nIntensity: ${input.sceneState.intensity}/10\nAdvance phases only when the user explicitly advances the scene; respect boundaries and allow immediate aftercare.`
+        : '',
     ].filter(Boolean)
 
     candidateBlocks.push({

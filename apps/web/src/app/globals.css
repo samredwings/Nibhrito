@@ -1,23 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap');
-
-:root { color-scheme: dark; --bg: #101210; --panel: #191d19; --line: #2b322c; --muted: #a2ada2; --text: #edf2e9; --accent: #b6d2ac; }
-* { box-sizing: border-box; }
-html, body { min-height: 100%; margin: 0; }
-body { background: radial-gradient(ellipse at 50% -15%, #29372b 0, var(--bg) 48rem); color: var(--text); font-family: 'DM Sans', sans-serif; }
-a { color: inherit; text-decoration: none; }
-.shell { width: min(920px, calc(100% - 40px)); margin: 0 auto; }
-.topbar { height: 76px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
-.brand { font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
-.local-label, .count, .status { color: var(--accent); font-size: 12px; letter-spacing: .06em; }
-.hero { padding: 88px 0 70px; max-width: 680px; }
-.eyebrow { color: var(--accent); font-size: 11px; letter-spacing: .18em; font-weight: 700; }
-h1, h2, h3, p { margin-top: 0; }
-h1 { font: 500 clamp(38px, 7vw, 64px)/1.08 'Playfair Display', Georgia, serif; margin: 20px 0; }
-.intro { max-width: 530px; color: var(--muted); font-size: 17px; line-height: 1.7; }
-.sessions { border-top: 1px solid var(--line); padding-top: 28px; }
-.section-heading { display: flex; align-items: center; justify-content: space-between; }
-h2 { font: 500 30px 'Playfair Display', Georgia, serif; margin-bottom: 20px; }
-.count { border: 1px solid var(--line); border-radius: 99px; padding: 6px 11px; }
+ar(--line); border-radius: 99px; padding: 6px 11px; }
 .state, .empty { color: var(--muted); padding: 26px 0; }
 .error { color: #e7a09a; }
 .empty { border: 1px dashed var(--line); border-radius: 12px; padding: 28px; }
@@ -113,3 +94,28 @@ footer { margin: 64px 0 30px; padding-top: 20px; border-top: 1px solid var(--lin
 .api-connection .api-connection-error { margin: 0; color: #e7a09a; font-size: 12px; }
 .api-connection .api-connection-help { margin: 16px 0 0; font-size: 11px; }
 .api-connection code { color: var(--accent); overflow-wrap: anywhere; }
+
+/* F-11: interactive scene controls */
+.intimate-scene-panel { position: relative; z-index: 2; width: min(820px, calc(100% - 40px)); margin: 12px auto 0; padding: 15px 17px; border: 1px solid #465444; border-radius: 14px; background: #171e18f2; box-shadow: 0 8px 24px #0003; }
+.intimate-scene-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.intimate-scene-heading strong { display: block; margin-top: 2px; font: 500 17px 'Playfair Display', Georgia, serif; }
+.scene-phase-pill { padding: 5px 9px; border: 1px solid #53634e; border-radius: 99px; color: var(--accent); font-size: 10px; letter-spacing: .1em; }
+.scene-setup, .scene-active { display: grid; gap: 10px; margin-top: 12px; }
+.scene-intensity-label { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; }
+.scene-intensity-label strong { color: var(--accent); }
+.scene-setup input[type="range"], .scene-active input[type="range"] { width: 100%; accent-color: var(--accent); }
+.scene-consent { display: flex; align-items: flex-start; gap: 9px; color: #c2cdbf; font-size: 11px; line-height: 1.5; }
+.scene-consent input { margin: 2px 0 0; accent-color: var(--accent); }
+.scene-primary, .scene-secondary { min-height: 36px; padding: 0 13px; border: 1px solid transparent; border-radius: 9px; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; }
+.scene-primary { background: var(--accent); color: #172117; }
+.scene-secondary { border-color: #53634e; background: transparent; color: var(--text); }
+.scene-primary:disabled, .scene-secondary:disabled { opacity: .4; cursor: not-allowed; }
+.scene-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.scene-history { display: grid; gap: 5px; margin: 2px 0 0; padding: 0; list-style: none; }
+.scene-history li { display: flex; justify-content: space-between; gap: 12px; color: #9eaa9c; font-size: 10px; }
+.scene-history small { color: #7f907d; }
+.scene-warning, .scene-completed { margin: 0; color: #d8b18d; font-size: 11px; line-height: 1.5; }
+.scene-completed { color: var(--accent); }
+@media (max-width: 620px) { .intimate-scene-panel { width: calc(100% - 28px); margin-top: 9px; padding: 12px; } }
+.scene-situation-input { width: 100%; resize: vertical; border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px; background: #101510; color: var(--text); font: inherit; font-size: 12px; line-height: 1.5; }
+.scene-situation-summary { margin: 0; color: #c2cdbf; font-size: 11px; line-height: 1.5; }
