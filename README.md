@@ -15,15 +15,15 @@ A local-first private narrative companion and continuity engine for Android.
 |-------|-----------|
 | Frontend | Next.js 14, React 18, TypeScript |
 | API | Express, TypeScript, Zod |
-| Database | PostgreSQL (dev) / SQLite (mobile fallback) |
+| Database | PostgreSQL (required by the current Prisma schema) |
 | ORM | Prisma |
 | Mobile | Capacitor |
 | AI | Ollama (local), HuggingFace, OpenRouter |
 
 ## Documentation
 
-- `docs/product/MASTER-BUILD-BLUEPRINT-v2.md` — Full feature catalogue
-- `docs/product/PARALLEL-BUILD-PLAYBOOK-v1.md` — Development lanes and ownership
+- `docs/product/master-blueprint-v2.md` — Full feature catalogue
+- `docs/product/parallel-build-playbook-v1.md` — Development lanes and ownership
 
 ## Quick Start
 
