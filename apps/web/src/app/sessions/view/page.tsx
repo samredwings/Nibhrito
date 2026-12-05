@@ -192,6 +192,8 @@ function Conversation({ sessionId }: { sessionId: string }) {
             phase={scene.sceneState!.phase}
             intensity={scene.sceneState!.intensity}
             participantNames={session?.participants?.map((person) => person.displayName) ?? []}
+            adultCastEligible={scene.adultCastEligible === true}
+            consentConfirmed={scene.sceneState?.consentConfirmed === true}
             busy={sceneBusy}
             onApplyIntensity={(nextIntensity) => void updateScene(() => api.setIntimateSceneIntensity(sessionId, nextIntensity))}
             onAdvance={() => void updateScene(() => api.advanceIntimateScene(sessionId))}

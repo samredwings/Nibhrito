@@ -2,53 +2,63 @@
 
 ## Imported snapshot
 
-- Dropbox folder: /carnal-roulette
-- Source module: carnal-roulette-vr, manifest version 3.0.0
-- Legacy manifest: version 2.0.0, API 1.0
-- Current manifest: API 2.1, Three.js >=0.160.0, TensorFlow.js >=4.0.0
-- Original HTML loads Three.js r128 and TensorFlow.js 3.18.0; this does not
-  satisfy the current manifest. The manifests and page were not silently
-  rewritten; all originals are preserved under source/.
+- Dropbox folder: `/carnal-roulette`
+- Source module: `carnal-roulette-vr`, manifest version `3.0.0`
+- Legacy plugin manifest: `2.0.0`, API `1.0`; newer module manifest declares API `2.1`
+- 35 files preserved under `source/`; 35 adapted runtime files copied to the Next public export plus two integration helpers (`legacy-runtime-adapter.js`, `kink-filter.js`).
+- Original HTML uses Three.js r128 and TensorFlow.js 3.18.0 while the newer
+  manifest declares Three.js >=0.160 and TensorFlow.js >=4. The legacy runtime
+  is kept on its own pinned CDN version rather than mixing the Nibhrito npm
+  Three.js 0.160 package into a non-module global script environment.
 
-## Reused and adapted
+## Baseline integration
 
-- Three.js scene composition, lighting, staging and WebXR as the visual
-  direction for a responsive, abstract 3D stage.
-- The module's scene/narrative framing and status HUD concepts.
-- A React-native integration rather than a standalone HTML iframe. Phase,
-  intensity and history remain controlled by Nibhrito's F-11 API and database.
-- Production renderer uses the workspace dependency three@0.160.0; the
-  frontend includes matching @types/three declarations.
+The production stage embeds the supplied `index.html` and its original
+configuration/game UI in an iframe. The prior synthetic Capsule/Sphere avatar
+stage was removed. The original image/GLB asset slots, body mapping, scene
+presets, partner count, round duration, intensity, kink selection, action
+catalogue, game logic, dialogue, audio and WebXR scene files are retained.
 
-## Not activated from the original runtime
+The upload was incomplete as a runnable application: `app.js` invoked missing
+`AssetPipeline` globals; `VRScene` invoked a missing `CharacterSystem`; and the
+page called `VRButton.createButton` without loading VRButton. The compatibility
+adapter now implements local file preview/validation, GLB loading, procedural
+adult mesh fallback, face/torso/genital/hand texture map attachment, 1–4
+partner slot configuration and scene initialization. Partner 3 and 4 slots were
+missing from HTML despite the selector offering 1–4 and have been added.
 
-The legacy runtime has no reliable production consent boundary at the
-interaction entrypoint. In addition, the bridge accepts wildcard or
-unvalidated message origins, character/profile defaults can invent adult age
-and consent, and the asset pipeline includes identity/face/body mapping and
-genital geometry. Recording and microphone permissions are also advertised
-without a separate recording-consent flow.
+**Honest generation scope:** the files import TensorFlow/face-landmark scripts
+but contain no inference path that reconstructs a complete identity/body mesh
+from a photograph. The adapter uses an uploaded GLB as the real model, or a
+procedural adult mesh with selected image maps. It does not label a photo as
+fully reconstructed into 3D.
 
-For those reasons, the original image-to-body/face reconstruction, explicit
-body-part/contact interactions, sexual action catalog and dialogue templates,
-non-consensual narrative presets, arbitrary postMessage permission bridge,
-and session recording are not loaded by Nibhrito. The production stage uses
-abstract, fully clothed, non-identifiable adult silhouettes; it does not
-accept reference photos, render nudity or simulate sexual contact.
+## Nibhrito integration
 
-## Test harness limitation
+- F-11's backend continues to enforce profile age >=18, explicit scene consent,
+  phase/intensity bounds and transition history.
+- The iframe launch additionally requires a one-time explicit likeness/media
+  consent in the parent, and its own standalone 18+ / adult-consent gate.
+- F-11 intensity is sent using a versioned, exact-origin, parent-source-checked
+  `postMessage` contract. No PIN, profile or session identifier is passed to the
+  embedded module. Legacy wildcard `plugin-interface.js` and `plugin-api.js`
+  scripts are preserved in the snapshot but not loaded by production HTML.
+- Kink options are individually opt-in and default unchecked; Anal pool is
+  excluded unless Anal is enabled. Randomized kink acts require their matching
+  opt-in(s); combined actions require every relevant option, group acts require
+  multiple configured partners, and the unsupported “free use” action is
+  filtered out. The legacy Taboo Roulette file is retained only as source and
+  not loaded (its canned scenarios include family-role and forced-sex content).
+- Recording captures canvas video only; it is separate, local-download based,
+  gated by a per-session participant permission checkbox, and no microphone is
+  requested.
+- Image/model URLs are restricted to same-origin HTTP(S), local blob URLs and
+  image-only base64 data URLs. User-selected files remain browser-local.
+- The existing adult interaction/action runtime is retained. Nibhrito phase
+  transitions are persisted outside it; action-wheel/round events remain local
+  to the embedded runtime and are not yet converted to F-11 transitions.
 
-source/tests/automated-test-script.js sends payloads and then prints PASS
-without asserting the plugin rejected them. It is retained as supplied for
-reference only and is not run or counted as a passing security test.
+## Preserved source test limitation
 
-## Production safety boundary
-
-- The API remains the source of truth for adult-cast eligibility, consent
-  confirmation, phase transitions, intensity and transition history.
-- The stage does not advance a phase automatically.
-- Aftercare is terminal in the stage presentation; the user must explicitly
-  finish the scene.
-- WebXR is optional and is shown only when the browser reports immersive VR
-  support in a secure context.
-- No camera, microphone, file upload or recording APIs are requested.
+`source/tests/automated-test-script.js` sends payloads and prints PASS without
+asserting the expected response. It is not used as integration test evidence.

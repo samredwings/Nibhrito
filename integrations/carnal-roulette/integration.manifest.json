@@ -3,28 +3,47 @@
   "source": {
     "moduleId": "carnal-roulette-vr",
     "version": "3.0.0",
-    "preservedAt": "integrations/carnal-roulette/source"
+    "preservedAt": "integrations/carnal-roulette/source",
+    "runtimeCopy": "apps/web/public/carnal-roulette",
+    "originalFileCount": 35,
+    "runtimeHelperCount": 2
   },
   "runtime": {
-    "kind": "react-three",
-    "renderer": "three",
-    "rendererVersion": "0.160.0",
-    "sceneState": "Nibhrito F-11 API",
-    "phases": ["INTRO", "BUILD", "INTIMATE", "CLIMAX", "AFTERCARE"]
+    "kind": "legacy-three-webxr-iframe",
+    "renderer": "three-global",
+    "rendererVersion": "0.128.0",
+    "hostSceneState": "Nibhrito F-11 API",
+    "hostPhases": ["INTRO", "BUILD", "INTIMATE", "CLIMAX", "AFTERCARE"],
+    "sync": ["validated-intensity-v1"],
+    "unsyncedLegacyState": ["action-wheel-events", "round-state", "recording-file"]
   },
   "capabilities": [
-    "phase-aware-3d-stage",
-    "scene-intensity-control",
-    "optional-webxr-preview",
-    "transition-history"
+    "original-asset-pipeline-ui",
+    "local-image-texture-mapping",
+    "local-glb-import",
+    "procedural-adult-mesh-fallback",
+    "face-torso-genital-hand-maps",
+    "scene-preset-selection",
+    "partner-count-1-to-4",
+    "round-duration-selection",
+    "per-kink-opt-in",
+    "legacy-action-catalogue",
+    "dialogue-and-audio-systems",
+    "webxr-vr-scene",
+    "explicit-local-canvas-recording-consent",
+    "persisted-nibhrito-phase-and-intensity"
   ],
-  "disabledLegacyCapabilities": [
-    "identity-photo-to-avatar-reconstruction",
-    "face-and-body-image-mapping",
-    "genital-mesh-generation",
-    "explicit-contact-animation",
-    "legacy-permission-postmessage-bridge",
-    "session-recording",
-    "non-consensual-scene-presets"
-  ]
+  "safetyAndPrivacy": {
+    "profileAdultEligibilityRequired": true,
+    "persistedSceneConsentRequired": true,
+    "adultLikenessConsentRequired": true,
+    "kinkDefaultsEnabled": false,
+    "analActionsRequireOptIn": true,
+    "tabooRouletteLoaded": false,
+    "freeUseActionEnabled": false,
+    "recordingDefaultEnabled": false,
+    "microphoneRequested": false,
+    "legacyWildcardBridgeLoaded": false,
+    "assetOrigins": ["same-origin", "blob", "image-data-uri"]
+  }
 }

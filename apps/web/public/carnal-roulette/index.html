@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CARNAL ROULETTE VR • ASSET PIPELINE</title>
+<!-- Three.js core -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!-- WebXR polyfill for fallback -->
+<!-- GLTF exporter for saving user assets -->
+<!-- TensorFlow.js + MediaPipe for face mesh reconstruction -->
+<!-- Cannon-es for physics -->
+<!-- Main app styles -->
+<link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+<div id="cr-consent-gate" role="dialog" aria-modal="true" aria-labelledby="cr-gate-title">
+  <section class="cr-gate-card">
+    <p class="cr-gate-kicker">CARNAL ROULETTE VR · PRIVATE RUNTIME</p>
+    <h1 id="cr-gate-title">Before you enter</h1>
+    <p>This experience is intended only for adults. Use character images and models only when you have rights to them and the depicted adults have expressly agreed to their use in this private scene.</p>
+    <label><input id="cr-gate-adult" type="checkbox"> I am 18 years of age or older.</label>
+    <label><input id="cr-gate-consent" type="checkbox"> Every depicted participant is an adult and has consented to this scene and use of their likeness/assets.</label>
+    <button id="cr-gate-enter" type="button" disabled>Enter Carnal Roulette</button>
+    <small>Character media is handled by this browser runtime. Session recording is separate and remains off unless explicitly enabled.</small>
+  </section>
+</div>
+
+<!-- VR Overlay -->
+<div id="vr-overlay" class="vr-overlay hidden">
+  <div class="vr-hud">
+    <div class="hud-left">
+      <span id="hud-round">ROUND 1</span>
+      <span id="hud-intensity">INTENSITY: 45%</span>
+    </div>
+    <div class="hud-center">
+      <span id="hud-act">DEEP THROAT</span>
+    </div>
+    <div class="hud-right">
+      <span id="hud-timer">--:--</span>
+      <button id="btn-exit-vr" class="hud-btn">EXIT VR</button>
+    </div>
+  </div>
+
+  <div id="vr-container"></div>
+
+  <div class="vr-controls-panel">
+    <div class="partner-status" id="partner-status"></div>
+    <div class="action-wheel">
+      <button class="vr-action" data-action="thrust">THRUST</button>
+      <button class="vr-action" data-action="tease">TEASE</button>
+      <button class="vr-action" data-action="deep">DEEP</button>
+      <button class="vr-action" data-action="rhythm">RHYTHM</button>
+    </div>
+    <div class="climax-meter-container">
+      <div class="climax-label">CLIMAX METER</div>
+      <div class="climax-track">
+        <div class="climax-fill" id="climax-fill" style="width: 0%"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Asset Pipeline Screen (Pre-VR) -->
+<div id="asset-pipeline" class="pipeline-screen">
+  <div class="pipeline-header">
+    <h1>CARNAL ROULETTE <span class="vr-badge">VR</span></h1>
+    <p class="subtitle">ASSET PIPELINE • UPLOAD IMAGES TO GENERATE YOUR SCENE</p>
+  </div>
+
+  <div class="pipeline-body">
+    <!-- Left: Asset upload grid -->
+    <div class="asset-upload-panel">
+      <h2>CHARACTER ASSETS</h2>
+      <p class="hint">Choose local adult character images as texture references or GLB files as full 3D models. Image references are mapped onto a procedural mesh; this snapshot does not contain a trained photo-to-3D reconstruction model.</p>
+
+      <div class="upload-grid" id="upload-grid">
+        <!-- Slot 1: Player character (You) -->
+        <div class="asset-slot primary" data-slot="player">
+          <div class="slot-label">YOU (POV Body)</div>
+          <div class="slot-preview" id="preview-player">
+            <div class="slot-placeholder">
+              <span class="icon">📷</span>
+              <span>Upload your photo</span>
+            </div>
+          </div>
+          <input type="file" class="asset-file-input" data-target="player" accept="image/*,.glb,model/gltf-binary" hidden>
+          <button class="btn-upload" data-target="player">SELECT IMAGE</button>
+          <div class="slot-status" id="status-player">Not loaded</div>
+        </div>
+
+        <!-- Slot 2: Partner 1 -->
+        <div class="asset-slot" data-slot="partner1">
+          <div class="slot-label">PARTNER 1</div>
+          <div class="slot-preview" id="preview-partner1">
+            <div class="slot-placeholder">
+              <span class="icon">📷</span>
+              <span>Upload photo</span>
+            </div>
+          </div>
+          <input type="file" class="asset-file-input" data-target="partner1" accept="image/*,.glb,model/gltf-binary" hidden>
+          <button class="btn-upload" data-target="partner1">SELECT IMAGE</button>
+          <div class="slot-status" id="status-partner1">Not loaded</div>
+        </div>
+
+        <!-- Slot 3: Partner 2 -->
+        <div class="asset-slot" data-slot="partner2">
+          <div class="slot-label">PARTNER 2</div>
+          <div class="slot-preview" id="preview-partner2">
+            <div class="slot-placeholder">
+              <span class="icon">📷</span>
+              <span>Upload photo</span>
+            </div>
+          </div>
+          <input type="file" class="asset-file-input" data-target="partner2" accept="image/*,.glb,model/gltf-binary" hidden>
+          <button class="btn-upload" data-target="partner2">SELECT IMAGE</button>
+          <div class="slot-status" id="status-partner2">Not loaded</div>
+        </div>
+
+        <!-- Slots 4–5: Partners 3 and 4; the original selector supports up to four partners. -->
+        <div class="asset-slot" data-slot="partner3" hidden>
+          <div class="slot-label">PARTNER 3</div><div class="slot-preview" id="preview-partner3"><div class="slot-placeholder"><span class="icon">📷</span><span>Upload photo or GLB</span></div></div>
+          <input type="file" class="asset-file-input" data-target="partner3" accept="image/*,.glb,model/gltf-binary" hidden><button class="btn-upload" data-target="partner3">SELECT IMAGE / GLB</button><div class="slot-status" id="status-partner3">Not loaded</div>
+        </div>
+        <div class="asset-slot" data-slot="partner4" hidden>
+          <div class="slot-label">PARTNER 4</div><div class="slot-preview" id="preview-partner4"><div class="slot-placeholder"><span class="icon">📷</span><span>Upload photo or GLB</span></div></div>
+          <input type="file" class="asset-file-input" data-target="partner4" accept="image/*,.glb,model/gltf-binary" hidden><button class="btn-upload" data-target="partner4">SELECT IMAGE / GLB</button><div class="slot-status" id="status-partner4">Not loaded</div>
+        </div>
+
+        <!-- Slot 4: Environment / Scene reference -->
+        <div class="asset-slot" data-slot="environment">
+          <div class="slot-label">ENVIRONMENT REF</div>
+          <div class="slot-preview" id="preview-environment">
+            <div class="slot-placeholder">
+              <span class="icon">🌌</span>
+              <span>Scene mood reference</span>
+            </div>
+          </div>
+          <input type="file" class="asset-file-input" data-target="environment" accept="image/*,.glb,model/gltf-binary" hidden>
+          <button class="btn-upload" data-target="environment">SELECT IMAGE</button>
+          <div class="slot-status" id="status-environment">Optional</div>
+        </div>
+      </div>
+
+      <!-- Body part customization -->
+      <div class="body-part-panel">
+        <h3>BODY PART MAPPING</h3>
+        <div class="body-part-grid">
+          <div class="bp-item">
+            <label>Face</label>
+            <input type="file" accept="image/*" data-part="face" class="bp-input">
+            <span class="bp-status">Auto-detected</span>
+          </div>
+          <div class="bp-item">
+            <label>Torso</label>
+            <input type="file" accept="image/*" data-part="torso" class="bp-input">
+            <span class="bp-status">Auto-mapped</span>
+          </div>
+          <div class="bp-item">
+            <label>Genitalia</label>
+            <input type="file" accept="image/*" data-part="genital" class="bp-input">
+            <span class="bp-status">Optional</span>
+          </div>
+          <div class="bp-item">
+            <label>Hands</label>
+            <input type="file" accept="image/*" data-part="hands" class="bp-input">
+            <span class="bp-status">Auto-generated</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pipeline-actions">
+        <button id="btn-generate-assets" class="btn-primary">
+          ⚡ BUILD 3D SCENE
+        </button>
+        <div class="progress-bar" id="gen-progress" style="display:none;">
+          <div class="progress-fill" id="gen-progress-fill" style="width:0%"></div>
+        </div>
+        <span id="gen-status" class="gen-status"></span>
+      </div>
+    </div>
+
+    <!-- Right: Preview & Config -->
+    <div class="config-panel">
+      <h2>SCENE CONFIGURATION</h2>
+
+      <div class="config-section">
+        <label>SCENE TYPE</label>
+        <select id="scene-type">
+          <option value="bedroom">Bedroom • Soft lighting</option>
+          <option value="dungeon">Dungeon • Dark & rough</option>
+          <option value="mirror">Mirror room • Self-view</option>
+          <option value="outdoor">Outdoor • Exhibition</option>
+          <option value="pool">Pool / Water play</option>
+        </select>
+      </div>
+
+      <div class="config-section">
+        <label>INTENSITY MODE</label>
+        <div class="config-slider">
+          <input type="range" id="intensity-slider" min="1" max="10" value="5">
+          <span id="intensity-label">5 — Balanced</span>
+        </div>
+      </div>
+
+      <div class="config-section">
+        <label>PARTNER COUNT</label>
+        <div class="partner-count-selector">
+          <button class="count-btn active" data-count="1">1</button>
+          <button class="count-btn" data-count="2">2</button>
+          <button class="count-btn" data-count="3">3</button>
+          <button class="count-btn" data-count="4">4</button>
+        </div>
+      </div>
+
+      <div class="config-section">
+        <label>ROUND DURATION (MIN)</label>
+        <select id="round-duration">
+          <option value="3">3 min — Quick</option>
+          <option value="5" selected>5 min — Standard</option>
+          <option value="8">8 min — Extended</option>
+          <option value="15">15 min — Marathon</option>
+        </select>
+      </div>
+
+      <div class="config-section">
+        <label>KINK ENABLES</label>
+        <div class="kink-toggles">
+          <label class="kink-toggle"><input type="checkbox" data-kink="bondage"> Bondage</label>
+          <label class="kink-toggle"><input type="checkbox" data-kink="facials"> Facials</label>
+          <label class="kink-toggle"><input type="checkbox" data-kink="anal"> Anal</label>
+          <label class="kink-toggle"><input type="checkbox" data-kink="watersports"> Watersports</label>
+          <label class="kink-toggle"><input type="checkbox" data-kink="cum-play"> Cum play</label>
+          <label class="kink-toggle"><input type="checkbox" data-kink="breath-play"> Breath play</label>
+          <label class="kink-toggle"><input type="checkbox" data-kink="pet-play"> Pet play</label>
+          <label class="kink-toggle"><input type="checkbox" data-kink="bdsm"> BDSM</label>
+          <label class="kink-toggle"><input type="checkbox" data-kink="group-play"> Group play</label>
+          <label class="kink-toggle"><input type="checkbox" data-kink="exhibitionism"> Exhibitionism (fictional/private)</label>
+        </div>
+      </div>
+
+      <!-- Scene preview (2D mockup) -->
+      <div class="scene-preview-box" id="scene-preview">
+        <div class="preview-placeholder">
+          <span class="icon-3d">🧊</span>
+          <p>3D preview will appear here after asset generation</p>
+        </div>
+      </div>
+
+      <!-- Enter VR button (appears after generation) -->
+      <button id="btn-enter-vr" class="btn-vr" style="display:none;">
+        🥽 ENTER VR EXPERIENCE
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Recording controls (hidden until VR mode) -->
+<div id="recording-bar" class="recording-bar hidden">
+  <label class="record-consent"><input id="record-consent" type="checkbox"> I have permission from every adult participant to record this local canvas.</label>
+  <button id="btn-start-record" class="rec-btn" disabled>⏺ RECORD SESSION</button>
+  <button id="btn-stop-record" class="rec-btn" disabled>⏹ STOP</button>
+  <span id="rec-timer" class="rec-timer">00:00</span>
+  <span id="rec-status" class="rec-status">Idle</span>
+</div>
+
+<!-- Scripts (cleaned — only existing modules under js/) -->
+<script src="js/engine_core.js"></script>
+<script src="js/engine_event-bus.js"></script>
+<script src="js/kink-filter.js"></script>
+<script src="js/game-logic.js"></script>
+<script src="js/asset-loader.js"></script>
+<script src="js/story-asset-pipeline.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/systems_audio-system.js"></script>
+<script src="js/character-schema-validator.js"></script>
+<script src="js/interaction.js"></script>
+<script src="js/systems_interaction-controller.js"></script>
+<script src="js/systems_penetration-physics.js"></script>
+<script src="js/systems_penetration-targeting.js"></script>
+<script src="js/systems_penetration-interaction.js"></script>
+<script src="js/systems_ik-penetration.js"></script>
+<script src="js/systems_narrative-tone.js"></script>
+<script src="js/systems_dialogue-engine.js"></script>
+<script src="js/systems_action-catalog.js"></script>
+<script src="js/narrative-state-machine.js"></script>
+<script src="js/fluid-system.js"></script>
+<script src="js/recorder.js"></script>
+<script src="js/ui-controller.js"></script>
+<script src="js/vr-scene.js"></script>
+<script src="js/legacy-runtime-adapter.js"></script>
+<script src="js/app.js"></script>
+<script>
+(() => {
+  const gate = document.getElementById('cr-consent-gate');
+  const adult = document.getElementById('cr-gate-adult');
+  const consent = document.getElementById('cr-gate-consent');
+  const enter = document.getElementById('cr-gate-enter');
+  const update = () => { enter.disabled = !(adult.checked && consent.checked); };
+  adult.addEventListener('change', update); consent.addEventListener('change', update);
+  enter.addEventListener('click', () => { if (adult.checked && consent.checked) { gate.remove(); document.querySelector('.pipeline-screen')?.scrollIntoView({behavior:'smooth'}); } });
+})();
+</script>
+</body>
+</html>

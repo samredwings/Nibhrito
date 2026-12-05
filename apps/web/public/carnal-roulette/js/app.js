@@ -1,0 +1,90 @@
+/**
+ * CARNAL ROULETTE VR — Main Application
+ * Bootstraps all systems
+ */
+
+(async function main() {
+  console.log('=== CARNAL ROULETTE VR v2.0 ===');
+  console.log('Asset pipeline loading...');
+
+  try {
+    // Optional Nibhrito seed values; validate against the original module's supported selectors/ranges.
+    const params = new URLSearchParams(window.location.search);
+    const intensity = Math.min(10, Math.max(1, Number.parseInt(params.get('intensity') || '5', 10) || 5));
+    const partnerCount = Math.min(4, Math.max(1, Number.parseInt(params.get('partnerCount') || '1', 10) || 1));
+    const roundDuration = [3, 5, 8, 15].includes(Number(params.get('roundDuration'))) ? Number(params.get('roundDuration')) : 5;
+    const sceneType = ['bedroom', 'dungeon', 'mirror', 'outdoor', 'pool'].includes(params.get('sceneType')) ? params.get('sceneType') : 'bedroom';
+    document.getElementById('intensity-slider').value = String(intensity);
+    document.getElementById('round-duration').value = String(roundDuration);
+    document.getElementById('scene-type').value = sceneType;
+    document.querySelectorAll('.count-btn').forEach(button => button.classList.toggle('active', Number(button.dataset.count) === partnerCount));
+
+    // 1. Initialize UI Controller (binds DOM events)
+    UIController.init();
+
+    // 2. Initialize Asset Pipeline (handles uploads + generation)
+    await AssetPipeline.init();
+
+    // 3. Initialize game logic with defaults
+    GameLogic.init({
+      partnerCount,
+      roundDuration,
+      intensityLevel: intensity,
+      sceneType,
+    });
+    AssetPipeline.syncKinks();
+    if (Number.isInteger(window.__nibhritoPendingIntensity)) {
+      GameLogic.config.intensityLevel = window.__nibhritoPendingIntensity;
+      document.getElementById('intensity-slider').value = String(window.__nibhritoPendingIntensity);
+      document.getElementById('intensity-label').textContent = `${window.__nibhritoPendingIntensity} — Synced from Nibhrito`;
+      delete window.__nibhritoPendingIntensity;
+    }
+
+    // 4. Audio system (ready on first interaction)
+    Audio.init();
+
+    // 5. Recorder (ready when VR starts)
+    Recorder.init();
+
+    // 6. Interaction (binds after VR scene init)
+    // (called inside enterVR flow)
+
+    console.log('[App] All systems initialized. Ready for asset upload.');
+
+    // Boot scene config defaults
+    document.querySelector(`.count-btn[data-count="${partnerCount}"]`)?.classList.add('active');
+
+    // Update partner slots based on default count
+    AssetPipeline.updateAssetSlots(partnerCount);
+
+  } catch (err) {
+    console.error('[App] Initialization error:', err);
+    document.body.innerHTML = `
+      <div style="color:red; padding:40px; text-align:center; font-family:monospace;">
+        <h1>⚠️ INIT ERROR</h1>
+        <pre>${err.message}\n${err.stack}</pre>
+      </div>
+    `;
+  }
+})();
+
+window.addEventListener('message', (event) => {
+  if (event.origin !== window.location.origin || event.source !== window.parent) return;
+  const message = event.data;
+  if (!message || message.namespace !== 'nibhrito-carnal-roulette' || message.version !== 1 || message.type !== 'scene-intensity') return;
+  if (!Number.isInteger(message.intensity) || message.intensity < 1 || message.intensity > 10) return;
+  if (typeof GameLogic !== 'undefined' && GameLogic.config) {
+    GameLogic.config.intensityLevel = message.intensity;
+    const slider = document.getElementById('intensity-slider');
+    const label = document.getElementById('intensity-label');
+    if (slider) slider.value = String(message.intensity);
+    const actionSlider = document.querySelector('.intensity-range');
+    const actionSliderValue = document.querySelector('#cr-interaction-intensity-slider .slider-value');
+    if (actionSlider) actionSlider.value = String(message.intensity * 10);
+    if (actionSliderValue) actionSliderValue.textContent = `${message.intensity * 10}%`;
+    if (window.InteractionController) window.InteractionController.input.actionIntensity = message.intensity / 10;
+    if (label) label.textContent = `${message.intensity} — Synced from Nibhrito`;
+  } else {
+    window.__nibhritoPendingIntensity = message.intensity;
+  }
+});
