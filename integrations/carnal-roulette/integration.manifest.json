@@ -1,0 +1,30 @@
+{
+  "id": "carnal-roulette-nibhrito",
+  "source": {
+    "moduleId": "carnal-roulette-vr",
+    "version": "3.0.0",
+    "preservedAt": "integrations/carnal-roulette/source"
+  },
+  "runtime": {
+    "kind": "react-three",
+    "renderer": "three",
+    "rendererVersion": "0.160.0",
+    "sceneState": "Nibhrito F-11 API",
+    "phases": ["INTRO", "BUILD", "INTIMATE", "CLIMAX", "AFTERCARE"]
+  },
+  "capabilities": [
+    "phase-aware-3d-stage",
+    "scene-intensity-control",
+    "optional-webxr-preview",
+    "transition-history"
+  ],
+  "disabledLegacyCapabilities": [
+    "identity-photo-to-avatar-reconstruction",
+    "face-and-body-image-mapping",
+    "genital-mesh-generation",
+    "explicit-contact-animation",
+    "legacy-permission-postmessage-bridge",
+    "session-recording",
+    "non-consensual-scene-presets"
+  ]
+}

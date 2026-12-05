@@ -138,3 +138,66 @@ footer { margin: 64px 0 30px; padding-top: 20px; border-top: 1px solid var(--lin
 @media (max-width: 620px) { .intimate-scene-panel { width: calc(100% - 28px); margin-top: 9px; padding: 12px; } }
 .scene-situation-input { width: 100%; resize: vertical; border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px; background: #101510; color: var(--text); font: inherit; font-size: 12px; line-height: 1.5; }
 .scene-situation-summary { margin: 0; color: #c2cdbf; font-size: 11px; line-height: 1.5; }
+
+/* Carnal Roulette — immersive stage adapted to the persisted F-11 scene state */
+.cr-stage { display: grid; gap: 0; overflow: hidden; border: 1px solid #394a43; border-radius: 14px; background: #0b1213; box-shadow: 0 18px 50px #0005; }
+.cr-stage-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 15px 17px; border-bottom: 1px solid #263a35; background: linear-gradient(120deg, #14211e, #111a1b 72%); }
+.cr-eyebrow { display: block; color: #9db39d; font-size: 8px; font-weight: 700; letter-spacing: .22em; }
+.cr-stage-header h3 { margin: 5px 0 0; color: #edf2e9; font: 500 19px/1.15 'Playfair Display', Georgia, serif; }
+.cr-live-pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 9px; border: 1px solid #45594c; border-radius: 999px; color: #bdcbbd; font-size: 8px; font-weight: 700; letter-spacing: .13em; white-space: nowrap; }
+.cr-live-pill i { width: 6px; height: 6px; border-radius: 50%; background: #9dc5a2; box-shadow: 0 0 12px #9dc5a2; }
+.cr-stage-viewport { position: relative; min-height: 290px; aspect-ratio: 16 / 8.5; overflow: hidden; background: radial-gradient(ellipse at 50% 70%, #283b35 0, #111d1c 40%, #091113 100%); isolation: isolate; }
+.cr-stage-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cr-stage-canvas canvas { display: block; width: 100%; height: 100%; outline: none; }
+.cr-stage-overlay { position: absolute; z-index: 1; top: 14px; display: flex; align-items: center; gap: 12px; color: #b6c6b8; font-size: 8px; font-weight: 700; letter-spacing: .13em; text-shadow: 0 1px 9px #000; pointer-events: none; }
+.cr-stage-overlay-top { right: 16px; left: 16px; justify-content: space-between; }
+.cr-avatar-name { position: absolute; z-index: 1; top: 57%; display: flex; align-items: center; gap: 7px; max-width: 36%; overflow: hidden; color: #d7e0d5; font-size: 10px; letter-spacing: .06em; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 8px #000; pointer-events: none; }
+.cr-avatar-name span { width: 5px; height: 5px; flex: 0 0 auto; border-radius: 50%; background: #b7c4a2; box-shadow: 0 0 8px #b7c4a2; }
+.cr-avatar-name-left { left: 15%; }
+.cr-avatar-name-right { right: 15%; }
+.cr-stage-caption { position: absolute; z-index: 1; right: 0; bottom: 0; left: 0; display: grid; gap: 4px; padding: 35px 18px 15px; background: linear-gradient(transparent, #08100ff2 72%); pointer-events: none; }
+.cr-stage-caption > span { color: #b6c6a1; font-size: 8px; font-weight: 700; letter-spacing: .2em; }
+.cr-stage-caption strong { color: #f0f2eb; font: 500 19px/1.1 'Playfair Display', Georgia, serif; }
+.cr-stage-caption p { max-width: 540px; margin: 0; color: #aebdb2; font-size: 10px; line-height: 1.5; }
+.cr-render-fallback { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; background: radial-gradient(ellipse at center, #22332d, #0b1213 72%); color: #aebdb2; font-size: 11px; }
+.cr-render-fallback strong { color: #e2e9df; font: 500 17px 'Playfair Display', Georgia, serif; }
+.cr-fallback-orbit { color: #b7c4a2; font-size: 26px; }
+.cr-stage-progress { height: 3px; overflow: hidden; background: #25332f; }
+.cr-stage-progress-fill { height: 100%; background: linear-gradient(90deg, #718c73, #c5b48b); transition: width .35s ease; }
+.cr-stage-step-labels { display: flex; justify-content: space-between; gap: 7px; padding: 8px 17px 2px; color: #73877e; font-size: 8px; letter-spacing: .08em; text-transform: uppercase; }
+.cr-stage-controls { display: grid; gap: 9px; padding: 13px 17px 16px; }
+.cr-intensity-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: #c6d0c3; font-size: 10px; }
+.cr-intensity-row label { display: flex; gap: 8px; align-items: center; }
+.cr-intensity-row label strong { color: #d5c39a; font-size: 12px; }
+.cr-intensity-row > span { color: #718078; font-size: 9px; }
+.cr-intensity-slider { width: 100%; height: 4px; margin: 4px 0 8px; accent-color: #a8b99e; cursor: pointer; }
+.cr-intensity-slider:disabled { opacity: .45; cursor: not-allowed; }
+.cr-stage-action-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.cr-action-button { display: inline-flex; min-height: 35px; align-items: center; justify-content: center; gap: 8px; padding: 0 12px; border: 1px solid transparent; border-radius: 8px; font: inherit; font-size: 10px; font-weight: 700; cursor: pointer; transition: transform .15s ease, opacity .15s ease, border-color .15s ease; }
+.cr-action-button:hover:not(:disabled) { transform: translateY(-1px); }
+.cr-action-button:focus-visible { outline: 2px solid #d5c39a; outline-offset: 3px; }
+.cr-action-button:disabled { opacity: .4; cursor: not-allowed; }
+.cr-action-primary { margin-left: auto; background: #b4c19e; color: #14201a; }
+.cr-action-primary span { font-size: 14px; }
+.cr-action-quiet { border-color: #42534a; background: #17231f; color: #c3d0c3; }
+.cr-action-care { border-color: #4a5141; background: transparent; color: #c9ba9e; }
+.cr-action-vr { border-color: #687b68; background: #202f2a; color: #d3ddcf; }
+.cr-aftercare-note { flex: 1 1 160px; margin: 0; color: #afc2b1; font-size: 10px; line-height: 1.45; }
+@media (max-width: 620px) {
+  .cr-stage-header { padding: 12px; }
+  .cr-stage-viewport { min-height: 245px; aspect-ratio: 4 / 3; }
+  .cr-stage-overlay-top { right: 11px; left: 11px; }
+  .cr-avatar-name { top: 55%; font-size: 8px; }
+  .cr-avatar-name-left { left: 8%; }
+  .cr-avatar-name-right { right: 8%; }
+  .cr-stage-caption { padding: 29px 12px 12px; }
+  .cr-stage-caption strong { font-size: 17px; }
+  .cr-stage-caption p { max-width: 88%; font-size: 9px; }
+  .cr-stage-controls { padding: 12px; }
+  .cr-action-button { flex: 1 1 auto; }
+  .cr-action-primary { margin-left: 0; }
+  .cr-intensity-row > span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cr-stage-progress-fill, .cr-action-button { transition: none; }
+}

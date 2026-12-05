@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { api, setPin, type ChatMessage, type SessionSummary, type IntimateScenePayload } from '../../../lib/api'
 import { getApiBaseUrl, isApiConnectionError } from '../../../lib/api-config'
 import ApiConnectionForm from '../../../components/network/ApiConnectionForm'
+import { CarnalRouletteStage } from '../../../features/scene/CarnalRouletteStage'
 
 function CreateConversation() {
   const router = useRouter()
@@ -186,17 +187,18 @@ function Conversation({ sessionId }: { sessionId: string }) {
           <label className="scene-consent"><input type="checkbox" checked={sceneConsent} onChange={(event) => setSceneConsent(event.target.checked)} /> I confirm this is a consensual fictional scene with adult characters only.</label>
           <button className="scene-primary" type="button" disabled={sceneBusy || !scene || !sceneConsent || !sceneSituation.trim() || scene?.adultCastEligible === false} onClick={() => void updateScene(async () => { const result = await api.startIntimateScene(sessionId, sceneIntensity, sceneSituation.trim()); setSceneConsent(false); return result })}>{sceneBusy ? 'Starting…' : 'Start interactive scene'}</button>
         </div> : <div className="scene-active">
-          <label className="scene-intensity-label" htmlFor="scene-active-intensity">Intensity <strong>{sceneIntensity}/10</strong></label>
-          <input id="scene-active-intensity" type="range" min="1" max="10" value={sceneIntensity} disabled={sceneBusy} onChange={(event) => setSceneIntensity(Number(event.target.value))} />
-          <button className="scene-secondary" type="button" disabled={sceneBusy || sceneIntensity === scene.sceneState?.intensity} onClick={() => void updateScene(() => api.setIntimateSceneIntensity(sessionId, sceneIntensity))}>Apply intensity</button>
           {scene.sceneState?.situation ? <p className="scene-situation-summary">{scene.sceneState.situation}</p> : null}
-          <div className="scene-actions">
-            {scene.sceneState?.phase === 'AFTERCARE' ? <button className="scene-primary" type="button" disabled={sceneBusy} onClick={() => void updateScene(() => api.completeIntimateScene(sessionId))}>Finish scene</button> : <>
-              <button className="scene-primary" type="button" disabled={sceneBusy} onClick={() => void updateScene(() => api.advanceIntimateScene(sessionId))}>Advance phase</button>
-              <button className="scene-secondary" type="button" disabled={sceneBusy} onClick={() => void updateScene(() => api.moveIntimateSceneToAftercare(sessionId))}>Go to aftercare</button>
-            </>}
-          </div>
-          <ol className="scene-history">{(scene.transitions ?? []).slice(-5).map((transition) => <li key={transition.id}><span>{transition.action === 'INTENSITY' ? 'Intensity adjusted' : transition.action === 'START' ? 'Scene started' : `${transition.fromPhase ?? '—'} → ${transition.toPhase}`}</span><small>{transition.intensity}/10</small></li>)}</ol>
+          <CarnalRouletteStage
+            phase={scene.sceneState!.phase}
+            intensity={scene.sceneState!.intensity}
+            participantNames={session?.participants?.map((person) => person.displayName) ?? []}
+            busy={sceneBusy}
+            onApplyIntensity={(nextIntensity) => void updateScene(() => api.setIntimateSceneIntensity(sessionId, nextIntensity))}
+            onAdvance={() => void updateScene(() => api.advanceIntimateScene(sessionId))}
+            onAftercare={() => void updateScene(() => api.moveIntimateSceneToAftercare(sessionId))}
+            onComplete={() => void updateScene(() => api.completeIntimateScene(sessionId))}
+          />
+          <ol className="scene-history">{(scene.transitions ?? []).slice(-5).map((transition) => <li key={transition.id}><span>{transition.action === 'INTENSITY' ? 'Intensity adjusted' : transition.action === 'START' ? 'Scene started' : String(transition.fromPhase ?? '—') + ' → ' + transition.toPhase}</span><small>{transition.intensity}/10</small></li>)}</ol>
           {scene.sceneState?.completedAt ? <p className="scene-completed">Scene completed. Your timeline is preserved.</p> : null}
         </div>}
         {sceneError ? <p className="chat-error" role="alert">{sceneError}</p> : null}
