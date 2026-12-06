@@ -1,7 +1,7 @@
 'use client'
 
 import { FormEvent, useState } from 'react'
-import { getSavedApiBaseUrl, saveApiBaseUrl } from '../../lib/api-config'
+import { getSavedApiBaseUrl, saveApiBaseUrl, verifyApiBaseUrl } from '../../lib/api-config'
 
 type ApiConnectionFormProps = {
   message?: string
@@ -11,16 +11,22 @@ type ApiConnectionFormProps = {
 export default function ApiConnectionForm({ message, onConnected }: ApiConnectionFormProps) {
   const [serverUrl, setServerUrl] = useState(() => getSavedApiBaseUrl())
   const [validationError, setValidationError] = useState<string | null>(null)
+  const [checking, setChecking] = useState(false)
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (checking) return
+    setChecking(true)
     try {
-      const normalized = saveApiBaseUrl(serverUrl)
+      const normalized = await verifyApiBaseUrl(serverUrl)
+      saveApiBaseUrl(normalized)
       setServerUrl(normalized)
       setValidationError(null)
       onConnected()
     } catch (cause) {
-      setValidationError(cause instanceof Error ? cause.message : 'Could not save this server address.')
+      setValidationError(cause instanceof Error ? cause.message : 'Could not verify this server address.')
+    } finally {
+      setChecking(false)
     }
   }
 
@@ -33,6 +39,7 @@ export default function ApiConnectionForm({ message, onConnected }: ApiConnectio
         <label htmlFor="api-server-url">API base URL</label>
         <input
           id="api-server-url"
+          disabled={checking}
           type="url"
           inputMode="url"
           autoCapitalize="none"
@@ -44,7 +51,7 @@ export default function ApiConnectionForm({ message, onConnected }: ApiConnectio
           required
         />
         {validationError ? <p className="api-connection-error" role="alert">{validationError}</p> : null}
-        <button type="submit">Save server address</button>
+        <button type="submit" disabled={checking}>{checking ? 'Checking server…' : 'Verify and save server'}</button>
       </form>
       <p className="api-connection-help">
         Use your computer’s LAN IP address and port 3001, ending in <code>/api</code>. Keep the phone and computer on the same Wi-Fi. For the Android emulator, use <code>http://10.0.2.2:3001/api</code>.

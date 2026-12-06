@@ -354,3 +354,27 @@ Verification in a fresh disposable PostgreSQL database:
 - Mobile-sized browser smoke test: passed through setup, consent, intensity 8, INTRO → BUILD → INTIMATE → CLIMAX, immediate aftercare, completion, and visible persisted transition history; no page/console errors.
 
 Remaining F-11 work: richer boundary/preferences integration, model-evaluated phase progression from the narrative, scene templates, and additional safety/consent UX. The current engine is a deterministic control/state layer and does not itself generate explicit scene prose.
+
+## Batch 2.8 — Verify API connection before saving (2026-12-06)
+
+Closed the low-severity O-01 observation from the Batch 2.5 re-audit. The
+server connection form now checks the configured server's `/health` endpoint
+before writing the normalized API URL to local storage. The probe has a
+six-second timeout, omits credentials and cached responses, and requires an
+HTTP success response with `{ status: 'ok' }`. Unreachable, timed-out,
+non-successful, and non-Nibhrito responses remain unsaved and are shown to the
+user. The form disables its fields while the check is in progress.
+
+No runtime dependencies, API changes, database migrations, or schema changes
+were required.
+
+### Verification
+
+- `pnpm install --frozen-lockfile` — passed; lockfile unchanged.
+- `pnpm --filter @nibhrito/web test -- src/lib/api-config.test.ts` — passed; 11 tests.
+- `pnpm --filter @nibhrito/web test` — passed; 32 tests across 3 files.
+- `pnpm typecheck` — passed.
+- `pnpm lint` — passed.
+- `pnpm build` — passed; all 10 workspace build tasks, including Next.js static export.
+- `pnpm test` — passed against disposable PostgreSQL 16; 125 tests across API (45), context engine (27), AI providers (13), contracts (5), embeddings (3), and web (32).
+- `git diff --check` — passed.

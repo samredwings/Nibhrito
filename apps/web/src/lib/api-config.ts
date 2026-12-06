@@ -31,7 +31,7 @@ export function normalizeApiBaseUrl(value: string): string {
     throw new Error('The server URL must end in /api.')
   }
 
-  return `${url.origin}${pathname}`
+  return \`\${url.origin}\${pathname}\`
 }
 
 function isLoopbackHost(hostname: string): boolean {
@@ -56,6 +56,48 @@ export function resolveApiBaseUrl(options: {
 export function getSavedApiBaseUrl(): string {
   if (typeof window === 'undefined') return ''
   return window.localStorage.getItem(API_BASE_STORAGE_KEY) ?? ''
+}
+
+export async function verifyApiBaseUrl(value: string): Promise<string> {
+  const normalized = normalizeApiBaseUrl(value)
+  const healthUrl = new URL(normalized)
+  healthUrl.pathname = healthUrl.pathname.replace(/\/api$/, '/health')
+
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), 6_000)
+  let response: Response
+  try {
+    response = await fetch(healthUrl.toString(), {
+      method: 'GET',
+      headers: { accept: 'application/json' },
+      cache: 'no-store',
+      credentials: 'omit',
+      signal: controller.signal,
+    })
+  } catch {
+    if (controller.signal.aborted) {
+      throw new Error('The Nibhrito server check timed out. Check the address and try again.')
+    }
+    throw new Error('Could not reach the Nibhrito API server. Check the address and make sure the phone and computer are on the same network.')
+  } finally {
+    clearTimeout(timeout)
+  }
+
+  if (!response.ok) {
+    throw new Error(\`The Nibhrito server responded with HTTP \${response.status}.\`)
+  }
+
+  let health: unknown
+  try {
+    health = await response.json()
+  } catch {
+    throw new Error('The server returned an invalid health response. Enter the base URL of your Nibhrito API.')
+  }
+  if (!health || typeof health !== 'object' || (health as { status?: unknown }).status !== 'ok') {
+    throw new Error('The address does not identify itself as a Nibhrito API server.')
+  }
+
+  return normalized
 }
 
 export function saveApiBaseUrl(value: string): string {
