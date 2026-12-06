@@ -31,7 +31,7 @@ export function normalizeApiBaseUrl(value: string): string {
     throw new Error('The server URL must end in /api.')
   }
 
-  return \`\${url.origin}\${pathname}\`
+  return url.origin + pathname
 }
 
 function isLoopbackHost(hostname: string): boolean {
@@ -84,7 +84,7 @@ export async function verifyApiBaseUrl(value: string): Promise<string> {
   }
 
   if (!response.ok) {
-    throw new Error(\`The Nibhrito server responded with HTTP \${response.status}.\`)
+    throw new Error('The Nibhrito server responded with HTTP ' + response.status + '.')
   }
 
   let health: unknown
