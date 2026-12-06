@@ -10,6 +10,7 @@ const VRScene = {
   clock: null,
   xrManager: null,
   isVR: false,
+  isPOV: false,
 
   characters: [],
   environment: null,
@@ -28,28 +29,19 @@ const VRScene = {
       alpha: false,
       powerPreference: 'high-performance',
     });
-    this.renderer.setSize(Math.max(1, container.clientWidth), Math.max(1, container.clientHeight));
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.2;
-    this.renderer.xr.enabled = true;
-    // === WebXR Button ===
-    const vrButton = document.getElementById('btn-enter-vr');
-    if (this.renderer.xr) {
-      const xrButton = VRButton.createButton(this.renderer);
-      if (vrButton) {
-        xrButton.id = vrButton.id;
-        xrButton.className = vrButton.className;
-        xrButton.style.display = 'inline-flex';
-        vrButton.replaceWith(xrButton);
-      } else {
-        document.body.appendChild(xrButton);
-      }
-    }
+    // This is a screen-based first-person scene; immersive WebXR is optional and is not required.
+    if (this.renderer.xr) this.renderer.xr.enabled = false;
 
     container.appendChild(this.renderer.domElement);
+    this.renderer.domElement.tabIndex = 0;
+    this.renderer.domElement.setAttribute('aria-label', 'First-person 3D scene. Drag to look around.');
+    this.renderer.domElement.style.touchAction = 'none';
+    this.resizeToContainer(container);
 
     // === SCENE ===
     this.scene = new THREE.Scene();
@@ -57,7 +49,7 @@ const VRScene = {
     this.scene.fog = new THREE.FogExp2(0x0a0004, 0.015);
 
     // === CAMERA (First Person) ===
-    this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 100);
+    this.camera = new THREE.PerspectiveCamera(75, Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight), 0.1, 100);
     this.camera.position.set(0, 1.6, 0); // Eye height
 
     // === CLOCK ===
@@ -85,19 +77,39 @@ const VRScene = {
     });
 
     // === RESIZE ===
-    window.addEventListener('resize', () => {
-      const width = Math.max(1, container.clientWidth);
-      const height = Math.max(1, container.clientHeight);
-      this.camera.aspect = width / height;
-      this.camera.updateProjectionMatrix();
-      this.renderer.setSize(width, height);
-    });
+    window.addEventListener('resize', () => this.resizeToContainer(container));
 
     // === START LOOP ===
     this.isRunning = true;
     this.animate();
 
     console.log('[VRScene] Initialized');
+  },
+
+  resizeToContainer(container = document.getElementById('vr-container')) {
+    if (!container || !this.renderer) return;
+    const width = Math.max(1, container.clientWidth || window.innerWidth);
+    const height = Math.max(1, container.clientHeight || window.innerHeight);
+    if (this.camera) {
+      this.camera.aspect = width / height;
+      this.camera.updateProjectionMatrix();
+    }
+    this.renderer.setSize(width, height);
+  },
+
+  enterPOV() {
+    const overlay = document.getElementById('vr-overlay');
+    const pipeline = document.getElementById('asset-pipeline');
+    const container = document.getElementById('vr-container');
+    if (!this.renderer || !overlay || !pipeline || !container) return false;
+
+    overlay.classList.remove('hidden');
+    pipeline.style.display = 'none';
+    if (this.renderer.domElement.parentElement !== container) container.appendChild(this.renderer.domElement);
+    this.isPOV = true;
+    this.resizeToContainer(container);
+    this.renderer.domElement.focus({ preventScroll: true });
+    return true;
   },
 
   setupLighting() {
@@ -316,8 +328,9 @@ const VRScene = {
       const delta = this.clock.getDelta();
       const elapsed = this.clock.getElapsedTime();
 
-      // Tick game logic
+      // Tick game logic and the screen-based first-person camera/input controller.
       GameLogic.tick();
+      window.InteractionController?.update(delta);
 
       // Animate characters (subtle breathing)
       for (let i = 0; i < this.characters.length; i++) {
@@ -367,6 +380,7 @@ const VRScene = {
 
   destroy() {
     this.isRunning = false;
+    this.isPOV = false;
     if (this.animationId) {
       this.renderer.setAnimationLoop(null);
     }

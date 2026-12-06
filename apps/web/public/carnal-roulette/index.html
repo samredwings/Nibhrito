@@ -3,10 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CARNAL ROULETTE VR • ASSET PIPELINE</title>
+<title>CARNAL ROULETTE • FIRST-PERSON POV</title>
 <!-- Three.js core -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<!-- WebXR polyfill for fallback -->
 <!-- GLTF exporter for saving user assets -->
 <!-- TensorFlow.js + MediaPipe for face mesh reconstruction -->
 <!-- Cannon-es for physics -->
@@ -26,7 +25,7 @@
   </section>
 </div>
 
-<!-- VR Overlay -->
+<!-- Full-screen first-person POV overlay -->
 <div id="vr-overlay" class="vr-overlay hidden">
   <div class="vr-hud">
     <div class="hud-left">
@@ -38,7 +37,7 @@
     </div>
     <div class="hud-right">
       <span id="hud-timer">--:--</span>
-      <button id="btn-exit-vr" class="hud-btn">EXIT VR</button>
+      <button id="btn-exit-vr" class="hud-btn">EXIT SCENE</button>
     </div>
   </div>
 
@@ -247,15 +246,15 @@
         </div>
       </div>
 
-      <!-- Enter VR button (appears after generation) -->
+      <!-- Start first-person POV button (appears after scene generation) -->
       <button id="btn-enter-vr" class="btn-vr" style="display:none;">
-        🥽 ENTER VR EXPERIENCE
+        START FIRST-PERSON POV
       </button>
     </div>
   </div>
 </div>
 
-<!-- Recording controls (hidden until VR mode) -->
+<!-- Recording controls (hidden by default; recording remains a separate opt-in) -->
 <div id="recording-bar" class="recording-bar hidden">
   <label class="record-consent"><input id="record-consent" type="checkbox"> I have permission from every adult participant to record this local canvas.</label>
   <button id="btn-start-record" class="rec-btn" disabled>⏺ RECORD SESSION</button>

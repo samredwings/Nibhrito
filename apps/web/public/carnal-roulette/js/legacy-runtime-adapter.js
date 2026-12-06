@@ -7,6 +7,11 @@
   const bodyParts = {};
   const sceneTypes = new Set(['bedroom', 'dungeon', 'mirror', 'outdoor', 'pool']);
 
+  const ensureGamePartners = (count) => {
+    GameLogic.partners = GameLogic.partners.filter((partner) => partner && partner.holes && typeof partner.holes === 'object').slice(0, count);
+    while (GameLogic.partners.length < count) GameLogic.addPartner(`Partner ${GameLogic.partners.length + 1}`);
+  };
+
   const CharacterSystem = {
     characters: [],
     async importGLB(id, source) {
@@ -95,7 +100,7 @@
         const count = Math.max(1, Math.min(4, Number(button.dataset.count) || 1));
         document.querySelectorAll('.count-btn').forEach((item) => item.classList.toggle('active', item === button));
         GameLogic.config.partnerCount = count;
-        GameLogic.partners = Array.from({ length: count }, (_, index) => GameLogic.partners[index] || { id: `partner-${index + 1}`, name: `Partner ${index + 1}` });
+        ensureGamePartners(count);
         this.updateAssetSlots(count);
       }));
       document.getElementById('intensity-slider')?.addEventListener('input', (event) => {
@@ -189,17 +194,31 @@
           }
           this.setGenerationStatus(`Prepared ${index}/${count} adult character mesh(es)…`, 10 + index / count * 55);
         }
-        GameLogic.partners = Array.from({ length: count }, (_, index) => ({ id: `partner-${index + 1}`, name: `Partner ${index + 1}` }));
+        GameLogic.init({
+          partnerCount: count,
+          roundDuration: GameLogic.config.roundDuration,
+          intensityLevel: GameLogic.config.intensityLevel,
+          sceneType: GameLogic.config.sceneType,
+          kinks: [...(GameLogic.config.kinks || [])],
+        });
+        ensureGamePartners(count);
         const preview = document.getElementById('scene-preview');
         preview?.classList.add('scene-preview-ready');
         preview?.querySelector('.preview-placeholder')?.replaceChildren(document.createTextNode('Local meshes ready · scene configured'));
-        this.setGenerationStatus('Initializing original Three.js/WebXR scene…', 80);
-        await VRScene.init('scene-preview');
+        this.setGenerationStatus('Initializing the first-person 3D scene…', 80);
+        await VRScene.init('vr-container');
         window.InteractionController?.init(VRScene.scene, VRScene.camera);
         Interaction.init();
+        GameLogic.start();
         const enter = document.getElementById('btn-enter-vr');
-        if (enter) enter.setAttribute('aria-label', 'Enter the Carnal Roulette immersive VR session');
-        this.setGenerationStatus('Scene ready. Use the original VR button or desktop action wheel.', 100);
+        if (enter) {
+          enter.textContent = 'START FIRST-PERSON POV';
+          enter.setAttribute('aria-label', 'Start the first-person scene view');
+          enter.disabled = false;
+          enter.style.display = 'inline-flex';
+          enter.onclick = () => VRScene.enterPOV();
+        }
+        this.setGenerationStatus('Scene ready. Start the first-person POV; no VR headset is required.', 100);
       } catch (error) {
         this.setGenerationStatus(`Scene build failed: ${error instanceof Error ? error.message : 'unknown error'}`, 0);
       } finally {

@@ -130,3 +130,35 @@ describe('explicit opt-in kink filter', () => {
     expect(actionAllowed('gangbang', ['group-play'], 2)).toBe(true)
   })
 })
+
+describe('headset-free first-person POV runtime', () => {
+  const html = readFileSync('public/carnal-roulette/index.html', 'utf8')
+  const adapter = readFileSync('public/carnal-roulette/js/legacy-runtime-adapter.js', 'utf8')
+  const vrScene = readFileSync('public/carnal-roulette/js/vr-scene.js', 'utf8')
+  const desktopControls = readFileSync('public/carnal-roulette/js/systems_interaction-controller.js', 'utf8')
+
+  it('mounts the Three.js canvas in the full-screen POV container and exposes a screen-play entry button', () => {
+    expect(adapter).toContain("await VRScene.init('vr-container')")
+    expect(adapter).toContain('VRScene.enterPOV()')
+    expect(html).toContain('START FIRST-PERSON POV')
+    expect(vrScene).toContain('enterPOV()')
+    expect(vrScene).not.toContain('VRButton.createButton(this.renderer)')
+  })
+
+  it('updates the first-person controller on every render frame', () => {
+    expect(vrScene).toContain('window.InteractionController?.update(delta)')
+  })
+
+  it('creates fully initialized partner state before enabling gameplay actions', () => {
+    expect(adapter).toContain('GameLogic.init({')
+    expect(adapter).toContain('GameLogic.addPartner(`Partner ${GameLogic.partners.length + 1}`)')
+    expect(adapter).toContain('GameLogic.start()')
+    expect(adapter).not.toContain('GameLogic.partners = Array.from({ length: count }, (_, index) => ({ id: `partner-${index + 1}`, name: `Partner ${index + 1}` }))')
+  })
+
+  it('supports drag look on pointer devices, including touch screens without pointer lock', () => {
+    expect(desktopControls).toContain("addEventListener('pointerdown'")
+    expect(desktopControls).toContain("addEventListener('pointermove'")
+    expect(desktopControls).toContain("addEventListener('pointerup'")
+  })
+})

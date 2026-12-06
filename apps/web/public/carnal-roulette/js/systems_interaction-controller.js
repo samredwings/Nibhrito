@@ -256,40 +256,66 @@ class InteractionController {
   setupEventListeners() {
     const canvas = this.dom.container.querySelector('canvas') || this.dom.container;
 
-    // Mouse look
-    canvas.addEventListener('mousedown', (e) => {
+    // Mouse, pen and touch look. Pointer lock is an optional desktop convenience;
+    // drag-to-look remains available when it is unsupported or the user is on a phone.
+    canvas.style.touchAction = 'none';
+    canvas.addEventListener('pointerdown', (e) => {
       this.input.mouse.down = true;
+      this.input.mouse.pointerId = e.pointerId;
       this.input.mouse.x = e.clientX;
       this.input.mouse.y = e.clientY;
-
-      // Try to lock pointer for FPS-style look
-      if (e.button === 0) {
-        canvas.requestPointerLock?.();
-      }
+      this.input.mouse.moved = false;
+      if (e.pointerType === 'touch' || e.pointerType === 'pen') canvas.setPointerCapture?.(e.pointerId);
+      if (e.pointerType === 'mouse' && e.button === 0) canvas.requestPointerLock?.();
     });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (document.pointerLockElement === canvas || !this.input.mouse.down) return;
+      if (this.input.mouse.pointerId !== undefined && e.pointerId !== this.input.mouse.pointerId) return;
+      if (this.state.actionWheelVisible) {
+        this.updateActionWheelSelection(e.clientX, e.clientY);
+        return;
+      }
+      const deltaX = e.clientX - this.input.mouse.x;
+      const deltaY = e.clientY - this.input.mouse.y;
+      if (Math.abs(deltaX) + Math.abs(deltaY) > 0) this.input.mouse.moved = true;
+      this.camera.yaw -= deltaX * this.camera.sensitivity;
+      this.camera.pitch = THREE.MathUtils.clamp(
+        this.camera.pitch - deltaY * this.camera.sensitivity,
+        this.camera.minPitch * Math.PI / 180,
+        this.camera.maxPitch * Math.PI / 180
+      );
+      this.input.mouse.x = e.clientX;
+      this.input.mouse.y = e.clientY;
+    });
+
+    const finishPointer = (e) => {
+      if (this.input.mouse.pointerId !== undefined && e.pointerId !== this.input.mouse.pointerId) return;
+      const wasDragging = this.input.mouse.moved;
+      this.input.mouse.down = false;
+      this.input.mouse.pointerId = undefined;
+      if (!wasDragging && document.pointerLockElement !== canvas) this.handleClickInteraction();
+    };
+    canvas.addEventListener('pointerup', finishPointer);
+    canvas.addEventListener('pointercancel', finishPointer);
 
     document.addEventListener('mousemove', (e) => {
       if (document.pointerLockElement === canvas) {
-        // Pointer lock mode — raw movement
         this.camera.yaw -= e.movementX * this.camera.sensitivity;
-        this.camera.pitch -= e.movementY * this.camera.sensitivity;
         this.camera.pitch = THREE.MathUtils.clamp(
-          this.camera.pitch,
+          this.camera.pitch - e.movementY * this.camera.sensitivity,
           this.camera.minPitch * Math.PI / 180,
           this.camera.maxPitch * Math.PI / 180
         );
       } else if (this.input.mouse.down && this.state.actionWheelVisible) {
-        // Action wheel selection
         this.updateActionWheelSelection(e.clientX, e.clientY);
       }
     });
 
     document.addEventListener('mouseup', () => {
+      if (document.pointerLockElement === canvas) this.handleClickInteraction();
       this.input.mouse.down = false;
-      if (document.pointerLockElement === canvas) {
-        // Fire interaction on click release
-        this.handleClickInteraction();
-      }
+      this.input.mouse.pointerId = undefined;
     });
 
     // Right-click to unlock pointer and show action wheel
@@ -821,15 +847,9 @@ class InteractionController {
     if (!camera) return;
 
     // Update camera position
-    if (this.input.mouse.locked) {
-      const euler = new THREE.Euler(
-        this.camera.pitch,
-        this.camera.yaw,
-        0,
-        'YXZ'
-      );
-      camera.quaternion.setFromEuler(euler);
-    }
+    // Apply yaw/pitch in screen POV mode whether or not pointer lock is supported.
+    const euler = new THREE.Euler(this.camera.pitch, this.camera.yaw, 0, 'YXZ');
+    camera.quaternion.setFromEuler(euler);
 
     // Handle first-person vs orbit
     if (this.camera.distance > 0.1) {
