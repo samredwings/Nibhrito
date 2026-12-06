@@ -297,7 +297,7 @@ router.post('/:id/intimate-scene/start', async (req, res) => {
       include: { transitions: { orderBy: { createdAt: 'asc' } } },
     })
   })
-  res.status(201).json({ data: { sceneState: result, transitions: result.transitions } })
+  res.status(201).json({ data: { sceneState: result, transitions: result.transitions, adultCastEligible: true } })
 })
 
 router.patch('/:id/intimate-scene/intensity', async (req, res) => {

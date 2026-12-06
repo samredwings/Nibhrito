@@ -53,6 +53,7 @@ describe.skipIf(!process.env.DATABASE_URL)('F-11 intimate scene API', () => {
       .post(`/api/sessions/${sessionId}/intimate-scene/start`)
       .send({ intensity: 8, consentConfirmed: true, situation: 'Two fictional adults reunite after a journey.' })
       .expect(201)
+    expect(started.body.data.adultCastEligible).toBe(true)
     expect(started.body.data.sceneState.phase).toBe('INTRO')
     expect(started.body.data.sceneState.intimateModeEnabled).toBe(true)
     expect(started.body.data.sceneState.situation).toBe('Two fictional adults reunite after a journey.')

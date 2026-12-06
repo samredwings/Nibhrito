@@ -153,7 +153,7 @@ function Conversation({ sessionId }: { sessionId: string }) {
     setSceneError(null)
     try {
       const result = await action()
-      setScene(result)
+      setScene({ ...result, adultCastEligible: result.adultCastEligible ?? scene?.adultCastEligible })
       if (result.sceneState) setSceneIntensity(result.sceneState.intensity)
     } catch (cause) {
       setSceneError(cause instanceof Error ? cause.message : 'Could not update the scene.')
