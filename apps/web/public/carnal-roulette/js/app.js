@@ -8,6 +8,7 @@
   console.log('Asset pipeline loading...');
 
   try {
+    if (window.carnalRoulette?.module) await window.carnalRoulette.module.mount();
     // Optional Nibhrito seed values; validate against the original module's supported selectors/ranges.
     const params = new URLSearchParams(window.location.search);
     const intensity = Math.min(10, Math.max(1, Number.parseInt(params.get('intensity') || '5', 10) || 5));
@@ -32,6 +33,15 @@
       intensityLevel: intensity,
       sceneType,
     });
+    const parentSceneContext = window.__nibhritoSceneContext;
+    if (Number.isInteger(parentSceneContext?.intensity) && parentSceneContext.intensity >= 1 && parentSceneContext.intensity <= 10) {
+      GameLogic.config.intensityLevel = parentSceneContext.intensity;
+      document.getElementById('intensity-slider').value = String(parentSceneContext.intensity);
+    }
+    if (['bedroom', 'dungeon', 'mirror', 'outdoor', 'pool'].includes(parentSceneContext?.sceneType)) {
+      GameLogic.config.sceneType = parentSceneContext.sceneType;
+      document.getElementById('scene-type').value = parentSceneContext.sceneType;
+    }
     AssetPipeline.syncKinks();
     if (Number.isInteger(window.__nibhritoPendingIntensity)) {
       GameLogic.config.intensityLevel = window.__nibhritoPendingIntensity;

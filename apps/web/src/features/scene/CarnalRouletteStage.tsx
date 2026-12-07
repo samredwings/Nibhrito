@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import type { CharacterSummary, RuntimeNarrativeEvent } from '../../lib/api'
 import {
   getCarnalRouletteStagePresentation,
   type CarnalRoulettePhase,
@@ -15,11 +16,14 @@ interface CarnalRouletteStageProps {
   intensity: number
   participantNames: string[]
   participantCount: number
+  participantProfiles: CharacterSummary[]
+  sceneSituation: string | null
   busy?: boolean
   onApplyIntensity: (intensity: number) => void
   onAdvance: () => void
   onAftercare: () => void
   onComplete: () => void
+  onRuntimeEvent: (eventType: RuntimeNarrativeEvent, data: Record<string, unknown>) => Promise<unknown>
 }
 
 export function CarnalRouletteStage({
@@ -27,11 +31,14 @@ export function CarnalRouletteStage({
   intensity,
   participantNames,
   participantCount,
+  participantProfiles,
+  sceneSituation,
   busy = false,
   onApplyIntensity,
   onAdvance,
   onAftercare,
   onComplete,
+  onRuntimeEvent,
 }: CarnalRouletteStageProps) {
   const [environment, setEnvironment] = useState<SceneEnvironment>('modern-bedroom')
   const sceneManifest = useMemo(() => createSceneManifest(environment), [environment])
@@ -45,6 +52,51 @@ export function CarnalRouletteStage({
   const canLaunch = runtimeUrl !== null
   const syncIntensity = useCallback(() => iframeRef.current?.contentWindow?.postMessage({ namespace: 'nibhrito-carnal-roulette', version: 1, type: 'scene-intensity', intensity: stage.intensity }, window.location.origin), [stage.intensity])
   useEffect(() => { if (runtimeLaunched) syncIntensity() }, [runtimeLaunched, stage.intensity, syncIntensity])
+
+  useEffect(() => {
+    if (!runtimeLaunched) return
+    const frame = iframeRef.current
+    if (!frame) return
+    const targetOrigin = window.location.origin
+    const profiles = participantProfiles.filter((profile) => profile?.id && profile.name)
+    const send = (message: unknown) => frame.contentWindow?.postMessage(message, targetOrigin)
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== targetOrigin || event.source !== frame.contentWindow) return
+      const message = event.data
+      if (!message || typeof message !== 'object') return
+      if (message.type === 'carnal-roulette-ready' && message.version === '2.1') {
+        send({ type: 'carnal-roulette-init', version: '2.1', characters: profiles, sceneContext: { phase, intensity, situation: sceneSituation, sceneType: 'bedroom', environment }, narrativeState: { phase, intensity } })
+        return
+      }
+      if (message.type !== 'carnal-roulette-rpc' || message.version !== '2.1' || !Number.isSafeInteger(message.id) || typeof message.method !== 'string') return
+      const params = message.params && typeof message.params === 'object' ? message.params as Record<string, unknown> : {}
+      const respond = (result: unknown, error?: string) => send({ type: 'carnal-roulette-rpc-response', version: '2.1', id: message.id, ...(error ? { error } : { result }) })
+      if (message.method === 'getCharacter') {
+        const character = profiles.find((profile) => profile.id === params.characterId)
+        respond(character ?? null, character ? undefined : 'Character not found')
+      } else if (message.method === 'getSceneContext') {
+        respond({ phase, intensity, situation: sceneSituation, sceneType: 'bedroom', environment, active: true, characters: profiles.map(({ id, name }) => ({ id, name })) })
+      } else if (message.method === 'getRelationshipState') {
+        respond(null, 'Relationship state is not available for this session')
+      } else if (message.method === 'getCharacterMedia') {
+        const character = profiles.find((profile) => profile.id === params.characterId)
+        respond(params.assetType === 'portrait' ? character?.visualProfile?.portraitUrl ?? null : null)
+      } else if (message.method === 'triggerNarrativeEvent') {
+        const eventType = params.eventType
+        if (!['character-mood-change', 'relationship-shift', 'dialogue-trigger'].includes(String(eventType))) {
+          respond(null, 'Unsupported narrative event')
+        } else {
+          void onRuntimeEvent(eventType as RuntimeNarrativeEvent, params.data && typeof params.data === 'object' ? params.data as Record<string, unknown> : {})
+            .then((result) => respond(result))
+            .catch((cause) => respond(null, cause instanceof Error ? cause.message : 'Could not save runtime event'))
+        }
+      } else {
+        respond(null, `Unsupported parent method: ${message.method}`)
+      }
+    }
+    window.addEventListener('message', onMessage)
+    return () => window.removeEventListener('message', onMessage)
+  }, [environment, intensity, onRuntimeEvent, participantProfiles, phase, runtimeLaunched, sceneSituation])
 
   return (
     <section className="cr-stage" aria-label="Carnal Roulette first-person POV simulation">

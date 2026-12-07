@@ -1,4 +1,4 @@
-import type { StoryCastPreviewInput } from '@nibhrito/contracts'
+import type { CorpusChunk, StoryCastPreviewInput } from '@nibhrito/contracts'
 import { getApiBaseUrl } from './api-config'
 
 function apiUrl(path: string): string {
@@ -67,7 +67,7 @@ export interface SessionSummary {
   mode: string
   status: string
   language: string
-  participants?: Array<{ id: string; displayName: string; characterId: string }>
+  participants?: Array<{ id: string; displayName: string; characterId: string; character?: CharacterSummary }>
   userCharacterId?: string | null
   userCharacterName?: string | null
 }
@@ -91,12 +91,15 @@ export interface IntimateSceneState {
   completedAt: string | null
   situation: string | null
   transitions?: SceneTransition[]
+  runtimeEvents?: Array<{ id: string; eventType: RuntimeNarrativeEvent; data: Record<string, unknown>; createdAt: string }>
 }
 
 export interface IntimateScenePayload {
   sceneState: IntimateSceneState | null
   transitions: SceneTransition[]
 }
+
+export type RuntimeNarrativeEvent = 'character-mood-change' | 'relationship-shift' | 'dialogue-trigger'
 
 export interface ChatMessage {
   id: string
@@ -149,6 +152,7 @@ export const api = {
   listSessions: () => request<SessionSummary[]>('/sessions'),
   getSession: (id: string) => request<SessionDetail>(`/sessions/${encodeURIComponent(id)}`),
   getIntimateScene: (id: string) => request<IntimateScenePayload>(`/sessions/${encodeURIComponent(id)}/intimate-scene`),
+  recordRuntimeEvent: (id: string, eventType: RuntimeNarrativeEvent, data: Record<string, unknown>) => request<{ id: string }>(`/sessions/${encodeURIComponent(id)}/intimate-scene/runtime-events`, { method: 'POST', body: JSON.stringify({ eventType, data }) }),
   startIntimateScene: (id: string, intensity: number, situation: string) => request<IntimateScenePayload>(`/sessions/${encodeURIComponent(id)}/intimate-scene/start`, { method: 'POST', body: JSON.stringify({ intensity, situation }) }),
   setIntimateSceneIntensity: (id: string, intensity: number) => request<IntimateScenePayload>(`/sessions/${encodeURIComponent(id)}/intimate-scene/intensity`, { method: 'PATCH', body: JSON.stringify({ intensity }) }),
   advanceIntimateScene: (id: string) => request<IntimateScenePayload>(`/sessions/${encodeURIComponent(id)}/intimate-scene/advance`, { method: 'POST', body: JSON.stringify({}) }),
@@ -165,13 +169,13 @@ export const api = {
   createSession: (input: { title: string; mode: SessionMode; language: string; characterIds: string[]; characterDisplayNames?: string[]; userCharacterId?: string; userCharacterName?: string }) =>
     request<SessionSummary>('/sessions', { method: 'POST', body: JSON.stringify(input) }),
 
-  async streamReply(sessionId: string, content: string, handlers: StreamHandlers): Promise<void> {
+  async streamReply(sessionId: string, content: string, handlers: StreamHandlers, corpusChunks: CorpusChunk[] = []): Promise<void> {
     let response: Response
     try {
       response = await fetch(apiUrl(`/sessions/${encodeURIComponent(sessionId)}/messages`), {
         method: 'POST',
         headers: { ...requestHeaders(true), accept: 'text/event-stream' },
-        body: JSON.stringify({ content }),
+        body: JSON.stringify({ content, corpusChunks }),
       })
     } catch {
       handlers.onError({ code: 'NETWORK', message: 'Could not reach the Nibhrito server.', retryable: true })

@@ -19,6 +19,16 @@ describe('contract schemas', () => {
     expect(SendMessageInputSchema.parse(chat)).toMatchObject({ content: 'Hello' })
   })
 
+  it('caps client-supplied corpus context', () => {
+    const chunks = [{ id: 'corpus-1', content: 'x'.repeat(500) }]
+    expect(SendMessageSchema.parse({ sessionId: characterId, content: 'Hello', corpusChunks: chunks }).corpusChunks).toHaveLength(1)
+    expect(() => SendMessageSchema.parse({
+      sessionId: characterId,
+      content: 'Hello',
+      corpusChunks: Array.from({ length: 5 }, (_, index) => ({ id: `corpus-${index}`, content: 'x'.repeat(500) })),
+    })).toThrow('Corpus context exceeds 2400 characters.')
+  })
+
   it('accepts character ages below eighteen as profile data', () => {
     expect(CharacterCreateSchema.parse({ name: 'Mira', age: 17 })).toMatchObject({ name: 'Mira', age: 17 })
   })

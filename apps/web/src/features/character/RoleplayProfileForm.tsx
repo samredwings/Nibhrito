@@ -131,6 +131,10 @@ export function RoleplayProfileForm() {
     setAdultConfirmation(false)
     setError(null)
   }
+
+  async function saveCharacter(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setError(null)
     setBusy(true)
     try {
       const roleplayInstructions = buildRoleplayInstructions({
@@ -304,7 +308,6 @@ export function RoleplayProfileForm() {
               </select>
             </label>
           </div>
-          </label>
         </section>
 
         <section className="character-card">

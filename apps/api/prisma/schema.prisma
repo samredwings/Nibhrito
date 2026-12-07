@@ -63,6 +63,7 @@ model Session {
   status    String   @default("ACTIVE")
   language  String   @default("en")
   summary   String?
+  summaryMessageCount Int @default(0)
   userCharacterId String?
   userCharacterName String?
   createdAt DateTime @default(now())
@@ -72,6 +73,7 @@ model Session {
   userCharacter Character? @relation("SessionUserCharacter", fields: [userCharacterId], references: [id], onDelete: SetNull)
   messages     Message[]
   sceneState   SceneState?
+
 }
 
 model SessionParticipant {
@@ -101,6 +103,8 @@ model Message {
   createdAt     DateTime @default(now())
 
   session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, createdAt, id])
 }
 
 enum MemoryType {
@@ -155,7 +159,8 @@ model SceneState {
   situation           String?
 
   session     Session           @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  transitions SceneTransition[]
+    transitions SceneTransition[]
+    runtimeEvents SceneRuntimeEvent[]
 }
 
 model SceneTransition {
@@ -165,6 +170,18 @@ model SceneTransition {
   fromPhase    String?
   toPhase      String
   intensity    Int
+  createdAt    DateTime @default(now())
+
+  sceneState SceneState @relation(fields: [sceneStateId], references: [id], onDelete: Cascade)
+
+  @@index([sceneStateId, createdAt])
+}
+
+model SceneRuntimeEvent {
+  id           String   @id @default(uuid())
+  sceneStateId String
+  eventType    String
+  data         Json
   createdAt    DateTime @default(now())
 
   sceneState SceneState @relation(fields: [sceneStateId], references: [id], onDelete: Cascade)

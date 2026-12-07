@@ -15,22 +15,34 @@ export async function refreshSummary(sessionId: string): Promise<string | null> 
 
   const session = await prisma.session.findUnique({
     where: { id: sessionId },
-    select: { summary: true },
+    select: { summary: true, summaryMessageCount: true },
   })
+  if (!session) return null
 
-  const oldest = await prisma.message.findMany({
+  const summarizedCount = Math.min(session.summaryMessageCount, total)
+  const messagesAvailable = total - summarizedCount
+  const messagesToCompact = messagesAvailable - KEEP_RECENT
+  if (messagesToCompact <= 0) return null
+
+  const messages = await prisma.message.findMany({
     where: { sessionId },
-    orderBy: { createdAt: 'asc' },
-    take: total - KEEP_RECENT,
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    skip: summarizedCount,
+    take: messagesToCompact,
     select: { role: true, content: true },
   })
+  if (messages.length === 0) return null
 
   const { summary } = compactSummary({
-    previousSummary: session?.summary ?? null,
-    messagesToSummarize: oldest,
+    previousSummary: session.summary,
+    messagesToSummarize: messages,
     maxLength: SUMMARY_MAX,
   })
 
-  await prisma.session.update({ where: { id: sessionId }, data: { summary } })
+  const updated = await prisma.session.updateMany({
+    where: { id: sessionId, summaryMessageCount: session.summaryMessageCount },
+    data: { summary, summaryMessageCount: summarizedCount + messages.length },
+  })
+  if (updated.count !== 1) return null
   return summary
 }

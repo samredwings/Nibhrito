@@ -209,7 +209,13 @@ router.post('/', async (req, res) => {
       memories,
       loreEntries,
       triggeredLoreEntries,
-      corpusChunks: [], // TODO: implement corpus retrieval
+      corpusChunks: (input.corpusChunks ?? []).map((chunk, index) => ({
+        id: chunk.id,
+        documentId: chunk.id,
+        content: chunk.content,
+        index,
+        metadata: { source: 'approved-local-corpus' },
+      })),
       userMessage: input.content,
       intensity: input.intensity ?? 5,
       tokenBudget: 4000,

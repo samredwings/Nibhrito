@@ -52,7 +52,7 @@ router.get('/:id', async (req, res) => {
     include: {
       ...select,
       messages: { orderBy: { createdAt: 'asc' } },
-      sceneState: { include: { transitions: { orderBy: { createdAt: 'asc' } } } },
+      sceneState: { include: { transitions: { orderBy: { createdAt: 'asc' } }, runtimeEvents: { orderBy: { createdAt: 'asc' } } } },
     },
   })
   if (!session) {
@@ -279,7 +279,7 @@ router.get('/:id/intimate-scene', async (req, res) => {
   const session = await prisma.session.findUnique({
     where: { id: req.params.id },
     include: {
-      sceneState: { include: { transitions: { orderBy: { createdAt: 'asc' } } } },
+      sceneState: { include: { transitions: { orderBy: { createdAt: 'asc' } }, runtimeEvents: { orderBy: { createdAt: 'asc' } } } },
     },
   })
   if (!session) {
@@ -290,6 +290,32 @@ router.get('/:id/intimate-scene', async (req, res) => {
     sceneState: session.sceneState,
     transitions: session.sceneState?.transitions ?? [],
   } })
+})
+
+router.post('/:id/intimate-scene/runtime-events', async (req, res) => {
+  const parsed = z.object({
+    eventType: z.enum(['character-mood-change', 'relationship-shift', 'dialogue-trigger']),
+    data: z.record(z.string(), z.unknown()).default({}),
+  }).safeParse(req.body)
+  if (!parsed.success || JSON.stringify(parsed.data?.data ?? {}).length > 4000) {
+    res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Runtime events must use a supported type and contain at most 4 KB of data.' })
+    return
+  }
+
+  const scene = await prisma.sceneState.findUnique({ where: { sessionId: req.params.id } })
+  if (!scene) {
+    res.status(404).json({ error: 'NOT_FOUND', message: 'Scene not found.' })
+    return
+  }
+  if (!scene.intimateModeEnabled) {
+    res.status(409).json({ error: 'SCENE_NOT_ACTIVE', message: 'Runtime events require an active scene.' })
+    return
+  }
+
+  const event = await prisma.sceneRuntimeEvent.create({
+    data: { sceneStateId: scene.id, eventType: parsed.data.eventType, data: parsed.data.data as object },
+  })
+  res.status(201).json({ data: event })
 })
 
 const sceneStartSchema = z.object({

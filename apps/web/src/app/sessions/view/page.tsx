@@ -8,6 +8,7 @@ import { CarnalRouletteStage } from '../../../features/scene/CarnalRouletteStage
 import { getApiBaseUrl, isApiConnectionError } from '../../../lib/api-config'
 import ApiConnectionForm from '../../../components/network/ApiConnectionForm'
 import { createCharacterCast, createInitialCharacterDrafts, isValidCharacterDrafts, type CharacterDraft } from '../../../features/scene/character-cast'
+import { retrieveApprovedCorpusChunks } from '../../../features/corpus/retrieve-approved-corpus'
 
 
 function CreateConversation() {
@@ -145,6 +146,7 @@ function Conversation({ sessionId }: { sessionId: string }) {
     const optimisticId = `pending-${Date.now()}`
     setMessages((previous) => [...previous, { id: optimisticId, role: 'USER', content, createdAt: new Date().toISOString() }])
     let receivedDone = false
+    const corpusChunks = await retrieveApprovedCorpusChunks(content)
     await api.streamReply(sessionId, content, {
       onToken(text) { setStreaming((previous) => previous + text) },
       onDone(payload) {
@@ -159,7 +161,7 @@ function Conversation({ sessionId }: { sessionId: string }) {
         setBusy(false)
         void load()
       },
-    })
+    }, corpusChunks)
     if (!receivedDone) setBusy(false)
   }, [busy, draft, load, sessionId])
 
@@ -205,11 +207,14 @@ function Conversation({ sessionId }: { sessionId: string }) {
             intensity={scene.sceneState!.intensity}
             participantNames={session?.participants?.map((person) => person.displayName) ?? []}
             participantCount={session?.participants?.length ?? 0}
+            participantProfiles={session?.participants?.map((person) => person.character).filter((character): character is NonNullable<typeof character> => Boolean(character)) ?? []}
+            sceneSituation={scene.sceneState?.situation ?? null}
             busy={sceneBusy}
             onApplyIntensity={(nextIntensity) => void updateScene(() => api.setIntimateSceneIntensity(sessionId, nextIntensity))}
             onAdvance={() => void updateScene(() => api.advanceIntimateScene(sessionId))}
             onAftercare={() => void updateScene(() => api.moveIntimateSceneToAftercare(sessionId))}
             onComplete={() => void updateScene(() => api.completeIntimateScene(sessionId))}
+            onRuntimeEvent={(eventType, data) => api.recordRuntimeEvent(sessionId, eventType, data)}
           />
           <ol className="scene-history">{(scene.transitions ?? []).slice(-5).map((transition) => <li key={transition.id}><span>{transition.action === 'INTENSITY' ? 'Intensity adjusted' : transition.action === 'START' ? 'Scene started' : String(transition.fromPhase ?? '—') + ' → ' + transition.toPhase}</span><small>{transition.intensity}/10</small></li>)}</ol>
           {scene.sceneState?.completedAt ? <p className="scene-completed">Scene completed. Your timeline is preserved.</p> : null}

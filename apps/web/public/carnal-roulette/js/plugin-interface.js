@@ -10,13 +10,8 @@
  */
 
 const PluginInterface = (() => {
-  const PARENT_ORIGIN = (() => {
-    try {
-      return new URL(document.referrer).origin || '*';
-    } catch(e) {
-      return '*';
-    }
-  })();
+  // The runtime is bundled on the same origin as its host. Never fall back to '*'.
+  const PARENT_ORIGIN = window.location.origin;
 
   const API_VERSION = '2.1';
   let parentProxy = null;
@@ -155,6 +150,7 @@ const PluginInterface = (() => {
 
     // Listen for responses from parent
     window.addEventListener('message', (event) => {
+      if (event.origin !== PARENT_ORIGIN || event.source !== window.parent) return;
       if (event.data?.type !== 'carnal-roulette-rpc-response') return;
       const { id, error, result } = event.data;
       const pending = pendingRequests.get(id);
@@ -170,6 +166,20 @@ const PluginInterface = (() => {
 
     return proxy;
   };
+
+  window.addEventListener('message', (event) => {
+    if (event.origin !== PARENT_ORIGIN || event.source !== window.parent) return;
+    if (event.data?.type !== 'carnal-roulette-init' || event.data.version !== API_VERSION) return;
+    const context = event.data.sceneContext || {};
+    if (window.GameLogic?.config) {
+      if (Number.isInteger(context.intensity) && context.intensity >= 1 && context.intensity <= 10) {
+        GameLogic.config.intensityLevel = context.intensity;
+      }
+      if (typeof context.sceneType === 'string') GameLogic.config.sceneType = context.sceneType;
+    }
+    window.__nibhritoSceneContext = context;
+    window.__nibhritoCharacters = Array.isArray(event.data.characters) ? event.data.characters.map(validateCharacterProfile) : [];
+  });
 
   /**
    * Lifecycle: mount this module into the parent app
