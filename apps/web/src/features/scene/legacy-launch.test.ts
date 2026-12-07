@@ -37,10 +37,14 @@ describe('imported Carnal Roulette runtime baseline', () => {
     for (const marker of ['asset-pipeline', 'body-part-panel', 'scene-type', 'partner-count-selector', 'round-duration', 'kink-toggles', 'btn-start-pov']) expect(html).toContain(marker)
   })
 
-  it('does not block standalone runtime access on age or scene-consent prompts', () => {
+  it('does not require age or scene-consent gates in either standalone or embedded launch', () => {
     expect(html).not.toContain('cr-gate-adult')
     expect(html).not.toContain('cr-gate-consent')
     expect(html).not.toContain('cr-consent-gate')
+    expect(stage).toContain('const canLaunch = runtimeUrl !== null')
+    expect(stage).not.toContain('adultCastEligible')
+    expect(stage).not.toContain('likenessConsentConfirmed')
+    expect(stage).not.toContain('canLaunchLegacyCarnalRoulette')
   })
 
   it('keeps every kink opt-in unchecked by default and exposes group/exhibitionism consent controls', () => {
