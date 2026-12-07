@@ -32,7 +32,7 @@ const PluginInterface = (() => {
     const schema = {
       id: { type: 'string', required: true },
       name: { type: 'string', required: true },
-      age: { type: 'number', min: 18, max: 120, default: 28 },
+      age: { type: 'number', min: 1, max: 150 },
       gender: { type: 'string', enum: ['male', 'female', 'non-binary', 'trans-male', 'trans-female', 'fluid'], default: 'female' },
       species: { type: 'string', default: 'human' },
       appearance: {
