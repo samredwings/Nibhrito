@@ -281,10 +281,6 @@ export function RoleplayProfileForm() {
               <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={120} placeholder="e.g. The quiet archivist" />
             </label>
             <label className="character-field">
-              <span>Age <em>18+ required</em></span>
-              <input type="number" min={18} max={150} step={1} value={age} onChange={(event) => setAge(event.target.value)} placeholder="Age in years" required />
-            </label>
-            <label className="character-field">
               <span>Gender / identity <em>optional</em></span>
               <input value={gender} onChange={(event) => setGender(event.target.value)} maxLength={50} placeholder="How the character identifies" />
             </label>
@@ -308,9 +304,6 @@ export function RoleplayProfileForm() {
               </select>
             </label>
           </div>
-          <label className="character-consent-check">
-            <input type="checkbox" checked={adultConfirmation} onChange={(event) => setAdultConfirmation(event.target.checked)} />
-            <span>This is a fictional character and the age above is accurate (18 or older).</span>
           </label>
         </section>
 
