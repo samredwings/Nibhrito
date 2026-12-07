@@ -1,4 +1,15 @@
-reviewProps) {
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import type { SceneManifest } from './scene-manifest'
+
+interface RealisticScenePreviewProps {
+  manifest: SceneManifest
+}
+
+type PreviewStatus = 'loading' | 'ready' | 'fallback'
+
+export function RealisticScenePreview({ manifest }: RealisticScenePreviewProps) {
   const hostRef = useRef<HTMLDivElement>(null)
   const [status, setStatus] = useState<PreviewStatus>('loading')
 
