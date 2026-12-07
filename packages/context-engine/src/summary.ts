@@ -21,7 +21,7 @@ export function compactSummary(input: SummaryInput): SummaryOutput {
     .map((m) => `${m.role}: ${m.content}`)
     .join('\n')
   const recentHeader = 'Recent events: '
-  const previousHeader = 'Previous context: '
+  const previousHeader = 'Prior: '
   const separator = input.previousSummary && messageTexts ? '\n\n' : ''
   const recentBudget = Math.min(
     Math.max(0, input.maxLength - recentHeader.length),

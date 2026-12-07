@@ -24,7 +24,7 @@ export function createInitialCharacterDrafts(): CharacterDraft[] {
 export function isValidCharacterDrafts(drafts: readonly CharacterDraft[]): boolean {
   return drafts.length >= 1 && drafts.length <= 4 && drafts.every((draft) => {
     const age = Number(draft.age)
-    return draft.name.trim().length > 0 && Number.isInteger(age) && age >= 1 && age <= 150
+    return draft.name.trim().length > 0 && Number.isInteger(age) && age >= 18 && age <= 150
   })
 }
 
