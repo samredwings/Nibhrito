@@ -10,6 +10,7 @@ router.get('/', async (_req, res) => {
   try {
     const characters = await prisma.character.findMany({
       orderBy: { updatedAt: 'desc' },
+      include: { visualProfile: true },
     })
     res.json({ data: characters })
   } catch (err) {
@@ -41,8 +42,11 @@ router.get('/:id', async (req, res) => {
 // POST /api/characters
 router.post('/', async (req, res) => {
   try {
-    const data = CharacterCreateSchema.parse(req.body)
-    const character = await prisma.character.create({ data })
+    const { portraitUrl, ...data } = CharacterCreateSchema.parse(req.body)
+    const character = await prisma.character.create({
+      data: { ...data, ...(portraitUrl ? { visualProfile: { create: { portraitUrl } } } : {}) },
+      include: { visualProfile: true },
+    })
     res.status(201).json({ data: character })
   } catch (err) {
     if (err instanceof ZodError || (err instanceof Error && err.name === 'ZodError')) {
@@ -57,10 +61,23 @@ router.post('/', async (req, res) => {
 // PATCH /api/characters/:id
 router.patch('/:id', async (req, res) => {
   try {
-    const data = CharacterUpdateSchema.parse(req.body)
-    const character = await prisma.character.update({
-      where: { id: req.params.id },
-      data,
+    const { portraitUrl, ...data } = CharacterUpdateSchema.parse(req.body)
+    const character = await prisma.$transaction(async (tx) => {
+      await tx.character.update({ where: { id: req.params.id }, data })
+      if (portraitUrl !== undefined) {
+        if (portraitUrl === null) {
+          await tx.visualProfile.deleteMany({ where: { characterId: req.params.id } })
+        } else {
+          await tx.visualProfile.upsert({
+            where: { characterId: req.params.id },
+            create: { characterId: req.params.id, portraitUrl },
+            update: { portraitUrl },
+          })
+        }
+      }
+      return tx.character.findUniqueOrThrow({
+        where: { id: req.params.id }, include: { visualProfile: true },
+      })
     })
     res.json({ data: character })
   } catch (err) {

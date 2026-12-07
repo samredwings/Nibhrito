@@ -76,6 +76,79 @@ describe('API routes', () => {
     expect(response.body.error).toBe('VALIDATION_ERROR')
   })
 
+  it('persists a complete character card and its portrait profile', async () => {
+    const response = await request(app).post('/api/characters').send({
+      name: 'Mira', title: 'The quiet archivist', description: 'An observant keeper of forgotten stories.',
+      age: 28, gender: 'woman', pronouns: 'she/her', species: 'Human', occupation: 'Archivist',
+      appearance: 'Dark curls, amber eyes, charcoal coat.', personality: 'Witty, guarded, thoughtful.',
+      backstory: 'Raised near the old city library.', scenario: 'A storm closes the archive.',
+      greeting: 'Mira looks up. “You came back.”', exampleDialogue: '{{char}}: “I notice more than I say.”',
+      keyMemories: 'She keeps the first letter she ever received.', tags: ['slow-burn', 'mystery'],
+      portraitUrl: 'https://images.example.test/mira.png', voiceStyle: 'Measured and warm.',
+      roleplayInstructions: 'Never narrate the user’s decisions.', language: 'en',
+    })
+
+    expect(response.status).toBe(201)
+    expect(response.body.data).toMatchObject({
+      name: 'Mira', title: 'The quiet archivist', pronouns: 'she/her', species: 'Human',
+      occupation: 'Archivist', scenario: 'A storm closes the archive.',
+      tags: ['slow-burn', 'mystery'], visualProfile: { portraitUrl: 'https://images.example.test/mira.png' },
+    })
+
+    const uploadedPortrait = await request(app)
+      .patch(`/api/characters/${response.body.data.id}`)
+      .send({ portraitUrl: 'data:image/webp;base64,aGVsbG8=' })
+    expect(uploadedPortrait.status).toBe(200)
+    expect(uploadedPortrait.body.data.visualProfile.portraitUrl).toBe('data:image/webp;base64,aGVsbG8=')
+
+    const persisted = await prisma.character.findUnique({
+      where: { id: response.body.data.id }, include: { visualProfile: true },
+    })
+    expect(persisted).toMatchObject({
+      appearance: 'Dark curls, amber eyes, charcoal coat.',
+      greeting: 'Mira looks up. “You came back.”',
+      exampleDialogue: '{{char}}: “I notice more than I say.”',
+      keyMemories: 'She keeps the first letter she ever received.',
+      visualProfile: { portraitUrl: 'data:image/webp;base64,aGVsbG8=' },
+    })
+    await prisma.character.delete({ where: { id: response.body.data.id } })
+  })
+
+  it('starts a roleplay with the saved character greeting and resolves character placeholders', async () => {
+    const character = await prisma.character.create({
+      data: {
+        name: 'Mira', age: 28, greeting: '{{char}} looks up. “Hello, {{user}}.”',
+      },
+    })
+    try {
+      const created = await request(app).post('/api/sessions').send({
+        title: 'A story with Mira', mode: 'CHARACTER_FIRST', characterIds: [character.id],
+      })
+      expect(created.status).toBe(201)
+      expect(created.body.data.messages).toEqual([
+        expect.objectContaining({ role: 'ASSISTANT', content: 'Mira looks up. “Hello, you.”' }),
+      ])
+      expect(created.body.data.messages[0].participantId).toBe(created.body.data.participants[0].id)
+    } finally {
+      if (character) await prisma.character.delete({ where: { id: character.id } }).catch(() => undefined)
+    }
+  })
+
+  it('does not insert a character greeting before a generated or imported story prompt', async () => {
+    const character = await prisma.character.create({
+      data: { name: 'Mira', age: 28, greeting: '{{char}} says hello.' },
+    })
+    try {
+      const created = await request(app).post('/api/sessions').send({
+        title: 'A story with Mira', mode: 'STORY_FIRST', characterIds: [character.id],
+      })
+      expect(created.status).toBe(201)
+      expect(created.body.data.messages).toEqual([])
+    } finally {
+      await prisma.character.delete({ where: { id: character.id } }).catch(() => undefined)
+    }
+  })
+
   it('returns 404 when patching a nonexistent session', async () => {
     const response = await request(app)
       .patch(`/api/sessions/${crypto.randomUUID()}`)

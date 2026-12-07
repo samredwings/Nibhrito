@@ -69,7 +69,7 @@ router.post('/', async (req, res) => {
 
     const foundRecords = await prisma.character.findMany({
       where: { id: { in: characterIds } },
-      select: { id: true, name: true },
+      select: { id: true, name: true, greeting: true },
     })
     if (foundRecords.length !== characterIds.length) {
       const known = new Set(foundRecords.map((c) => c.id))
@@ -83,6 +83,7 @@ router.post('/', async (req, res) => {
     const foundById = new Map(foundRecords.map((character) => [character.id, character]))
     const found = characterIds.map((id) => foundById.get(id)!).filter(Boolean)
 
+    const orderedCharacters = characterIds.map((characterId) => found.find((character) => character.id === characterId)!)
     const session = await prisma.$transaction(async (tx) => {
       const created = await tx.session.create({
         data: {
@@ -92,22 +93,49 @@ router.post('/', async (req, res) => {
         },
       })
       await tx.sessionParticipant.createMany({
-        data: found.map((c) => ({
+        data: orderedCharacters.map((character) => ({
           sessionId: created.id,
-          characterId: c.id,
-          displayName: c.name,
-          sortOrder: characterIds.indexOf(c.id),
+          characterId: character.id,
+          displayName: character.name,
+          sortOrder: characterIds.indexOf(character.id),
         })),
       })
       await tx.sceneState.create({
         data: {
           sessionId: created.id,
-          presentIds: found.map((c) => c.id),
+          presentIds: orderedCharacters.map((character) => character.id),
         },
       })
+
+      // The first selected character opens the roleplay when its creator supplied a greeting.
+      const openingCharacter = orderedCharacters[0]
+      const openingParticipant = await tx.sessionParticipant.findUnique({
+        where: { sessionId_characterId: { sessionId: created.id, characterId: openingCharacter.id } },
+      })
+      if (input.mode === 'CHARACTER_FIRST' && openingCharacter.greeting?.trim() && openingParticipant) {
+        const openingMessage = openingCharacter.greeting
+          .replace(/\{\{char\}\}/gi, openingCharacter.name)
+          .replace(/\{\{user\}\}/gi, 'you')
+        await tx.message.create({
+          data: {
+            sessionId: created.id,
+            participantId: openingParticipant.id,
+            role: 'ASSISTANT',
+            content: openingMessage,
+          },
+        })
+      }
+
       return tx.session.findUniqueOrThrow({
         where: { id: created.id },
-        include: { participants: { orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }], include: { character: true } }, sceneState: true },
+        include: {
+          participants: {
+            orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+            include: { character: true },
+          },
+          sceneState: true,
+          messages: { orderBy: { createdAt: 'asc' } },
+        },
       })
     })
 

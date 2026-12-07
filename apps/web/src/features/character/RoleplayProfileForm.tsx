@@ -2,11 +2,14 @@
 
 import { useEffect, useState, type FormEvent } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import ApiConnectionForm from '../../components/network/ApiConnectionForm'
 import { api, setPin, type CharacterSummary } from '../../lib/api'
 import { getApiBaseUrl, isApiConnectionError } from '../../lib/api-config'
 import { buildRoleplayInstructions } from './roleplay-profile'
+import { isValidCharacterTags, parseCharacterTags } from './character-tags'
+import { preparePortraitImage } from './character-portrait'
 
 const TRAITS = [
   'Confident', 'Shy', 'Teasing', 'Affectionate', 'Guarded', 'Protective',
@@ -28,8 +31,18 @@ export function RoleplayProfileForm() {
   const router = useRouter()
   const [pin, setPinValue] = useState('')
   const [name, setName] = useState('')
+  const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
+  const [portraitUrl, setPortraitUrl] = useState('')
+  const [portraitFileName, setPortraitFileName] = useState('')
+  const [portraitBusy, setPortraitBusy] = useState(false)
+  const [tagsText, setTagsText] = useState('')
   const [age, setAge] = useState('')
   const [gender, setGender] = useState('')
+  const [pronouns, setPronouns] = useState('')
+  const [species, setSpecies] = useState('')
+  const [occupation, setOccupation] = useState('')
+  const [appearance, setAppearance] = useState('')
   const [language, setLanguage] = useState('en')
   const [role, setRole] = useState(ROLE_OPTIONS[0])
   const [customRole, setCustomRole] = useState('')
@@ -44,6 +57,10 @@ export function RoleplayProfileForm() {
   const [consentApproach, setConsentApproach] = useState('Ask before escalation')
   const [voiceStyle, setVoiceStyle] = useState('')
   const [backstory, setBackstory] = useState('')
+  const [scenario, setScenario] = useState('')
+  const [greeting, setGreeting] = useState('')
+  const [exampleDialogue, setExampleDialogue] = useState('')
+  const [keyMemories, setKeyMemories] = useState('')
   const [hardLimits, setHardLimits] = useState('')
   const [softBoundaries, setSoftBoundaries] = useState('')
   const [notes, setNotes] = useState('')
@@ -55,6 +72,7 @@ export function RoleplayProfileForm() {
   const [error, setError] = useState<string | null>(null)
   const [connectionRequired, setConnectionRequired] = useState(false)
   const [savedCharacter, setSavedCharacter] = useState<CharacterSummary | null>(null)
+  const tags = parseCharacterTags(tagsText)
 
   useEffect(() => {
     try {
@@ -63,6 +81,21 @@ export function RoleplayProfileForm() {
       setConnectionRequired(true)
     }
   }, [])
+
+  async function uploadPortrait(file?: File) {
+    if (!file || portraitBusy) return
+    setError(null)
+    setPortraitBusy(true)
+    try {
+      const dataUrl = await preparePortraitImage(file)
+      setPortraitUrl(dataUrl)
+      setPortraitFileName(file.name)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not prepare this portrait image.')
+    } finally {
+      setPortraitBusy(false)
+    }
+  }
 
   function toggleTrait(trait: string) {
     setTraits((previous) => previous.includes(trait)
@@ -83,6 +116,14 @@ export function RoleplayProfileForm() {
     }
     if (!adultConfirmation) {
       setError('Confirm that this is a fictional adult character before saving.')
+      return
+    }
+    if (!isValidCharacterTags(tags)) {
+      setError('Use no more than 12 tags, with each tag 40 characters or fewer.')
+      return
+    }
+    if (portraitUrl.trim() && !/^https?:\/\//i.test(portraitUrl.trim())) {
+      setError('Use a valid HTTPS or HTTP portrait image URL.')
       return
     }
     if (role === 'Custom role' && !customRole.trim()) {
@@ -113,10 +154,22 @@ export function RoleplayProfileForm() {
       })
       const character = await api.createCharacter({
         name: name.trim(),
+        title: title.trim() || undefined,
+        description: description.trim() || undefined,
+        portraitUrl: portraitUrl.trim() || undefined,
         age: Number(age),
         gender: gender.trim() || undefined,
+        pronouns: pronouns.trim() || undefined,
+        species: species.trim() || undefined,
+        occupation: occupation.trim() || undefined,
+        appearance: appearance.trim() || undefined,
         personality: traits.length ? traits.join(', ') : undefined,
         backstory: backstory.trim() || undefined,
+        scenario: scenario.trim() || undefined,
+        greeting: greeting.trim() || undefined,
+        exampleDialogue: exampleDialogue.trim() || undefined,
+        keyMemories: keyMemories.trim() || undefined,
+        tags,
         voiceStyle: voiceStyle.trim() || undefined,
         roleplayInstructions,
         language,
@@ -212,12 +265,28 @@ export function RoleplayProfileForm() {
               <input value={name} onChange={(event) => setName(event.target.value)} maxLength={200} placeholder="e.g. Mira" required />
             </label>
             <label className="character-field">
+              <span>Character title <em>optional</em></span>
+              <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={120} placeholder="e.g. The quiet archivist" />
+            </label>
+            <label className="character-field">
               <span>Age <em>18+ required</em></span>
               <input type="number" min={18} max={150} step={1} value={age} onChange={(event) => setAge(event.target.value)} placeholder="Age in years" required />
             </label>
             <label className="character-field">
               <span>Gender / identity <em>optional</em></span>
               <input value={gender} onChange={(event) => setGender(event.target.value)} maxLength={50} placeholder="How the character identifies" />
+            </label>
+            <label className="character-field">
+              <span>Pronouns <em>optional</em></span>
+              <input value={pronouns} onChange={(event) => setPronouns(event.target.value)} maxLength={40} placeholder="e.g. she/her, they/them" />
+            </label>
+            <label className="character-field">
+              <span>Species / identity <em>optional</em></span>
+              <input value={species} onChange={(event) => setSpecies(event.target.value)} maxLength={80} placeholder="e.g. human, elf, vampire" />
+            </label>
+            <label className="character-field">
+              <span>Occupation / role <em>optional</em></span>
+              <input value={occupation} onChange={(event) => setOccupation(event.target.value)} maxLength={120} placeholder="e.g. archivist, detective, musician" />
             </label>
             <label className="character-field">
               <span>Response language</span>
@@ -235,7 +304,38 @@ export function RoleplayProfileForm() {
 
         <section className="character-card">
           <div className="character-section-heading">
-            <div><span className="character-step">02</span><div><h2>Role & dynamic</h2><p>How they show up in a scene and relate to your character.</p></div></div>
+            <div><span className="character-step">02</span><div><h2>Character card</h2><p>The portrait and short introduction people see in your private library.</p></div></div>
+            <span className="character-required">PRIVATE</span>
+          </div>
+          <div className="character-grid">
+            <label className="character-field character-field-wide">
+              <span>Portrait image <em>optional</em></span>
+              <input type="url" value={portraitUrl.startsWith('data:') ? '' : portraitUrl} onChange={(event) => { setPortraitUrl(event.target.value); setPortraitFileName('') }} maxLength={2048} placeholder="Paste an image URL, or upload a portrait below" />
+              <span className="character-help">Upload a JPEG, PNG or WebP, or paste an HTTPS image URL. Uploaded images are resized and stored inside your private workspace.</span>
+              <input className="character-file-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => void uploadPortrait(event.target.files?.[0])} disabled={portraitBusy} />
+              {portraitBusy ? <span className="character-help">Preparing portrait…</span> : null}
+              {portraitFileName ? <span className="character-upload-success">Portrait uploaded: {portraitFileName}</span> : null}
+              {portraitUrl ? <button className="character-remove-portrait" type="button" onClick={() => { setPortraitUrl(''); setPortraitFileName('') }}>Remove portrait</button> : null}
+            </label>
+            {portraitUrl.trim() ? <div className="character-portrait-preview"><Image src={portraitUrl} alt={`${name || 'Character'} portrait preview`} width={180} height={180} unoptimized /><span>Portrait preview</span></div> : <div className="character-portrait-empty"><span aria-hidden="true">✦</span><span>Portrait preview</span></div>}
+            <label className="character-field character-field-wide">
+              <span>Short description <em>optional</em></span>
+              <textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={2} maxLength={1000} placeholder="A concise introduction that captures who this character is and what makes them interesting…" />
+            </label>
+            <label className="character-field character-field-wide">
+              <span>Tags <em>up to 12</em></span>
+              <input value={tagsText} onChange={(event) => setTagsText(event.target.value)} placeholder="slow-burn, mystery, fantasy, witty" />
+              <span className="character-help">Separate tags with commas or new lines. {tags.length}/12 selected.</span>
+              {tags.length > 0 ? <div className="character-chip-row">{tags.map((tag) => <span className="character-chip is-active" key={tag}>{tag}</span>)}</div> : null}
+              {!isValidCharacterTags(tags) ? <span className="character-inline-error">Use 12 tags or fewer; each tag must be 40 characters or less.</span> : null}
+            </label>
+          </div>
+          <p className="character-footer-note">Visibility: Private. Public character publishing is not available in this local-first workspace yet.</p>
+        </section>
+
+        <section className="character-card">
+          <div className="character-section-heading">
+            <div><span className="character-step">03</span><div><h2>Role & dynamic</h2><p>How they show up in a scene and relate to your character.</p></div></div>
           </div>
           <div className="character-grid">
             <label className="character-field">
@@ -286,7 +386,18 @@ export function RoleplayProfileForm() {
 
         <section className="character-card">
           <div className="character-section-heading">
-            <div><span className="character-step">03</span><div><h2>Performance</h2><p>Set how the character speaks, initiates, and moves a scene forward.</p></div></div>
+            <div><span className="character-step">04</span><div><h2>Appearance & background</h2><p>Give the character a consistent look, history and personal context.</p></div></div>
+          </div>
+          <div className="character-grid">
+            <label className="character-field character-field-wide"><span>Physical appearance</span><textarea value={appearance} onChange={(event) => setAppearance(event.target.value)} rows={3} maxLength={4000} placeholder="Build, facial features, hair, eyes, distinctive details, clothing and usual presentation…" /></label>
+            <label className="character-field character-field-wide"><span>Backstory <em>optional</em></span><textarea value={backstory} onChange={(event) => setBackstory(event.target.value)} rows={4} maxLength={20000} placeholder="Origins, formative events, relationships, motivations, secrets, fears and ambitions…" /></label>
+            <label className="character-field character-field-wide"><span>Key memories & facts <em>optional</em></span><textarea value={keyMemories} onChange={(event) => setKeyMemories(event.target.value)} rows={3} maxLength={4000} placeholder="Important facts the character should consistently remember: promises, relationships, dates, preferences and ongoing threads…" /></label>
+          </div>
+        </section>
+
+        <section className="character-card">
+          <div className="character-section-heading">
+            <div><span className="character-step">05</span><div><h2>Performance</h2><p>Set how the character speaks, initiates, and moves a scene forward.</p></div></div>
           </div>
           <div className="character-grid">
             <div className="character-field character-field-wide">
@@ -316,10 +427,6 @@ export function RoleplayProfileForm() {
               <span>Voice & speech habits <em>optional</em></span>
               <input value={voiceStyle} onChange={(event) => setVoiceStyle(event.target.value)} maxLength={200} placeholder="e.g. dry wit, short sentences, gentle tone" />
             </label>
-            <label className="character-field character-field-wide">
-              <span>Backstory <em>optional</em></span>
-              <textarea value={backstory} onChange={(event) => setBackstory(event.target.value)} rows={3} maxLength={5000} placeholder="Key history, motivations, secrets, and details worth remembering…" />
-            </label>
           </div>
           <div className="character-toggle-list">
             <label><input type="checkbox" checked={stayInCharacter} onChange={(event) => setStayInCharacter(event.target.checked)} /><span><strong>Stay in character</strong><small>Keep voice, history, and emotional continuity consistent.</small></span></label>
@@ -329,7 +436,29 @@ export function RoleplayProfileForm() {
 
         <section className="character-card">
           <div className="character-section-heading">
-            <div><span className="character-step">04</span><div><h2>Adult roleplay preferences</h2><p>Set the content ceiling; a scene still needs its own clear invitation and consent.</p></div></div>
+            <div><span className="character-step">06</span><div><h2>Scenario & first message</h2><p>Set the opening situation and give the character a strong first-contact voice.</p></div></div>
+          </div>
+          <div className="character-grid">
+            <label className="character-field character-field-wide">
+              <span>Scenario <em>optional</em></span>
+              <textarea value={scenario} onChange={(event) => setScenario(event.target.value)} rows={4} maxLength={6000} placeholder="Where are they? What is happening now? What does the character want, and what brings the user into the scene?" />
+            </label>
+            <label className="character-field character-field-wide">
+              <span>Greeting / opening message <em>optional</em></span>
+              <textarea value={greeting} onChange={(event) => setGreeting(event.target.value)} rows={4} maxLength={3000} placeholder="Write the first message in the character's voice. Leave the user's actions, thoughts and reply open." />
+              <span className="character-help">You can use {'{{user}}'} for the user&apos;s display name and {'{{char}}'} for the character&apos;s name.</span>
+            </label>
+            <label className="character-field character-field-wide">
+              <span>Example dialogue <em>optional</em></span>
+              <textarea value={exampleDialogue} onChange={(event) => setExampleDialogue(event.target.value)} rows={5} maxLength={5000} placeholder={'{{char}}: “I notice more than I say.”\n{{user}}: “What do you mean?”\n{{char}}: “You always look at the door before you leave.”'} />
+              <span className="character-help">Use short samples to demonstrate vocabulary, rhythm, humour, emotional reactions and narration style.</span>
+            </label>
+          </div>
+        </section>
+
+        <section className="character-card">
+          <div className="character-section-heading">
+            <div><span className="character-step">07</span><div><h2>Adult roleplay preferences</h2><p>Set the content ceiling; a scene still needs its own clear invitation and consent.</p></div></div>
             <span className="character-18">18+</span>
           </div>
           <div className="character-grid">
@@ -367,14 +496,14 @@ export function RoleplayProfileForm() {
 
         <section className="character-card character-final-card">
           <div className="character-section-heading">
-            <div><span className="character-step">05</span><div><h2>Save the character</h2><p>Profile instructions are stored with the character and included in future replies.</p></div></div>
+            <div><span className="character-step">08</span><div><h2>Save the character</h2><p>Profile instructions are stored with the character and included in future replies.</p></div></div>
           </div>
           <label className="character-field">
             <span>Local workspace PIN</span>
             <input type="password" autoComplete="current-password" value={pin} onChange={(event) => setPinValue(event.target.value)} required placeholder="Your Nibhrito PIN" />
           </label>
           {error ? <p className="character-error" role="alert">{error}</p> : null}
-          <button className="character-submit" type="submit" disabled={busy || !name.trim() || !age || Number(age) < 18 || !adultConfirmation || !pin.trim()}>
+          <button className="character-submit" type="submit" disabled={busy || portraitBusy || !name.trim() || !age || Number(age) < 18 || !adultConfirmation || !pin.trim() || !isValidCharacterTags(tags)}>
             {busy ? 'Saving profile…' : 'Save character profile →'}
           </button>
           <p className="character-footer-note">Your profile stays in your private Nibhrito workspace.</p>

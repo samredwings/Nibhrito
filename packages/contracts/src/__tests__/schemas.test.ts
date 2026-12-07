@@ -23,6 +23,36 @@ describe('contract schemas', () => {
     expect(() => CharacterCreateSchema.parse({ name: 'Mira', age: 17 })).toThrow()
   })
 
+  it('accepts a complete character card with reusable creative and roleplay fields', () => {
+    const profile = CharacterCreateSchema.parse({
+      name: 'Mira', title: 'The quiet archivist', description: 'An observant keeper of forgotten stories.',
+      age: 28, gender: 'woman', pronouns: 'she/her', species: 'Human', occupation: 'Archivist',
+      appearance: 'Dark curls, amber eyes, charcoal coat.', personality: 'Witty, guarded, thoughtful.',
+      backstory: 'Raised near the old city library.', scenario: 'A storm has closed the archive for the night.',
+      greeting: 'Mira looks up from the desk. “You came back.”',
+      exampleDialogue: '{{char}}: “I notice more than I say.”',
+      keyMemories: 'She keeps the first letter she ever received.',
+      tags: ['slow-burn', 'mystery', 'fantasy'], voiceStyle: 'Measured, warm, dry humour.',
+      roleplayInstructions: 'Never narrate the user’s decisions.',
+      portraitUrl: 'https://images.example.test/mira.png', language: 'en',
+    })
+
+    expect(profile).toMatchObject({
+      name: 'Mira', title: 'The quiet archivist', pronouns: 'she/her', species: 'Human',
+      occupation: 'Archivist', tags: ['slow-burn', 'mystery', 'fantasy'],
+      scenario: 'A storm has closed the archive for the night.',
+      portraitUrl: 'https://images.example.test/mira.png',
+    })
+  })
+
+  it('limits character-card tags to twelve concise labels and validates portrait URLs', () => {
+    expect(() => CharacterCreateSchema.parse({ name: 'Mira', tags: Array.from({ length: 13 }, (_, i) => `tag-${i}`) })).toThrow()
+    expect(() => CharacterCreateSchema.parse({ name: 'Mira', portraitUrl: 'not-a-url' })).toThrow()
+    expect(() => CharacterCreateSchema.parse({ name: 'Mira', portraitUrl: 'data:image/svg+xml;base64,PHN2Zz4=' })).toThrow()
+    expect(CharacterCreateSchema.parse({ name: 'Mira', portraitUrl: 'data:image/webp;base64,aGVsbG8=' }).portraitUrl).toBe('data:image/webp;base64,aGVsbG8=')
+    expect(() => CharacterCreateSchema.parse({ name: 'Mira', appearance: 'x'.repeat(4001) })).toThrow()
+  })
+
   it('accepts a supported character-first session', () => {
     expect(SessionCreateSchema.parse({
       title: 'A story',

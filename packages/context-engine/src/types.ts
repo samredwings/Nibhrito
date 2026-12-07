@@ -34,10 +34,21 @@ export interface AssembleInput {
   character: {
     id: string
     name: string
+    title?: string | null
+    description?: string | null
     age?: number | null
     gender?: string | null
+    pronouns?: string | null
+    species?: string | null
+    occupation?: string | null
+    appearance?: string | null
     personality?: string | null
     backstory?: string | null
+    scenario?: string | null
+    greeting?: string | null
+    exampleDialogue?: string | null
+    keyMemories?: string | null
+    tags?: string[] | null
     voiceStyle?: string | null
     roleplayInstructions?: string | null
     language: string
@@ -54,10 +65,21 @@ export interface AssembleInput {
     id: string
     name: string
     displayName?: string
+    title?: string | null
+    description?: string | null
     age?: number | null
     gender?: string | null
+    pronouns?: string | null
+    species?: string | null
+    occupation?: string | null
+    appearance?: string | null
     personality?: string | null
     backstory?: string | null
+    scenario?: string | null
+    greeting?: string | null
+    exampleDialogue?: string | null
+    keyMemories?: string | null
+    tags?: string[] | null
     voiceStyle?: string | null
     roleplayInstructions?: string | null
     language?: string

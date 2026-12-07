@@ -16,18 +16,29 @@ model LocalProfile {
 }
 
 model Character {
-  id          String   @id @default(uuid())
-  name        String
-  age         Int?
-  gender      String?
-  personality String?
-  backstory   String?
-  voiceStyle  String?
+  id                   String   @id @default(uuid())
+  name                 String
+  title                String?
+  description          String?
+  age                  Int?
+  gender               String?
+  pronouns             String?
+  species              String?
+  occupation           String?
+  appearance           String?
+  personality          String?
+  backstory            String?
+  scenario             String?
+  greeting             String?
+  exampleDialogue      String?
+  keyMemories          String?
+  tags                 String[] @default([])
+  voiceStyle           String?
   roleplayInstructions String?
-  language    String   @default("en")
-  isTemplate  Boolean  @default(false)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  language             String   @default("en")
+  isTemplate           Boolean  @default(false)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
 
   sessions      SessionParticipant[]
   memories      Memory[]
@@ -35,8 +46,8 @@ model Character {
 }
 
 model VisualProfile {
-  id           String  @id @default(uuid())
-  characterId  String  @unique
+  id           String    @id @default(uuid())
+  characterId  String    @unique
   referenceUrl String?
   portraitUrl  String?
   notes        String?
@@ -101,45 +112,45 @@ enum MemoryScope {
 }
 
 model Memory {
-  id          String   @id @default(uuid())
+  id          String      @id @default(uuid())
   characterId String?
   sessionId   String?
   type        MemoryType
   content     String
-  importance  Int      @default(5)
+  importance  Int         @default(5)
   scope       MemoryScope @default(GLOBAL)
-  isPinned    Boolean  @default(false)
-  isApproved  Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  isPinned    Boolean     @default(false)
+  isApproved  Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
 
   character Character? @relation(fields: [characterId], references: [id], onDelete: SetNull)
 }
 
 model LorebookEntry {
-  id        String  @id @default(uuid())
+  id        String   @id @default(uuid())
   keywords  String
   content   String
-  priority  Int     @default(5)
-  scope     String  @default("GLOBAL")
-  isEnabled Boolean @default(true)
+  priority  Int      @default(5)
+  scope     String   @default("GLOBAL")
+  isEnabled Boolean  @default(true)
   createdAt DateTime @default(now())
 }
 
 model SceneState {
-  id         String  @id @default(uuid())
-  sessionId  String  @unique
-  location   String?
-  timeOfDay  String?
-  phase      String  @default("INTRO")
-  intensity  Int     @default(5)
-  presentIds          String[] @default([])
-  intimateModeEnabled Boolean  @default(false)
-  consentConfirmed    Boolean  @default(false)
+  id                  String    @id @default(uuid())
+  sessionId           String    @unique
+  location            String?
+  timeOfDay           String?
+  phase               String    @default("INTRO")
+  intensity           Int       @default(5)
+  presentIds          String[]  @default([])
+  intimateModeEnabled Boolean   @default(false)
+  consentConfirmed    Boolean   @default(false)
   completedAt         DateTime?
   situation           String?
 
-  session     Session            @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  session     Session           @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   transitions SceneTransition[]
 }
 

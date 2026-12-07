@@ -43,6 +43,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 export interface CharacterSummary {
   id: string
   name: string
+  title?: string | null
   age?: number | null
   gender?: string | null
   personality?: string | null
@@ -51,6 +52,7 @@ export interface CharacterSummary {
   roleplayInstructions?: string | null
   language: string
   isTemplate?: boolean
+  visualProfile?: { portraitUrl?: string | null } | null
 }
 
 export type SessionMode = 'CHARACTER_FIRST' | 'STORY_FIRST' | 'ENSEMBLE_FIRST'
@@ -149,7 +151,7 @@ export const api = {
   moveIntimateSceneToAftercare: (id: string) => request<IntimateScenePayload>(`/sessions/${encodeURIComponent(id)}/intimate-scene/aftercare`, { method: 'POST', body: JSON.stringify({}) }),
   completeIntimateScene: (id: string) => request<IntimateScenePayload>(`/sessions/${encodeURIComponent(id)}/intimate-scene/complete`, { method: 'POST', body: JSON.stringify({}) }),
   listCharacters: () => request<CharacterSummary[]>('/characters'),
-  createCharacter: (input: { name: string; age?: number; gender?: string; personality?: string; backstory?: string; voiceStyle?: string; roleplayInstructions?: string; language?: string }) =>
+  createCharacter: (input: { name: string; title?: string; description?: string; age?: number; gender?: string; pronouns?: string; species?: string; occupation?: string; appearance?: string; personality?: string; backstory?: string; scenario?: string; greeting?: string; exampleDialogue?: string; keyMemories?: string; tags?: string[]; portraitUrl?: string; voiceStyle?: string; roleplayInstructions?: string; language?: string }) =>
     request<CharacterSummary>('/characters', { method: 'POST', body: JSON.stringify(input) }),
   createSession: (input: { title: string; mode: SessionMode; language: string; characterIds: string[] }) =>
     request<SessionSummary>('/sessions', { method: 'POST', body: JSON.stringify(input) }),

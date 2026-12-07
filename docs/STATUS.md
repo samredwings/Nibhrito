@@ -409,3 +409,63 @@ scene-consent, and likeness-consent gates remain required.
 - `git diff --check` — passed.
 - Mobile browser smoke test at 390px — cast editor rendered with two default
   profile cards and the expected three-person count; no application errors.
+
+## Batch 2.10 — Complete private character studio (2026-12-07)
+
+Expanded the separate Character Studio into a full character-card builder. The
+user remains the implicit participant; no user-character profile is required.
+
+The saved character definition now supports:
+
+- Identity: name, title, age (18+), gender, pronouns, species, occupation and
+  response language.
+- Character card: short description, up to 12 tags, private visibility and
+  optional portrait by image URL or direct JPEG/PNG/WebP upload. Uploaded art is
+  resized in the browser and embedded in the existing private VisualProfile
+  record, with no external image-hosting service required.
+- Character depth: appearance, selected personality traits, backstory and key
+  memories/facts.
+- Roleplay setup: character role, relationship dynamic, initiative, pacing,
+  narration perspective/style, voice habits, scenario, opening greeting and
+  example dialogue.
+- Adult roleplay preferences: content ceiling, consent approach, hard limits,
+  soft boundaries and additional behavioral instructions.
+
+Structured card fields are persisted as dedicated Character columns and are
+included in the model's identity context. Portraits use the existing
+VisualProfile relation. In character-first sessions, the first selected character's saved greeting
+is inserted as the opening assistant message; `{{char}}` and `{{user}}` are
+resolved to the character's name and “you”. Story-first and ensemble story
+creation keep their own generated/imported opening prompt and do not prepend a
+character greeting. The story builder preserves the selected cast order, and the
+full saved card for every ensemble character is added to the model context.
+
+Character publishing/marketplace visibility remains private-only because this
+workspace is local-first and does not yet include a public character directory.
+
+### Verification
+
+- Web tests: 55 passed across 8 files, including the story prompt builder,
+  character tag parsing, portrait-file validation and scene flows.
+- API tests: 49 passed across 8 files, including character-card persistence,
+  portrait URL/data-URL update, character-first greeting behavior, story-first
+  greeting suppression and saved cast ordering.
+- Context-engine tests: 30 passed; the full character card is included for the
+  lead character and every additional ensemble member.
+- Contracts: 7 passed, including tag limits, portrait URL/data-URL validation,
+  and adult age enforcement.
+- AI providers: 13 passed; embeddings: 3 passed.
+- `pnpm typecheck` — passed; 14 Turbo tasks.
+- `pnpm lint` — passed; no warnings or errors.
+- `pnpm build` — passed; 10 workspace build tasks, including static export of
+  `/characters/new` and the saved-cast story builder.
+- Full `pnpm test` — passed; 16 Turbo tasks with all 55 web tests, 49 API tests,
+  30 context-engine tests, 13 AI-provider tests, 7 contract tests and 3
+  embeddings tests passing.
+- Character-profile and participant-order migrations applied successfully to
+  the disposable PostgreSQL 16 test database.
+- `git diff --check` — passed.
+- Desktop and 390px mobile browser screenshots — Character Studio and all
+  sections rendered; no application errors (only the known missing favicon).
+- Mobile browser portrait-upload smoke test — passed; a PNG was compressed to
+  WebP, previewed in the form and produced no page errors.

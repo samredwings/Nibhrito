@@ -401,3 +401,17 @@ footer { margin: 64px 0 30px; padding-top: 20px; border-top: 1px solid var(--lin
 
 .story-empty-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .story-empty-actions a { color: var(--accent); font-size: 11px; font-weight: 700; text-decoration: none; }
+
+
+/* Character Studio — complete character card controls. */
+.character-portrait-preview, .character-portrait-empty { display: grid; justify-items: center; align-content: center; gap: 8px; width: min(180px, 100%); min-height: 180px; padding: 10px; border: 1px solid #3a473a; border-radius: 12px; background: #111812; color: var(--muted); font-size: 10px; }
+.character-portrait-preview img { width: 156px; height: 156px; border-radius: 9px; object-fit: cover; }
+.character-portrait-empty > span:first-child { display: grid; place-items: center; width: 52px; height: 52px; border: 1px dashed #60705c; border-radius: 50%; color: var(--accent); font-size: 24px; }
+.character-inline-error { color: #e7a09a; font-size: 10px; font-weight: 500; }
+.character-card .character-help { line-height: 1.5; }
+.character-card .character-chip-row .character-chip { display: inline-flex; align-items: center; }
+.character-card .character-submit:disabled { opacity: .42; cursor: not-allowed; }
+
+.character-file-input { min-height: 36px !important; padding: 7px 9px !important; border-style: dashed !important; color: #b6c5b1 !important; font-size: 11px !important; }
+.character-upload-success { color: #a9d29f; font-size: 10px; font-weight: 500; }
+.character-remove-portrait { justify-self: start; padding: 5px 8px; border: 1px solid #596458; border-radius: 7px; background: transparent; color: #c8d0c5; font: inherit; font-size: 10px; cursor: pointer; }

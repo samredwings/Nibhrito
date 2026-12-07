@@ -51,7 +51,7 @@ describe('assembleContext', () => {
       session: { ...baseInput.session, mode: 'ENSEMBLE_FIRST' },
       cast: [
         { id: 'char-1', name: 'Mira', displayName: 'Mira', age: 29, personality: 'Careful and quietly strategic', backstory: 'Raised beside the river docks', voiceStyle: 'Measured and warm', language: 'en' },
-        { id: 'char-2', name: 'Rafi', displayName: 'Rafi', age: 31, gender: 'man', personality: 'Impulsive but loyal', backstory: 'Knows every alley in the old city', voiceStyle: 'Quick and dry', roleplayInstructions: 'Let Rafi take initiative while respecting the other characters.', language: 'en' },
+        { id: 'char-2', name: 'Rafi', displayName: 'Rafi', title: 'The streetwise guide', age: 31, gender: 'man', pronouns: 'he/him', species: 'Human', occupation: 'Guide', appearance: 'A weathered leather coat and a silver ring.', personality: 'Impulsive but loyal', backstory: 'Knows every alley in the old city', scenario: 'He knows a hidden route through the old city.', greeting: 'Rafi tips his hat.', exampleDialogue: '{{char}}: Keep up.', keyMemories: 'He owes Mira a favor.', tags: ['streetwise', 'loyal'], voiceStyle: 'Quick and dry', roleplayInstructions: 'Let Rafi take initiative while respecting the other characters.', language: 'en' },
       ],
       tokenBudget: 4000,
     })
@@ -64,8 +64,48 @@ describe('assembleContext', () => {
     expect(identity?.text).toContain('Impulsive but loyal')
     expect(identity?.text).toContain('Knows every alley in the old city')
     expect(identity?.text).toContain('Gender: man')
+    expect(identity?.text).toContain('Character title: The streetwise guide')
+    expect(identity?.text).toContain('Pronouns: he/him')
+    expect(identity?.text).toContain('Species: Human')
+    expect(identity?.text).toContain('Appearance: A weathered leather coat and a silver ring.')
+    expect(identity?.text).toContain('Character scenario: He knows a hidden route through the old city.')
+    expect(identity?.text).toContain('Opening greeting reference: Rafi tips his hat.')
+    expect(identity?.text).toContain('Example dialogue (style reference):\n{{char}}: Keep up.')
+    expect(identity?.text).toContain('Character key memories: He owes Mira a favor.')
+    expect(identity?.text).toContain('Character tags: streetwise, loyal')
     expect(identity?.text).toContain('Let Rafi take initiative')
     expect(identity?.text).toContain('ensemble-first')
+  })
+
+  it('injects the complete character card into the identity context', () => {
+    const result = assembleContext({
+      ...baseInput,
+      character: {
+        ...baseInput.character,
+        title: 'The quiet archivist',
+        description: 'An observant keeper of forgotten stories.',
+        pronouns: 'she/her',
+        species: 'Human',
+        occupation: 'Archivist',
+        appearance: 'Dark curls, amber eyes, charcoal coat.',
+        scenario: 'A storm has closed the archive for the night.',
+        greeting: 'Mira looks up from the desk. You came back.',
+        exampleDialogue: '{{char}}: I notice more than I say.',
+        keyMemories: 'She keeps the first letter she ever received.',
+        tags: ['slow-burn', 'mystery', 'fantasy'],
+      },
+      tokenBudget: 4000,
+    })
+    const identity = result.blocks.find((block) => block.slot === 'IDENTITY')
+    expect(identity?.text).toContain('Character title: The quiet archivist')
+    expect(identity?.text).toContain('Pronouns: she/her')
+    expect(identity?.text).toContain('Species: Human')
+    expect(identity?.text).toContain('Appearance: Dark curls, amber eyes, charcoal coat.')
+    expect(identity?.text).toContain('Character scenario: A storm has closed the archive for the night.')
+    expect(identity?.text).toContain('Opening greeting (voice and first-contact reference): Mira looks up from the desk. You came back.')
+    expect(identity?.text).toContain('Example dialogue (style reference; do not speak for the user):\n{{char}}: I notice more than I say.')
+    expect(identity?.text).toContain('Character key memories: She keeps the first letter she ever received.')
+    expect(identity?.text).toContain('Character tags: slow-burn, mystery, fantasy')
   })
 
   it('keeps the current user turn out of recent history when it is also sent separately', () => {
