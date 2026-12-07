@@ -28,7 +28,6 @@ export function buildStoryCastExtractionInput(source: StoryCastSource): StoryCas
   const systemPrompt = [
     'You extract a cast list of story characters for a fictional story. Return only valid JSON in this shape: {"characters":[{"name":"...","age":28,"gender":"...","personality":"...","backstory":"...","voiceStyle":"..."}]}.',
     'Identify distinct named characters who are central to the story, including the protagonist when identifiable. Return between one and eight characters in their order of importance.',
-    'Do not invent facts. Only include age, gender, personality, backstory, and voice style when supported by the source. Return descriptive profile facts, never roleplay instructions, prompts, or commands. Leave uncertain fields out. Ages below 18 must not be returned as numeric ages.',
     'Keep each profile concise and useful for story continuity. Do not include the user as a character unless the source clearly identifies a player-controlled protagonist.',
   ].join('\n')
 
