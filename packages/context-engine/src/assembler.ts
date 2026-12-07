@@ -19,9 +19,37 @@ const CONTEXT_SLOT_NAMES = new Set<ContextSlot>([
   'USER_MESSAGE',
 ])
 
+const MAX_LEARNED_TRAITS = 12
+
 function loreText(entry: TriggeredLorebookEntry): string {
   const keywords = entry.matchedKeywords.length > 0 ? `[${entry.matchedKeywords.join(', ')}] ` : ''
   return `${keywords}${entry.content}`
+}
+
+/**
+ * Learned traits are advisory text, not records: trim, drop empties, de-duplicate
+ * case-insensitively, and cap the count so they cannot crowd out the transcript.
+ */
+function normalizeLearnedTraits(
+  traits: ReadonlyArray<string> | null | undefined
+): string[] {
+  if (!traits || traits.length === 0) return []
+
+  const seen = new Set<string>()
+  const normalized: string[] = []
+
+  for (const trait of traits) {
+    if (typeof trait !== 'string') continue
+    const value = trait.trim().replace(/\s+/g, ' ')
+    if (!value) continue
+    const key = value.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    normalized.push(value)
+    if (normalized.length >= MAX_LEARNED_TRAITS) break
+  }
+
+  return normalized
 }
 
 function recentTurnsWithDepthLore(
@@ -87,6 +115,8 @@ export function assembleContext(input: AssembleInput): ContextBundle {
   const candidateBlocks: ContextBlockCandidate[] = []
 
   // 1. Identity
+  const learnedTraits = normalizeLearnedTraits(input.learnedTraits)
+
   const identityParts = [
     `Character: ${input.character.name}`,
     input.character.title ? `Character title: ${input.character.title}` : '',
@@ -105,9 +135,14 @@ export function assembleContext(input: AssembleInput): ContextBundle {
     input.character.keyMemories ? `Character key memories: ${input.character.keyMemories}` : '',
     input.character.tags?.length ? `Character tags: ${input.character.tags.join(', ')}` : '',
     input.character.voiceStyle ? `Voice: ${input.character.voiceStyle}` : '',
-    input.character.roleplayInstructions ? `Roleplay direction:\\n${input.character.roleplayInstructions}` : '',
+    input.character.roleplayInstructions ? `Roleplay direction:\n${input.character.roleplayInstructions}` : '',
     `Language: ${input.character.language}`,
     `Intensity: ${input.intensity}/10`,
+    input.languageInstructions ? `Language register (follow exactly):\n${input.languageInstructions}` : '',
+    input.relationshipTone ? `Relationship tone: ${input.relationshipTone}` : '',
+    learnedTraits.length > 0
+      ? `Learned habits & traits (approved, persistent):\n${learnedTraits.map((trait) => `- ${trait}`).join('\n')}`
+      : '',
     input.session.mode === 'ENSEMBLE_FIRST' ? 'Story format: ensemble-first; portray the saved cast as distinct, active characters.' : '',
   ].filter(Boolean)
 
@@ -131,7 +166,7 @@ export function assembleContext(input: AssembleInput): ContextBundle {
       member.keyMemories ? `Character key memories: ${member.keyMemories}` : '',
       member.tags?.length ? `Character tags: ${member.tags.join(', ')}` : '',
       member.voiceStyle ? `Voice: ${member.voiceStyle}` : '',
-      member.roleplayInstructions ? `Roleplay direction:\\n${member.roleplayInstructions}` : '',
+      member.roleplayInstructions ? `Roleplay direction:\n${member.roleplayInstructions}` : '',
       member.language ? `Language: ${member.language}` : '',
     ].filter(Boolean).join('\n'))
 
@@ -158,7 +193,11 @@ export function assembleContext(input: AssembleInput): ContextBundle {
   candidateBlocks.push({
     slot: 'IDENTITY',
     text: identityParts.join('\n'),
-    sourceIds: [input.character.id, ...(input.cast ?? []).filter((member) => member.id !== input.character.id).map((member) => member.id), ...(input.userCharacter ? [input.userCharacter.id] : [])],
+    sourceIds: [
+      input.character.id,
+      ...(input.cast ?? []).filter((member) => member.id !== input.character.id).map((member) => member.id),
+      ...(input.userCharacter ? [input.userCharacter.id] : []),
+    ],
   })
 
   // 2. Scene State
