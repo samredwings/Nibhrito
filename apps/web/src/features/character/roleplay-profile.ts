@@ -31,8 +31,11 @@ function clean(value: string | undefined): string {
 
 export function buildRoleplayInstructions(profile: CharacterRoleplayProfile): string {
   const initiative = INITIATIVE_LABELS[Math.max(1, Math.min(5, profile.initiative)) - 1]
+  const selectedRole = profile.role === 'Custom role' && clean(profile.customRole)
+    ? clean(profile.customRole)
+    : profile.role
   const lines = [
-    'Character role: ' + (clean(profile.customRole) || profile.role),
+    'Character role: ' + selectedRole,
     'Relationship to the user character: ' + profile.relationship,
     'Role dynamic: ' + profile.dynamic,
     profile.traits.length ? 'Personality cues: ' + profile.traits.join(', ') : '',
