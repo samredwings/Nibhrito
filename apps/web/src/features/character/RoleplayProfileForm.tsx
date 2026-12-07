@@ -37,7 +37,6 @@ export function RoleplayProfileForm() {
   const [portraitFileName, setPortraitFileName] = useState('')
   const [portraitBusy, setPortraitBusy] = useState(false)
   const [tagsText, setTagsText] = useState('')
-  const [age, setAge] = useState('')
   const [gender, setGender] = useState('')
   const [pronouns, setPronouns] = useState('')
   const [species, setSpecies] = useState('')
@@ -67,7 +66,6 @@ export function RoleplayProfileForm() {
   const [notes, setNotes] = useState('')
   const [stayInCharacter, setStayInCharacter] = useState(true)
   const [proactiveHooks, setProactiveHooks] = useState(true)
-  const [adultConfirmation, setAdultConfirmation] = useState(false)
   const [busy, setBusy] = useState(false)
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -111,7 +109,6 @@ export function RoleplayProfileForm() {
     setDescription(seed.description)
     setPortraitUrl('')
     setPortraitFileName('')
-    setAge('')
     setGender('')
     setPronouns('')
     setOccupation(seed.occupation)
@@ -128,18 +125,12 @@ export function RoleplayProfileForm() {
     setGreeting(seed.greeting)
     setExampleDialogue('')
     setTagsText(seed.tags.join(', '))
-    setAdultConfirmation(false)
     setError(null)
   }
 
   async function saveCharacter(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError(null)
-    const characterAge = Number(age)
-    if (!Number.isInteger(characterAge) || characterAge < 18 || characterAge > 150 || !adultConfirmation) {
-      setError('Enter an age from 18 to 150 and confirm this is an adult character before saving.')
-      return
-    }
     setBusy(true)
     try {
       const roleplayInstructions = buildRoleplayInstructions({
@@ -165,7 +156,6 @@ export function RoleplayProfileForm() {
         title: title.trim() || undefined,
         description: description.trim() || undefined,
         portraitUrl: portraitUrl.trim() || undefined,
-        age: characterAge,
         gender: gender.trim() || undefined,
         pronouns: pronouns.trim() || undefined,
         species: species.trim() || undefined,
@@ -288,10 +278,6 @@ export function RoleplayProfileForm() {
             <label className="character-field">
               <span>Character title <em>optional</em></span>
               <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={120} placeholder="e.g. The quiet archivist" />
-            </label>
-            <label className="character-field">
-              <span>Age</span>
-              <input type="number" value={age} onChange={(event) => { setAge(event.target.value); setAdultConfirmation(false) }} min={18} max={150} step={1} required />
             </label>
             <label className="character-field">
               <span>Gender / identity <em>optional</em></span>
@@ -520,12 +506,8 @@ export function RoleplayProfileForm() {
           <div className="character-section-heading">
             <div><span className="character-step">08</span><div><h2>Save the character</h2><p>Profile instructions are stored with the character and included in future replies.</p></div></div>
           </div>
-          <label className="character-adult-confirmation">
-            <input type="checkbox" checked={adultConfirmation} onChange={(event) => setAdultConfirmation(event.target.checked)} />
-            <span>I confirm this fictional character is an adult, age 18 or older.</span>
-          </label>
           {error ? <p className="character-error" role="alert">{error}</p> : null}
-          <button className="character-submit" type="submit" disabled={busy || portraitBusy || !name.trim() || Number(age) < 18 || !adultConfirmation || !isValidCharacterTags(tags)}>
+          <button className="character-submit" type="submit" disabled={busy || portraitBusy || !name.trim() || !isValidCharacterTags(tags)}>
             {busy ? 'Saving profile…' : 'Save character profile →'}
           </button>
           <p className="character-footer-note">Your profile stays in your private Nibhrito workspace.</p>
