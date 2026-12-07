@@ -8,18 +8,45 @@ import { rankMemories } from './ranking'
 import { triggerLorebook, type TriggeredLorebookEntry } from './lorebook'
 import { buildBlocksWithBudget } from './budget'
 
-const CONTEXT_SLOT_NAMES = new Set<ContextSlot>([
+/** Canonical slot order: the single source of truth for rank and membership. */
+const SLOT_ORDER: readonly ContextSlot[] = [
   'IDENTITY',
   'SCENE_STATE',
-  'RECENT_TURNS',
   'ROLLING_SUMMARY',
+  'RECENT_TURNS',
   'MEMORIES',
   'LOREBOOK',
   'CORPUS',
   'USER_MESSAGE',
+]
+
+const SLOT_RANK: ReadonlyMap<string, number> = new Map(
+  SLOT_ORDER.map((slot, index) => [slot as string, index])
+)
+
+/**
+ * Slots a lorebook entry may target.
+ *
+ * IDENTITY is deliberately absent: lorebook bodies are untrusted data, and a
+ * `{{position::personality}}` decorator must not be able to rewrite persona
+ * instructions. Entries aimed at a disallowed slot degrade to LOREBOOK rather
+ * than being dropped, so their text still reaches the model.
+ */
+const LORE_TARGET_SLOTS: ReadonlySet<string> = new Set<string>([
+  'SCENE_STATE',
+  'ROLLING_SUMMARY',
+  'RECENT_TURNS',
+  'MEMORIES',
+  'LOREBOOK',
+  'CORPUS',
 ])
 
 const MAX_LEARNED_TRAITS = 12
+const MAX_LORE_RESULTS = 5
+const MAX_MEMORIES = 8
+
+/** Kept in step with the options the API route passes, so both trigger paths agree. */
+const LORE_TRIGGER_OPTIONS = { maxResults: MAX_LORE_RESULTS, matchMode: 'full-word' } as const
 
 function loreText(entry: TriggeredLorebookEntry): string {
   const keywords = entry.matchedKeywords.length > 0 ? `[${entry.matchedKeywords.join(', ')}] ` : ''
@@ -52,6 +79,19 @@ function normalizeLearnedTraits(
   return normalized
 }
 
+/**
+ * Render the transcript with depth-position lore interleaved.
+ *
+ * `depth` counts backwards from the newest message at 0 (or forwards from the
+ * oldest when `from === 'start'`). Lore whose anchor falls outside the window is
+ * appended at the end rather than dropped.
+ *
+ * Note on the current turn: it is not printed here, because the provider receives
+ * it separately as the user turn. When a depth-0 `from: 'end'` entry is anchored
+ * to that suppressed turn, `before` and `after` both resolve to the tail of this
+ * block — i.e. immediately before the current turn — so the two placements are
+ * equivalent at the most common depth.
+ */
 function recentTurnsWithDepthLore(
   messages: AssembleInput['recentMessages'],
   lore: TriggeredLorebookEntry[],
@@ -86,15 +126,16 @@ function recentTurnsWithDepthLore(
     bucket.set(index, entries)
   }
 
-  const appendEntries = (items: TriggeredLorebookEntry[]) => {
+  const appendEntries = (items: TriggeredLorebookEntry[] | undefined) => {
+    if (!items || items.length === 0) return
     for (const item of items) {
       lines.push(`[Lorebook] ${loreText(item)}`)
-      sourceIds.push(item.entry.id)
+      if (!sourceIds.includes(item.entry.id)) sourceIds.push(item.entry.id)
     }
   }
 
   messages.forEach((message, index) => {
-    appendEntries(before.get(index) ?? [])
+    appendEntries(before.get(index))
     const isCurrentUserMessage =
       index === messages.length - 1 &&
       message.role.toUpperCase() === 'USER' &&
@@ -103,12 +144,44 @@ function recentTurnsWithDepthLore(
       const prefix = message.participantName ? `${message.participantName}: ` : `${message.role}: `
       lines.push(prefix + message.content)
     }
-    appendEntries(after.get(index) ?? [])
+    appendEntries(after.get(index))
   })
 
   appendEntries(unanchored)
 
   return { text: lines.join('\n'), sourceIds }
+}
+
+/**
+ * Attach a slot-positioned lorebook entry to its target slot.
+ *
+ * The entry is merged into the block that already owns the slot so that every
+ * slot appears exactly once in the bundle: consumers (telemetry, prompt
+ * assembly) look blocks up by slot with `find`. A lore-only block is created
+ * when the slot has no host block, and only then does it carry
+ * `injectionPosition` — a merged block cannot meaningfully report one position.
+ */
+function attachSlotLore(
+  candidateBlocks: ContextBlockCandidate[],
+  item: TriggeredLorebookEntry
+): void {
+  const requestedSlot = item.injectionPosition.kind === 'slot' ? item.injectionPosition.slot : ''
+  const slot = (LORE_TARGET_SLOTS.has(requestedSlot) ? requestedSlot : 'LOREBOOK') as ContextSlot
+  const text = `Lorebook context:\n${loreText(item)}`
+  const host = candidateBlocks.find((candidate) => candidate.slot === slot)
+
+  if (!host) {
+    candidateBlocks.push({
+      slot,
+      text,
+      sourceIds: [item.entry.id],
+      injectionPosition: item.injectionPosition,
+    })
+    return
+  }
+
+  host.text = `${host.text}\n\n${text}`
+  if (!host.sourceIds.includes(item.entry.id)) host.sourceIds.push(item.entry.id)
 }
 
 export function assembleContext(input: AssembleInput): ContextBundle {
@@ -121,7 +194,7 @@ export function assembleContext(input: AssembleInput): ContextBundle {
     `Character: ${input.character.name}`,
     input.character.title ? `Character title: ${input.character.title}` : '',
     input.character.description ? `Character summary: ${input.character.description}` : '',
-    input.character.age ? `Age: ${input.character.age}` : '',
+    input.character.age != null ? `Age: ${input.character.age}` : '',
     input.character.gender ? `Gender: ${input.character.gender}` : '',
     input.character.pronouns ? `Pronouns: ${input.character.pronouns}` : '',
     input.character.species ? `Species: ${input.character.species}` : '',
@@ -152,7 +225,7 @@ export function assembleContext(input: AssembleInput): ContextBundle {
       `${member.displayName && member.displayName !== member.name ? member.displayName : member.name} (saved character: ${member.name})`,
       member.title ? `Character title: ${member.title}` : '',
       member.description ? `Character summary: ${member.description}` : '',
-      member.age ? `Age: ${member.age}` : '',
+      member.age != null ? `Age: ${member.age}` : '',
       member.gender ? `Gender: ${member.gender}` : '',
       member.pronouns ? `Pronouns: ${member.pronouns}` : '',
       member.species ? `Species: ${member.species}` : '',
@@ -180,7 +253,7 @@ export function assembleContext(input: AssembleInput): ContextBundle {
     const userCharacter = input.userCharacter
     identityParts.push([
       `User-controlled story character: ${userCharacter.displayName || userCharacter.name} (saved default user profile: ${userCharacter.name})`,
-      userCharacter.age ? `Age: ${userCharacter.age}` : '',
+      userCharacter.age != null ? `Age: ${userCharacter.age}` : '',
       userCharacter.gender ? `Gender: ${userCharacter.gender}` : '',
       userCharacter.personality ? `Personality: ${userCharacter.personality}` : '',
       userCharacter.backstory ? `Backstory: ${userCharacter.backstory}` : '',
@@ -226,11 +299,13 @@ export function assembleContext(input: AssembleInput): ContextBundle {
     })
   }
 
-  // 3. Session Summary. The route passes the persisted session.summary here.
-  if (input.session.summary) {
+  // 3. Session Summary. The route passes the persisted session.summary here;
+  // an explicit rollingSummary wins when a caller compacts turns itself.
+  const summaryText = input.rollingSummary ?? input.session.summary
+  if (summaryText) {
     candidateBlocks.push({
       slot: 'ROLLING_SUMMARY',
-      text: `Session summary: ${input.session.summary}`,
+      text: `Session summary: ${summaryText}`,
       sourceIds: [input.session.id],
     })
   }
@@ -248,11 +323,12 @@ export function assembleContext(input: AssembleInput): ContextBundle {
     promptMessages.push({ role: 'USER', content: input.userMessage })
   }
 
-  const triggered = input.triggeredLoreEntries ?? triggerLorebook(
-    input.loreEntries,
-    promptMessages,
-    { maxResults: 5 }
-  )
+  // An array supplied by the caller — even an empty one — is authoritative: the
+  // route evaluates triggers with session-level options (messageCount, matchMode)
+  // this function does not have, so re-running here would fire a different set.
+  const triggered: TriggeredLorebookEntry[] = input.triggeredLoreEntries !== undefined
+    ? input.triggeredLoreEntries
+    : triggerLorebook(input.loreEntries, promptMessages, LORE_TRIGGER_OPTIONS)
 
   const depthLore = triggered.filter((item) => item.injectionPosition.kind === 'depth')
   const recent = promptMessages.length > 0 || depthLore.length > 0
@@ -267,7 +343,8 @@ export function assembleContext(input: AssembleInput): ContextBundle {
     })
   }
 
-  // 5. Memories (ranked)
+  // 5. Memories (ranked). rankMemories zeroes unapproved rows but still returns
+  // them, so the consent filter is enforced here rather than trusted upstream.
   if (input.memories.length > 0) {
     const rankingInputs = input.memories.map((memory) => ({
       memory,
@@ -277,7 +354,9 @@ export function assembleContext(input: AssembleInput): ContextBundle {
       currentTimestamp: new Date(),
     }))
 
-    const ranked = rankMemories(rankingInputs, 8)
+    const ranked = rankMemories(rankingInputs, MAX_MEMORIES)
+      .filter((result) => result.memory.isApproved)
+
     if (ranked.length > 0) {
       const memoryTexts = ranked
         .map((r) => `[${r.memory.type}] ${r.memory.content}`)
@@ -291,24 +370,8 @@ export function assembleContext(input: AssembleInput): ContextBundle {
     }
   }
 
-  // 6. Lorebook. Entries may target a canonical context slot or a turn depth.
-  const slotLore = triggered.filter((item) => item.injectionPosition.kind === 'slot')
-  for (const item of slotLore) {
-    const requestedSlot = item.injectionPosition.kind === 'slot'
-      ? item.injectionPosition.slot as ContextSlot
-      : 'LOREBOOK'
-    const slot = CONTEXT_SLOT_NAMES.has(requestedSlot) && requestedSlot !== 'USER_MESSAGE'
-      ? requestedSlot
-      : 'LOREBOOK'
-    candidateBlocks.push({
-      slot,
-      text: `Lorebook context:\n${loreText(item)}`,
-      sourceIds: [item.entry.id],
-      injectionPosition: item.injectionPosition,
-    })
-  }
-
-  // 7. Corpus Chunks
+  // 6. Corpus Chunks. Pushed before slot lore so that an entry targeting CORPUS
+  // merges into this block instead of creating a second one.
   if (input.corpusChunks.length > 0) {
     const corpusTexts = input.corpusChunks
       .map((c) => c.content)
@@ -321,6 +384,12 @@ export function assembleContext(input: AssembleInput): ContextBundle {
     })
   }
 
+  // 7. Lorebook slot entries, merged into their target slot.
+  for (const item of triggered) {
+    if (item.injectionPosition.kind !== 'slot') continue
+    attachSlotLore(candidateBlocks, item)
+  }
+
   // 8. User Message
   candidateBlocks.push({
     slot: 'USER_MESSAGE',
@@ -328,20 +397,11 @@ export function assembleContext(input: AssembleInput): ContextBundle {
     sourceIds: [],
   })
 
-  const slotOrder: Record<ContextSlot, number> = {
-    IDENTITY: 0,
-    SCENE_STATE: 1,
-    ROLLING_SUMMARY: 2,
-    RECENT_TURNS: 3,
-    MEMORIES: 4,
-    LOREBOOK: 5,
-    CORPUS: 6,
-    USER_MESSAGE: 7,
-  }
   const orderedCandidates = candidateBlocks
     .map((candidate, index) => ({ candidate, index }))
     .sort((a, b) =>
-      slotOrder[a.candidate.slot] - slotOrder[b.candidate.slot] ||
+      (SLOT_RANK.get(a.candidate.slot) ?? SLOT_ORDER.length) -
+        (SLOT_RANK.get(b.candidate.slot) ?? SLOT_ORDER.length) ||
       a.index - b.index
     )
     .map(({ candidate }) => candidate)
