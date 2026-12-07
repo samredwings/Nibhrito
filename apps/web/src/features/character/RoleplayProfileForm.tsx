@@ -509,7 +509,7 @@ export function RoleplayProfileForm() {
             <div><span className="character-step">08</span><div><h2>Save the character</h2><p>Profile instructions are stored with the character and included in future replies.</p></div></div>
           </div>
           {error ? <p className="character-error" role="alert">{error}</p> : null}
-          <button className="character-submit" type="submit" disabled={busy || portraitBusy || !name.trim() || !age || Number(age) < 18 || !adultConfirmation || !isValidCharacterTags(tags)}>
+          <button className="character-submit" type="submit" disabled={busy || portraitBusy || !name.trim() || !adultConfirmation || !isValidCharacterTags(tags)}>
             {busy ? 'Saving profile…' : 'Save character profile →'}
           </button>
           <p className="character-footer-note">Your profile stays in your private Nibhrito workspace.</p>
