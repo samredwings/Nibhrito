@@ -24,7 +24,7 @@ describe('new conversation character cast', () => {
     expect(drafts.every((draft) => draft.age === '18')).toBe(true)
   })
 
-  it('accepts one to four named adult character profiles', () => {
+  it('accepts one to four named character profiles without an adult-only age gate', () => {
     const two = createInitialCharacterDrafts().map((draft, index) => ({ ...draft, name: `Character ${index + 1}` }))
     expect(isValidCharacterDrafts(two)).toBe(true)
     expect(isValidCharacterDrafts([{ ...two[0], key: 'only' }])).toBe(true)
@@ -45,6 +45,8 @@ describe('new conversation character cast', () => {
     const [first] = createInitialCharacterDrafts()
     expect(isValidCharacterDrafts([{ ...first, name: 'Mira', age: '1' }])).toBe(true)
     expect(isValidCharacterDrafts([{ ...first, name: 'Mira', age: '17' }])).toBe(true)
+    expect(isValidCharacterDrafts([{ ...first, name: 'Mira', age: '18' }])).toBe(true)
+    expect(isValidCharacterDrafts([{ ...first, name: 'Mira', age: '150' }])).toBe(true)
   })
 
   it('creates every character profile and returns all IDs for one multi-character session', async () => {
