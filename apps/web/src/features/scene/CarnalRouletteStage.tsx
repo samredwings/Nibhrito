@@ -6,7 +6,7 @@ import {
   getCarnalRouletteStagePresentation,
   type CarnalRoulettePhase,
 } from './carnal-roulette-stage'
-import { buildLegacyCarnalRouletteUrl, canLaunchLegacyCarnalRoulette } from './legacy-launch'
+import { buildLegacyCarnalRouletteUrl } from './legacy-launch'
 import { RealisticScenePreview } from './RealisticScenePreview'
 import { createSceneManifest, SCENE_ENVIRONMENTS, type SceneEnvironment } from './scene-manifest'
 
@@ -15,8 +15,6 @@ interface CarnalRouletteStageProps {
   intensity: number
   participantNames: string[]
   participantCount: number
-  adultCastEligible: boolean
-  consentConfirmed: boolean
   busy?: boolean
   onApplyIntensity: (intensity: number) => void
   onAdvance: () => void
@@ -29,15 +27,12 @@ export function CarnalRouletteStage({
   intensity,
   participantNames,
   participantCount,
-  adultCastEligible,
-  consentConfirmed,
   busy = false,
   onApplyIntensity,
   onAdvance,
   onAftercare,
   onComplete,
 }: CarnalRouletteStageProps) {
-  const [likenessConsent, setLikenessConsent] = useState(false)
   const [environment, setEnvironment] = useState<SceneEnvironment>('modern-bedroom')
   const sceneManifest = useMemo(() => createSceneManifest(environment), [environment])
   const [runtimeLaunched, setRuntimeLaunched] = useState(false)
@@ -47,11 +42,7 @@ export function CarnalRouletteStage({
   const stage = useMemo(() => getCarnalRouletteStagePresentation(phase, intensity), [phase, intensity])
   useEffect(() => setDraftIntensity(intensity), [intensity])
   const runtimeUrl = buildLegacyCarnalRouletteUrl(launchIntensity, participantCount)
-  const canLaunch = canLaunchLegacyCarnalRoulette({
-    adultCastEligible,
-    sceneConsentConfirmed: consentConfirmed,
-    likenessConsentConfirmed: likenessConsent,
-  }) && runtimeUrl !== null
+  const canLaunch = runtimeUrl !== null
   const syncIntensity = useCallback(() => iframeRef.current?.contentWindow?.postMessage({ namespace: 'nibhrito-carnal-roulette', version: 1, type: 'scene-intensity', intensity: stage.intensity }, window.location.origin), [stage.intensity])
   useEffect(() => { if (runtimeLaunched) syncIntensity() }, [runtimeLaunched, stage.intensity, syncIntensity])
 
@@ -89,17 +80,11 @@ export function CarnalRouletteStage({
             <h4>Launch the original asset pipeline and POV simulation</h4>
             <p>This loads the supplied scene configurator, player/partner asset slots, body-part mapping, scene presets, partner count, round timer, opt-in kink settings, generation flow, and on-screen interaction wheel—not a replacement avatar preview.</p>
           </div>
-          {!adultCastEligible ? <p className="scene-warning">The Nibhrito session must verify every cast profile as 18+ before the imported module can be opened.</p> : null}
-          {!consentConfirmed ? <p className="scene-warning">The persisted Nibhrito scene consent is missing. Start/confirm the scene in Nibhrito first.</p> : null}
           {runtimeUrl === null ? <p className="scene-warning">The original runtime supports one to four character partners. This session currently has {participantCount}; adjust the Nibhrito cast before launching it.</p> : null}
-          <label className="cr-launch-consent">
-            <input type="checkbox" checked={likenessConsent} onChange={(event) => setLikenessConsent(event.target.checked)} />
-            I have permission to use every uploaded adult character image/model in this private scene, and all depicted participants consent to the configured activities.
-          </label>
           <button className="cr-action-button cr-action-primary" type="button" disabled={!canLaunch} onClick={() => { setLaunchIntensity(stage.intensity); setRuntimeLaunched(true) }}>
             Enter original Carnal Roulette <span aria-hidden="true">→</span>
           </button>
-          <p className="cr-launch-footnote">The imported runtime includes its own additional 18+ and likeness-consent check. Recording requires a separate explicit opt-in and remains off by default.</p>
+          <p className="cr-launch-footnote">Recording requires a separate explicit opt-in and remains off by default.</p>
         </div>
       ) : createPortal(
         <div className="cr-legacy-runtime-wrap">

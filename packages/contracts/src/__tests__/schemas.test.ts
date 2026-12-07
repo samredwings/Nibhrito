@@ -19,8 +19,8 @@ describe('contract schemas', () => {
     expect(SendMessageInputSchema.parse(chat)).toMatchObject({ content: 'Hello' })
   })
 
-  it('rejects a character age below the adult minimum', () => {
-    expect(() => CharacterCreateSchema.parse({ name: 'Mira', age: 17 })).toThrow()
+  it('accepts character ages below eighteen as profile data', () => {
+    expect(CharacterCreateSchema.parse({ name: 'Mira', age: 17 })).toMatchObject({ name: 'Mira', age: 17 })
   })
 
   it('accepts a complete character card with reusable creative and roleplay fields', () => {

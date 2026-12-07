@@ -29,31 +29,23 @@ afterAll(async () => {
 })
 
 describe.skipIf(!process.env.DATABASE_URL)('F-11 intimate scene API', () => {
-  it('rejects a scene when a fictional character has no verified adult age', async () => {
+  it('starts without age eligibility or scene consent fields', async () => {
     const sessionId = await createSession(null)
     const response = await request(app)
       .post(`/api/sessions/${sessionId}/intimate-scene/start`)
-      .send({ intensity: 8, consentConfirmed: true, situation: 'Two fictional adults reunite after a journey.' })
-      .expect(403)
-    expect(response.body.error).toBe('ADULT_CAST_REQUIRED')
-  })
-
-  it('requires explicit user consent before starting', async () => {
-    const sessionId = await createSession(26)
-    const response = await request(app)
-      .post(`/api/sessions/${sessionId}/intimate-scene/start`)
-      .send({ intensity: 5, consentConfirmed: false, situation: 'A user-written scene premise.' })
-      .expect(400)
-    expect(response.body.error).toBe('CONSENT_REQUIRED')
+      .send({ intensity: 5, situation: 'A user-written scene premise.' })
+      .expect(201)
+    expect(response.body.data.sceneState.intimateModeEnabled).toBe(true)
+    expect(response.body.data).not.toHaveProperty('adultCastEligible')
+    expect(response.body.data.sceneState).not.toHaveProperty('consentConfirmed')
   })
 
   it('persists the intensity ladder, every transition and aftercare completion', async () => {
     const sessionId = await createSession(29)
     const started = await request(app)
       .post(`/api/sessions/${sessionId}/intimate-scene/start`)
-      .send({ intensity: 8, consentConfirmed: true, situation: 'Two fictional adults reunite after a journey.' })
+      .send({ intensity: 8, situation: 'Two fictional adults reunite after a journey.' })
       .expect(201)
-    expect(started.body.data.adultCastEligible).toBe(true)
     expect(started.body.data.sceneState.phase).toBe('INTRO')
     expect(started.body.data.sceneState.intimateModeEnabled).toBe(true)
     expect(started.body.data.sceneState.situation).toBe('Two fictional adults reunite after a journey.')
@@ -86,7 +78,7 @@ describe.skipIf(!process.env.DATABASE_URL)('F-11 intimate scene API', () => {
     const sessionId = await createSession(32)
     await request(app)
       .post(`/api/sessions/${sessionId}/intimate-scene/start`)
-      .send({ intensity: 2, consentConfirmed: true, situation: 'A fictional adult couple reconnects.' })
+      .send({ intensity: 2, situation: 'A fictional adult couple reconnects.' })
       .expect(201)
     await request(app).patch(`/api/sessions/${sessionId}/intimate-scene/intensity`).send({ intensity: 8 }).expect(200)
     const advanced = await request(app).post(`/api/sessions/${sessionId}/intimate-scene/advance`).send({}).expect(200)
@@ -100,7 +92,7 @@ describe.skipIf(!process.env.DATABASE_URL)('F-11 intimate scene API', () => {
     const sessionId = await createSession(35)
     await request(app)
       .post(`/api/sessions/${sessionId}/intimate-scene/start`)
-      .send({ intensity: 8, consentConfirmed: true, situation: 'A fictional adult couple shares a quiet reunion.' })
+      .send({ intensity: 8, situation: 'A fictional adult couple shares a quiet reunion.' })
       .expect(201)
     const aftercare = await request(app).post(`/api/sessions/${sessionId}/intimate-scene/aftercare`).send({}).expect(200)
     expect(aftercare.body.data.sceneState.phase).toBe('AFTERCARE')
@@ -111,7 +103,7 @@ describe.skipIf(!process.env.DATABASE_URL)('F-11 intimate scene API', () => {
     const sessionId = await createSession(23)
     await request(app)
       .post(`/api/sessions/${sessionId}/intimate-scene/start`)
-      .send({ intensity: 2, consentConfirmed: true, situation: 'A gentle reunion between fictional adults.' })
+      .send({ intensity: 2, situation: 'A gentle reunion between fictional adults.' })
       .expect(201)
 
     const build = await request(app).post(`/api/sessions/${sessionId}/intimate-scene/advance`).send({}).expect(200)

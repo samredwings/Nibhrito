@@ -13,18 +13,6 @@
 <link rel="stylesheet" href="css/main.css">
 </head>
 <body>
-<div id="cr-consent-gate" role="dialog" aria-modal="true" aria-labelledby="cr-gate-title">
-  <section class="cr-gate-card">
-    <p class="cr-gate-kicker">CARNAL ROULETTE · PRIVATE POV RUNTIME</p>
-    <h1 id="cr-gate-title">Before you enter</h1>
-    <p>This experience is intended only for adults. Use character images and models only when you have rights to them and the depicted adults have expressly agreed to their use in this private scene.</p>
-    <label><input id="cr-gate-adult" type="checkbox"> I am 18 years of age or older.</label>
-    <label><input id="cr-gate-consent" type="checkbox"> Every depicted participant is an adult and has consented to this scene and use of their likeness/assets.</label>
-    <button id="cr-gate-enter" type="button" disabled>Enter Carnal Roulette</button>
-    <small>Character media is handled by this browser runtime. Session recording is separate and remains off unless explicitly enabled.</small>
-  </section>
-</div>
-
 <!-- Full-screen first-person POV overlay -->
 <div id="pov-overlay" class="pov-overlay hidden">
   <div class="pov-hud">
@@ -289,16 +277,6 @@
 <script src="js/pov-scene.js"></script>
 <script src="js/legacy-runtime-adapter.js"></script>
 <script src="js/app.js"></script>
-<script>
-(() => {
-  const gate = document.getElementById('cr-consent-gate');
-  const adult = document.getElementById('cr-gate-adult');
-  const consent = document.getElementById('cr-gate-consent');
-  const enter = document.getElementById('cr-gate-enter');
-  const update = () => { enter.disabled = !(adult.checked && consent.checked); };
-  adult.addEventListener('change', update); consent.addEventListener('change', update);
-  enter.addEventListener('click', () => { if (adult.checked && consent.checked) { gate.remove(); document.querySelector('.pipeline-screen')?.scrollIntoView({behavior:'smooth'}); } });
-})();
-</script>
+
 </body>
 </html>

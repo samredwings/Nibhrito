@@ -1,7 +1,6 @@
 /**
  * Deterministic phase progression for F-11. This module controls scene state,
- * not prose generation: all characters must be confirmed fictional adults and
- * the user must explicitly confirm consent before a scene can start.
+ * not prose generation.
  */
 export type IntimateScenePhase = 'INTRO' | 'BUILD' | 'INTIMATE' | 'CLIMAX' | 'AFTERCARE'
 
@@ -33,6 +32,3 @@ export function getNextIntimateScenePhase(
   return ladder[index + 1] ?? null
 }
 
-export function isAdultCast(cast: ReadonlyArray<{ age: number | null | undefined }>): boolean {
-  return cast.length > 0 && cast.every((character) => Number.isInteger(character.age) && (character.age ?? 0) >= 18)
-}

@@ -68,7 +68,7 @@ function CreateConversation() {
       <section className="create-panel">
         <p className="eyebrow">BEGIN A NEW STORY</p>
         <h1>Build your cast</h1>
-        <p className="intro">Start with a three-person story: you and two adult characters. Add or remove character profiles to create a cast of up to five people.</p>
+        <p className="intro">Start with a three-person story: you and two character profiles. Add or remove character profiles to create a cast of up to five people.</p>
         {connectionRequired ? <ApiConnectionForm message="The app needs a reachable API server before it can create a conversation. Enter your computer’s LAN address, or use HTTPS for a hosted server." onConnected={() => { setConnectionRequired(false); void createConversation() }} /> : null}
         <form className="create-form" onSubmit={create}>
           <div className="create-cast-heading">
@@ -82,8 +82,8 @@ function CreateConversation() {
                 {characters.length > 1 ? <button className="remove-character-button" type="button" onClick={() => removeCharacter(character.key)} aria-label={`Remove character ${index + 1}`} disabled={busy}>Remove</button> : null}
                 <label htmlFor={`character-name-${character.key}`}>Name</label>
                 <input id={`character-name-${character.key}`} value={character.name} onChange={(event) => updateCharacter(character.key, 'name', event.target.value)} maxLength={200} required placeholder={index === 0 ? 'e.g. Mira' : 'e.g. Arin'} />
-                <label htmlFor={`character-age-${character.key}`}>Age <span>(18+)</span></label>
-                <input id={`character-age-${character.key}`} type="number" min={18} max={150} step={1} value={character.age} onChange={(event) => updateCharacter(character.key, 'age', event.target.value)} required />
+                <label htmlFor={`character-age-${character.key}`}>Age</label>
+                <input id={`character-age-${character.key}`} type="number" min={0} max={150} step={1} value={character.age} onChange={(event) => updateCharacter(character.key, 'age', event.target.value)} required />
                 <label htmlFor={`character-personality-${character.key}`}>Personality <span>(optional)</span></label>
                 <textarea id={`character-personality-${character.key}`} value={character.personality} onChange={(event) => updateCharacter(character.key, 'personality', event.target.value)} rows={2} placeholder="A few words about who they are…" />
               </fieldset>
@@ -112,7 +112,6 @@ function Conversation({ sessionId }: { sessionId: string }) {
   const [error, setError] = useState<string | null>(null)
   const [scene, setScene] = useState<IntimateScenePayload | null>(null)
   const [sceneIntensity, setSceneIntensity] = useState(5)
-  const [sceneConsent, setSceneConsent] = useState(false)
   const [sceneSituation, setSceneSituation] = useState('')
   const [sceneBusy, setSceneBusy] = useState(false)
   const [sceneError, setSceneError] = useState<string | null>(null)
@@ -170,7 +169,7 @@ function Conversation({ sessionId }: { sessionId: string }) {
     setSceneError(null)
     try {
       const result = await action()
-      setScene({ ...result, adultCastEligible: result.adultCastEligible ?? scene?.adultCastEligible })
+      setScene(result)
       if (result.sceneState) setSceneIntensity(result.sceneState.intensity)
     } catch (cause) {
       setSceneError(cause instanceof Error ? cause.message : 'Could not update the scene.')
@@ -192,15 +191,13 @@ function Conversation({ sessionId }: { sessionId: string }) {
       <section className="intimate-scene-panel" aria-label="Interactive scene controls">
         <div className="intimate-scene-heading"><div><span className="chat-header-kicker">F-11 · INTERACTIVE SCENE</span><strong>Scene controls</strong></div><span className="scene-phase-pill">{scene?.sceneState?.phase ?? 'NOT STARTED'}</span></div>
         {!scene?.sceneState?.intimateModeEnabled ? <div className="scene-setup">
-          {scene?.adultCastEligible === false ? <p className="scene-warning">This mode is available only when every character profile specifies an age of 18 or older.</p> : null}
           {scene?.sceneState?.completedAt ? <p className="scene-completed">Previous scene completed. Its transition history is preserved.</p> : null}
           {scene?.transitions?.length ? <ol className="scene-history">{scene.transitions.slice(-5).map((transition) => <li key={transition.id}><span>{transition.action === 'INTENSITY' ? 'Intensity adjusted' : transition.action === 'START' ? 'Scene started' : `${transition.fromPhase ?? '—'} → ${transition.toPhase}`}</span><small>{transition.intensity}/10</small></li>)}</ol> : null}
           <label htmlFor="scene-situation" className="scene-intensity-label">Your scene situation</label>
           <textarea id="scene-situation" className="scene-situation-input" maxLength={2000} rows={2} value={sceneSituation} onChange={(event) => setSceneSituation(event.target.value)} placeholder="Describe the fictional scene setup and what the characters are walking into…" />
           <label className="scene-intensity-label" htmlFor="scene-intensity">Intensity <strong>{sceneIntensity}/10</strong></label>
           <input id="scene-intensity" type="range" min="1" max="10" value={sceneIntensity} onChange={(event) => setSceneIntensity(Number(event.target.value))} />
-          <label className="scene-consent"><input type="checkbox" checked={sceneConsent} onChange={(event) => setSceneConsent(event.target.checked)} /> I confirm this is a consensual fictional scene with adult characters only.</label>
-          <button className="scene-primary" type="button" disabled={sceneBusy || !scene || !sceneConsent || !sceneSituation.trim() || scene?.adultCastEligible === false} onClick={() => void updateScene(async () => { const result = await api.startIntimateScene(sessionId, sceneIntensity, sceneSituation.trim()); setSceneConsent(false); return result })}>{sceneBusy ? 'Starting…' : 'Start interactive scene'}</button>
+          <button className="scene-primary" type="button" disabled={sceneBusy || !scene || !sceneSituation.trim()} onClick={() => void updateScene(async () => { const result = await api.startIntimateScene(sessionId, sceneIntensity, sceneSituation.trim()); return result })}>{sceneBusy ? 'Starting…' : 'Start interactive scene'}</button>
         </div> : <div className="scene-active">
           {scene.sceneState?.situation ? <p className="scene-situation-summary">{scene.sceneState.situation}</p> : null}
           <CarnalRouletteStage
@@ -208,8 +205,6 @@ function Conversation({ sessionId }: { sessionId: string }) {
             intensity={scene.sceneState!.intensity}
             participantNames={session?.participants?.map((person) => person.displayName) ?? []}
             participantCount={session?.participants?.length ?? 0}
-            adultCastEligible={scene.adultCastEligible === true}
-            consentConfirmed={scene.sceneState?.consentConfirmed === true}
             busy={sceneBusy}
             onApplyIntensity={(nextIntensity) => void updateScene(() => api.setIntimateSceneIntensity(sessionId, nextIntensity))}
             onAdvance={() => void updateScene(() => api.advanceIntimateScene(sessionId))}

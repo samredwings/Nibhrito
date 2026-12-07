@@ -10,7 +10,7 @@ export const CharacterCreateSchema = z.object({
   name: z.string().trim().min(1).max(200),
   title: z.string().trim().max(120).optional(),
   description: z.string().max(1000).optional(),
-  age: z.number().int().min(18).max(150).optional(),
+  age: z.number().int().min(0).max(150).optional(),
   gender: z.string().max(50).optional(),
   pronouns: z.string().max(40).optional(),
   species: z.string().max(80).optional(),

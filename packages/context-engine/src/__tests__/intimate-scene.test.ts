@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   getIntimateSceneLadder,
   getNextIntimateScenePhase,
-  isAdultCast,
   type IntimateScenePhase,
 } from '../intimate-scene'
 
@@ -36,10 +35,4 @@ describe('intimate scene state machine', () => {
     expect(() => getIntimateSceneLadder(11)).toThrow(/between 1 and 10/i)
   })
 
-  it('requires every cast member to be a known adult', () => {
-    expect(isAdultCast([{ age: 24 }, { age: 31 }])).toBe(true)
-    expect(isAdultCast([{ age: 24 }, { age: 17 }])).toBe(false)
-    expect(isAdultCast([{ age: 24 }, { age: null }])).toBe(false)
-    expect(isAdultCast([])).toBe(false)
-  })
 })

@@ -151,7 +151,6 @@ model SceneState {
   intensity           Int       @default(5)
   presentIds          String[]  @default([])
   intimateModeEnabled Boolean   @default(false)
-  consentConfirmed    Boolean   @default(false)
   completedAt         DateTime?
   situation           String?
 

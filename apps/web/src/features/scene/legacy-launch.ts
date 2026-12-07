@@ -1,14 +1,3 @@
-export interface LegacyLaunchChecks {
-  adultCastEligible: boolean
-  sceneConsentConfirmed: boolean
-  likenessConsentConfirmed: boolean
-}
-
-export function canLaunchLegacyCarnalRoulette(checks: LegacyLaunchChecks): boolean {
-  return checks.adultCastEligible && checks.sceneConsentConfirmed && checks.likenessConsentConfirmed
-}
-
-
 /**
  * Build the embedded runtime URL from the Nibhrito character cast.
  * The player is implicit in the runtime, so two character profiles means

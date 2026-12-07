@@ -88,7 +88,6 @@ export interface IntimateSceneState {
   phase: ScenePhase
   intensity: number
   intimateModeEnabled: boolean
-  consentConfirmed: boolean
   completedAt: string | null
   situation: string | null
   transitions?: SceneTransition[]
@@ -97,7 +96,6 @@ export interface IntimateSceneState {
 export interface IntimateScenePayload {
   sceneState: IntimateSceneState | null
   transitions: SceneTransition[]
-  adultCastEligible?: boolean
 }
 
 export interface ChatMessage {
@@ -151,7 +149,7 @@ export const api = {
   listSessions: () => request<SessionSummary[]>('/sessions'),
   getSession: (id: string) => request<SessionDetail>(`/sessions/${encodeURIComponent(id)}`),
   getIntimateScene: (id: string) => request<IntimateScenePayload>(`/sessions/${encodeURIComponent(id)}/intimate-scene`),
-  startIntimateScene: (id: string, intensity: number, situation: string) => request<IntimateScenePayload>(`/sessions/${encodeURIComponent(id)}/intimate-scene/start`, { method: 'POST', body: JSON.stringify({ intensity, consentConfirmed: true, situation }) }),
+  startIntimateScene: (id: string, intensity: number, situation: string) => request<IntimateScenePayload>(`/sessions/${encodeURIComponent(id)}/intimate-scene/start`, { method: 'POST', body: JSON.stringify({ intensity, situation }) }),
   setIntimateSceneIntensity: (id: string, intensity: number) => request<IntimateScenePayload>(`/sessions/${encodeURIComponent(id)}/intimate-scene/intensity`, { method: 'PATCH', body: JSON.stringify({ intensity }) }),
   advanceIntimateScene: (id: string) => request<IntimateScenePayload>(`/sessions/${encodeURIComponent(id)}/intimate-scene/advance`, { method: 'POST', body: JSON.stringify({}) }),
   moveIntimateSceneToAftercare: (id: string) => request<IntimateScenePayload>(`/sessions/${encodeURIComponent(id)}/intimate-scene/aftercare`, { method: 'POST', body: JSON.stringify({}) }),

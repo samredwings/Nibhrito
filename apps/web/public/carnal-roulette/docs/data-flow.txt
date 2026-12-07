@@ -3,7 +3,7 @@ NIBHRITO SESSION / SCENE CONTEXT
        v
 React scene host loads API-backed session and F-11 state
        |
-       +--> Server enforces adult eligibility, explicit consent and lifecycle
+       +--> Server persists scene lifecycle and transition history
        |
        +--> Current limited bridge sends validated intensity to iframe
        |

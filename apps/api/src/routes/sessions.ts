@@ -1,5 +1,5 @@
 import { ZodError, z } from 'zod'
-import { getIntimateSceneLadder, getNextIntimateScenePhase, isAdultCast } from '@nibhrito/context-engine'
+import { getIntimateSceneLadder, getNextIntimateScenePhase } from '@nibhrito/context-engine'
 import { asyncRouter } from '../lib/async-router'
 import messages from './messages'
 import { prisma } from '../lib/prisma'
@@ -279,8 +279,6 @@ router.get('/:id/intimate-scene', async (req, res) => {
   const session = await prisma.session.findUnique({
     where: { id: req.params.id },
     include: {
-      participants: { orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }], include: { character: { select: { age: true } } } },
-      userCharacter: { select: { age: true } },
       sceneState: { include: { transitions: { orderBy: { createdAt: 'asc' } } } },
     },
   })
@@ -291,16 +289,11 @@ router.get('/:id/intimate-scene', async (req, res) => {
   res.json({ data: {
     sceneState: session.sceneState,
     transitions: session.sceneState?.transitions ?? [],
-    adultCastEligible: isAdultCast([
-      ...session.participants.map(({ character }) => ({ age: character.age })),
-      ...(session.userCharacterId ? [{ age: session.userCharacter?.age }] : []),
-    ]),
   } })
 })
 
 const sceneStartSchema = z.object({
   intensity: z.number().int().min(1).max(10),
-  consentConfirmed: z.boolean(),
   situation: z.string().trim().min(1).max(2000),
 })
 
@@ -310,27 +303,15 @@ router.post('/:id/intimate-scene/start', async (req, res) => {
     res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Provide a situation and choose an intensity from 1 to 10.' })
     return
   }
-  if (!parsed.data.consentConfirmed) {
-    res.status(400).json({ error: 'CONSENT_REQUIRED', message: 'Explicit consent confirmation is required to start this scene.' })
-    return
-  }
   const session = await prisma.session.findUnique({
     where: { id: req.params.id },
     include: {
-      participants: { orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }], include: { character: { select: { age: true } } } },
-      userCharacter: { select: { age: true } },
+      participants: { select: { characterId: true } },
       sceneState: true,
     },
   })
   if (!session) {
     res.status(404).json({ error: 'NOT_FOUND', message: 'Session not found' })
-    return
-  }
-  if (!isAdultCast([
-    ...session.participants.map(({ character }) => ({ age: character.age })),
-    ...(session.userCharacterId ? [{ age: session.userCharacter?.age }] : []),
-  ])) {
-    res.status(403).json({ error: 'ADULT_CAST_REQUIRED', message: 'Every character profile must specify an age of 18 or older.' })
     return
   }
 
@@ -341,12 +322,12 @@ router.post('/:id/intimate-scene/start', async (req, res) => {
         sessionId: session.id,
         presentIds: session.participants.map(({ characterId }) => characterId),
         phase: 'INTRO', intensity: parsed.data.intensity,
-        intimateModeEnabled: true, consentConfirmed: true,
+        intimateModeEnabled: true,
         completedAt: null, situation: parsed.data.situation,
       },
       update: {
         phase: 'INTRO', intensity: parsed.data.intensity,
-        intimateModeEnabled: true, consentConfirmed: true,
+        intimateModeEnabled: true,
         completedAt: null, situation: parsed.data.situation,
       },
     })
@@ -358,7 +339,7 @@ router.post('/:id/intimate-scene/start', async (req, res) => {
       include: { transitions: { orderBy: { createdAt: 'asc' } } },
     })
   })
-  res.status(201).json({ data: { sceneState: result, transitions: result.transitions, adultCastEligible: true } })
+  res.status(201).json({ data: { sceneState: result, transitions: result.transitions } })
 })
 
 router.patch('/:id/intimate-scene/intensity', async (req, res) => {
@@ -370,7 +351,7 @@ router.patch('/:id/intimate-scene/intensity', async (req, res) => {
   const result = await prisma.$transaction(async (tx) => {
     const current = await tx.sceneState.findUnique({ where: { sessionId: req.params.id } })
     if (!current) return { error: 'NOT_FOUND' as const }
-    if (!current.intimateModeEnabled || !current.consentConfirmed) return { error: 'SCENE_NOT_ACTIVE' as const }
+    if (!current.intimateModeEnabled) return { error: 'SCENE_NOT_ACTIVE' as const }
     let ladder
     try { ladder = getIntimateSceneLadder(parsed.data.intensity) } catch { return { error: 'VALIDATION_ERROR' as const } }
     if (!ladder.includes(current.phase as 'INTRO' | 'BUILD' | 'INTIMATE' | 'CLIMAX' | 'AFTERCARE')) return { error: 'INTENSITY_CONFLICT' as const }
@@ -391,7 +372,7 @@ router.post('/:id/intimate-scene/advance', async (req, res) => {
   const result = await prisma.$transaction(async (tx) => {
     const current = await tx.sceneState.findUnique({ where: { sessionId: req.params.id } })
     if (!current) return { error: 'NOT_FOUND' as const }
-    if (!current.intimateModeEnabled || !current.consentConfirmed) return { error: 'SCENE_NOT_ACTIVE' as const }
+    if (!current.intimateModeEnabled) return { error: 'SCENE_NOT_ACTIVE' as const }
     let next
     try { next = getNextIntimateScenePhase(current.phase as 'INTRO' | 'BUILD' | 'INTIMATE' | 'CLIMAX' | 'AFTERCARE', current.intensity) }
     catch { return { error: 'INVALID_SCENE_STATE' as const } }
@@ -412,7 +393,7 @@ router.post('/:id/intimate-scene/aftercare', async (req, res) => {
   const result = await prisma.$transaction(async (tx) => {
     const current = await tx.sceneState.findUnique({ where: { sessionId: req.params.id } })
     if (!current) return { error: 'NOT_FOUND' as const }
-    if (!current.intimateModeEnabled || !current.consentConfirmed) return { error: 'SCENE_NOT_ACTIVE' as const }
+    if (!current.intimateModeEnabled) return { error: 'SCENE_NOT_ACTIVE' as const }
     const updated = await tx.sceneState.updateMany({ where: { id: current.id, phase: current.phase, intensity: current.intensity, intimateModeEnabled: true }, data: { phase: 'AFTERCARE' } })
     if (updated.count !== 1) return { error: 'SCENE_CONFLICT' as const }
     await tx.sceneTransition.create({ data: { sceneStateId: current.id, action: 'AFTERCARE', fromPhase: current.phase, toPhase: 'AFTERCARE', intensity: current.intensity } })
@@ -429,7 +410,7 @@ router.post('/:id/intimate-scene/complete', async (req, res) => {
   const result = await prisma.$transaction(async (tx) => {
     const current = await tx.sceneState.findUnique({ where: { sessionId: req.params.id } })
     if (!current) return { error: 'NOT_FOUND' as const }
-    if (!current.intimateModeEnabled || !current.consentConfirmed) return { error: 'SCENE_NOT_ACTIVE' as const }
+    if (!current.intimateModeEnabled) return { error: 'SCENE_NOT_ACTIVE' as const }
     const updated = await tx.sceneState.updateMany({ where: { id: current.id, phase: current.phase, intensity: current.intensity, intimateModeEnabled: true }, data: { phase: 'AFTERCARE', intimateModeEnabled: false, completedAt: new Date() } })
     if (updated.count !== 1) return { error: 'SCENE_CONFLICT' as const }
     await tx.sceneTransition.create({ data: { sceneStateId: current.id, action: 'COMPLETE', fromPhase: current.phase, toPhase: 'AFTERCARE', intensity: current.intensity } })

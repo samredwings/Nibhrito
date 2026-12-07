@@ -20,10 +20,10 @@ The upload was incomplete as a runnable application: `app.js` invoked missing `A
 
 ## Nibhrito integration
 
-- F-11's backend continues to enforce profile age >=18, explicit scene consent, phase/intensity bounds and transition history.
-- The iframe launch additionally requires a one-time explicit likeness/media consent in the parent, and its own standalone 18+ / adult-consent gate.
+- F-11's backend enforces phase/intensity bounds and records transition history.
+- Age and scene-consent prompts have been removed from the iframe launch and standalone runtime.
 - F-11 intensity is sent using a versioned, exact-origin, parent-source-checked `postMessage` contract. No PIN, profile or session identifier is passed to the embedded module. Legacy wildcard `plugin-interface.js` and `plugin-api.js` scripts are preserved in the snapshot but not loaded by production HTML.
-- Nibhrito remains authoritative for persisted characters, sessions, messages, adult eligibility, consent and F-11 scene lifecycle. The current iframe bridge synchronizes intensity only; local action-wheel/round events, local character selection and narrative state are not yet fully synchronized or persisted through Nibhrito APIs.
+- Nibhrito remains authoritative for persisted characters, sessions, messages and F-11 scene lifecycle. The current iframe bridge synchronizes intensity only; local action-wheel/round events, local character selection and narrative state are not yet fully synchronized or persisted through Nibhrito APIs.
 - Kink options are individually opt-in and default unchecked; Anal pool is excluded unless Anal is enabled. Randomized kink acts require their matching opt-in(s); combined actions require every relevant option, group acts require multiple configured partners, and the unsupported “free use” action is filtered out. The legacy Taboo Roulette file is retained only as source and not loaded (its canned scenarios include family-role and forced-sex content).
 - Recording captures canvas video only; it is separate, local-download based, gated by a per-session participant permission checkbox, and no microphone is requested.
 - Image/model URLs are restricted to same-origin HTTP(S), local blob URLs and image-only base64 data URLs. User-selected files remain browser-local.

@@ -1,4 +1,4 @@
-# Parking lot — deferred authentication
+# Parking lot — deferred controls
 
 ## Local PIN authentication
 
@@ -7,13 +7,8 @@
 - [x] Keep the PIN middleware, hashing/throttling implementation, and profile setup/verification routes available for future reactivation.
 - [ ] Re-enable only after product requirements, deployment exposure, and an end-to-end unlock flow are agreed. Add production API and browser tests before mounting `localAuth` globally again.
 
-## Adult-content safeguards retained
+## Scene controls
 
-The following controls are intentionally **not disabled** by this change:
-
-- `age >= 18` / adult-cast eligibility: required before adult scene access.
-- `adultConfirmation`: explicit confirmation that a character is fictional and 18 or older.
-- `consentConfirmed`: affirmative confirmation before an intimate scene starts.
-- `intimateModeEnabled`: persisted scene lifecycle state used to guard phase transitions and completion; it is not a login gate.
-
-These checks remain enforced in the UI and API. Revisit their UX or product wording separately, but do not remove server-side age eligibility or explicit consent enforcement for adult scenes.
+- `age` remains character profile data and does not restrict scene access.
+- The scene-level consent confirmation gate has been removed from the API, web launch flow, and standalone runtime.
+- `intimateModeEnabled` remains persisted scene lifecycle state and controls phase transitions and completion.

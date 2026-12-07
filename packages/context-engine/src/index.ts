@@ -18,7 +18,6 @@ export {
 export {
   getIntimateSceneLadder,
   getNextIntimateScenePhase,
-  isAdultCast,
   INTIMATE_SCENE_PHASE_LABELS,
   type IntimateScenePhase,
 } from './intimate-scene'

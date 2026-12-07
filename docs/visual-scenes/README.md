@@ -2,11 +2,11 @@
 
 Status: **first renderer slice implemented; asset and character-model integration remains planned**.
 
-This document describes the hybrid visual architecture introduced in Batch 2.11. It is intentionally separate from the roleplay engine: the scene renderer is a presentation layer, not a second narrative or consent system. POV means a first-person presentation on a normal screen; this product does not include headset VR, WebXR, XR controllers, spatial tracking or haptics.
+This document describes the hybrid visual architecture introduced in Batch 2.11. It is intentionally separate from the roleplay engine: the scene renderer is a presentation layer, not a second narrative engine or state owner. POV means a first-person presentation on a normal screen; this product does not include headset VR, WebXR, XR controllers, spatial tracking or haptics.
 
 ## Product direction
 
-Nibhrito keeps the conversation, character cards, memories, lorebook, scene controls and consent decisions in its existing 2D experience. A Three.js viewport is an optional visual companion. Users can continue chatting if WebGL is unavailable or if they prefer the 2D interface.
+Nibhrito keeps the conversation, character cards, memories, lorebook, scene controls in its existing 2D experience. A Three.js viewport is an optional visual companion. Users can continue chatting if WebGL is unavailable or if they prefer the 2D interface.
 
 The visual target is cinematic realism: physically based materials, believable room scale, restrained warm/cool practical lighting, soft shadows, natural camera framing and detailed licensed assets as they become available. The first renderer slice creates procedural room environments with Three.js primitives and PBR materials. It is a realistic-styled environment foundation, not a claim of photorealistic humans or production-ready character models.
 
@@ -16,12 +16,10 @@ The visual target is cinematic realism: physically based materials, believable r
 
 The following remain authoritative and are not changed by the visual layer:
 
-- API-persisted scene phase, intensity, consent confirmation and transition history.
-- Adult-cast eligibility and the explicit Nibhrito scene-consent gate.
-- The separate likeness-consent check before the imported legacy runtime opens.
+- API-persisted scene phase, intensity, lifecycle state and transition history.
 - Chat streaming, context assembly, character identity, memory and lorebook retrieval.
 
-The new preview does not send events to the API, generate narrative text, advance phases, change intensity, or write character/session memory. The imported Carnal Roulette runtime remains a separately consent-gated, screen-based POV iframe and is not replaced by the preview. The shipped runtime has removed its WebXR implementation and VR-labelled controls; the untouched upstream source archive is retained separately for provenance only.
+The new preview does not send events to the API, generate narrative text, advance phases, change intensity, or write character/session memory. The imported Carnal Roulette runtime remains a screen-based POV iframe and is not replaced by the preview. The shipped runtime has removed its WebXR implementation and VR-labelled controls; the untouched upstream source archive is retained separately for provenance only.
 
 ## Runtime design
 
@@ -97,7 +95,7 @@ pnpm lint
 
 The Android static-export workflow builds the web package with its workspace dependencies (`pnpm --filter @nibhrito/web... build`) so generated contract package declarations exist on a clean runner. A direct web-only build from a pristine install does not build those workspace dependencies first.
 
-The manifest and renderer lifecycle tests are in `apps/web/src/features/scene/`. Existing `legacy-launch.test.ts` checks continue to protect cast mapping, consent gates and the imported runtime bridge. Batch 2.11 verification: full workspace suite passed after the main-branch merge (74 web, 58 API, 31 context-engine, 13 AI-provider, 8 contract and 3 embeddings tests); typecheck, build, lint and desktop/mobile renderer smoke tests passed. The API tests used an isolated disposable PostgreSQL 16 instance.
+The manifest and renderer lifecycle tests are in `apps/web/src/features/scene/`. Existing `legacy-launch.test.ts` checks continue to protect cast mapping and the imported runtime bridge. Batch 2.11 verification: full workspace suite passed after the main-branch merge (74 web, 58 API, 31 context-engine, 13 AI-provider, 8 contract and 3 embeddings tests); typecheck, build, lint and desktop/mobile renderer smoke tests passed. The API tests used an isolated disposable PostgreSQL 16 instance.
 
 ## Known limitations
 

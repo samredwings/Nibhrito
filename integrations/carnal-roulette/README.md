@@ -10,8 +10,8 @@ separate product or a replacement for the Nibhrito API.
 
 ## Architecture and current status
 
-- Nibhrito owns characters, adult eligibility, sessions, messages, scene consent
-  and persisted F-11 phase/intensity/transition history.
+- Nibhrito owns characters, sessions, messages and persisted F-11
+  phase/intensity/transition history.
 - The React scene host owns the launch flow and embeds the legacy browser runtime.
 - The runtime provides local asset slots, scene presentation and local
   interaction/game state using a Three.js screen renderer.
@@ -29,9 +29,8 @@ separate product or a replacement for the Nibhrito API.
   dialogue/audio systems and standard first-person screen interaction.
 - Local image texture mapping, GLB model import, procedural adult mesh fallback
   and explicit body-part map inputs.
-- Existing Nibhrito F-11 persisted adult eligibility, scene consent, intensity,
-  phase controls and transition history. Only intensity is currently mirrored
-  into the embedded runtime.
+- Existing Nibhrito F-11 persisted intensity, phase controls and transition
+  history. Only intensity is currently mirrored into the embedded runtime.
 
 ## Adaptation and limitations
 
@@ -59,11 +58,9 @@ still local to its iframe and are not currently written as F-11 transitions.
 Character profiles are not auto-fetched into meshes: users select local images
 or GLB files in the imported module's slots.
 
-The runtime asks for an 18+ and adult-likeness consent attestation even when
-opened directly. The Nibhrito launcher additionally requires the API-verified
-adult cast and persisted scene consent. Kink toggles default off. Local canvas
-recording is separate, requires a per-session checkbox, and never requests a
-microphone. Legacy wildcard postMessage adapters are not loaded; only a
+The integrated launch flow has no age or scene-consent prompt. Kink toggles
+default off. Local canvas recording is separate, requires a per-session
+checkbox, and never requests a microphone. Legacy wildcard postMessage adapters are not loaded; only a
 versioned, exact-origin intensity message is accepted. The source Taboo Roulette
 module is not loaded into the runtime; its scripted family/forced scenarios are
 not part of the integrated game. Asset URLs are restricted to local-origin,

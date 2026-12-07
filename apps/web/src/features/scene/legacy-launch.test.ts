@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
-import { buildLegacyCarnalRouletteUrl, canLaunchLegacyCarnalRoulette } from './legacy-launch'
+import { buildLegacyCarnalRouletteUrl } from './legacy-launch'
 
 describe('buildLegacyCarnalRouletteUrl', () => {
   it('maps two Nibhrito character profiles to two runtime partners (three people including the player)', () => {
@@ -18,25 +18,6 @@ describe('buildLegacyCarnalRouletteUrl', () => {
     expect(buildLegacyCarnalRouletteUrl(5, 5)).toBeNull()
   })
 })
-
-describe('canLaunchLegacyCarnalRoulette', () => {
-  it('allows the original runtime only after adult eligibility and both explicit consent gates', () => {
-    expect(canLaunchLegacyCarnalRoulette({ adultCastEligible: true, sceneConsentConfirmed: true, likenessConsentConfirmed: true })).toBe(true)
-  })
-
-  it('blocks unknown or ineligible adult cast even if both consent toggles are checked', () => {
-    expect(canLaunchLegacyCarnalRoulette({ adultCastEligible: false, sceneConsentConfirmed: true, likenessConsentConfirmed: true })).toBe(false)
-  })
-
-  it('requires the persisted Nibhrito scene consent', () => {
-    expect(canLaunchLegacyCarnalRoulette({ adultCastEligible: true, sceneConsentConfirmed: false, likenessConsentConfirmed: true })).toBe(false)
-  })
-
-  it('requires explicit likeness-use consent before exposing the imported asset uploader', () => {
-    expect(canLaunchLegacyCarnalRoulette({ adultCastEligible: true, sceneConsentConfirmed: true, likenessConsentConfirmed: false })).toBe(false)
-  })
-})
-
 
 describe('imported Carnal Roulette runtime baseline', () => {
   const html = readFileSync('public/carnal-roulette/index.html', 'utf8')
@@ -56,10 +37,10 @@ describe('imported Carnal Roulette runtime baseline', () => {
     for (const marker of ['asset-pipeline', 'body-part-panel', 'scene-type', 'partner-count-selector', 'round-duration', 'kink-toggles', 'btn-start-pov']) expect(html).toContain(marker)
   })
 
-  it('requires self-attested adult status and all-adult likeness consent at the standalone runtime gate', () => {
-    expect(html).toContain('cr-gate-adult')
-    expect(html).toContain('cr-gate-consent')
-    expect(html).toContain('cr-gate-enter')
+  it('does not block standalone runtime access on age or scene-consent prompts', () => {
+    expect(html).not.toContain('cr-gate-adult')
+    expect(html).not.toContain('cr-gate-consent')
+    expect(html).not.toContain('cr-consent-gate')
   })
 
   it('keeps every kink opt-in unchecked by default and exposes group/exhibitionism consent controls', () => {

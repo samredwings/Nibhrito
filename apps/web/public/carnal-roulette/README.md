@@ -2,7 +2,7 @@
 
 Carnal Roulette is a browser-based, screen-only first-person POV simulation. It runs on an ordinary desktop or mobile display using mouse, touch, keyboard and on-screen controls. **There is no VR mode, WebXR session, headset integration, XR controller or hand tracking.** The WebXR implementation, entry points and VR-specific UI have been removed from the shipped runtime.
 
-The runtime is shipped under `apps/web/public/carnal-roulette/` and can be embedded by the Nibhrito web app. It contains a Three.js scene/game runtime and local interaction state. Nibhrito's React scene experience and API remain authoritative for persisted characters, sessions, messages, adult eligibility, consent, scene phase and intensity. The current iframe bridge is deliberately narrow (validated intensity synchronization); it is not yet a complete character, narrative, event or state RPC integration.
+The runtime is shipped under `apps/web/public/carnal-roulette/` and can be embedded by the Nibhrito web app. It contains a Three.js scene/game runtime and local interaction state. Nibhrito's React scene experience and API remain authoritative for persisted characters, sessions, messages, scene phase, intensity and transition history. The current iframe bridge is deliberately narrow (validated intensity synchronization); it is not yet a complete character, narrative, event or state RPC integration.
 
 ## Run locally
 
@@ -44,9 +44,9 @@ carnal-roulette/
 
 ## Nibhrito integration boundary
 
-`apps/web/src/features/scene/CarnalRouletteStage.tsx` is the Nibhrito scene integration point. Nibhrito's F-11 API and React host own persisted scene lifecycle and consent. The embedded browser runtime currently receives a limited, validated intensity update; local action-wheel and round events, local character selections and other runtime state are not fully synchronized or persisted through Nibhrito APIs. Character profiles are not automatically loaded into the runtime's asset slots.
+`apps/web/src/features/scene/CarnalRouletteStage.tsx` is the Nibhrito scene integration point. Nibhrito's F-11 API and React host own the persisted scene lifecycle. The embedded browser runtime currently receives a limited, validated intensity update; local action-wheel and round events, local character selections and other runtime state are not fully synchronized or persisted through Nibhrito APIs. Character profiles are not automatically loaded into the runtime's asset slots.
 
-The intended direction is a screen-based POV presentation connected through a versioned parent/iframe adapter. Nibhrito remains authoritative; the browser runtime must never override server-side adult eligibility or consent. Full character/context delivery, event return, narrative integration and bidirectional state restoration remain future integration work.
+The intended direction is a screen-based POV presentation connected through a versioned parent/iframe adapter. Nibhrito remains authoritative for persisted scene state. Full character/context delivery, event return, narrative integration and bidirectional state restoration remain future integration work.
 
 ## Removed VR implementation
 
