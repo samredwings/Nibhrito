@@ -20,6 +20,7 @@ export interface Character {
   roleplayInstructions?: string | null
   language: string
   isTemplate: boolean
+  isDefaultUser: boolean
   createdAt: Date
   updatedAt: Date
 }

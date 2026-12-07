@@ -35,12 +35,14 @@ model Character {
   tags                 String[] @default([])
   voiceStyle           String?
   roleplayInstructions String?
-  language             String   @default("en")
-  isTemplate           Boolean  @default(false)
-  createdAt            DateTime @default(now())
-  updatedAt            DateTime @updatedAt
+  language      String   @default("en")
+  isTemplate    Boolean  @default(false)
+  isDefaultUser Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   sessions      SessionParticipant[]
+  userSessions  Session[] @relation("SessionUserCharacter")
   memories      Memory[]
   visualProfile VisualProfile?
 }
@@ -61,10 +63,13 @@ model Session {
   status    String   @default("ACTIVE")
   language  String   @default("en")
   summary   String?
+  userCharacterId String?
+  userCharacterName String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   participants SessionParticipant[]
+  userCharacter Character? @relation("SessionUserCharacter", fields: [userCharacterId], references: [id], onDelete: SetNull)
   messages     Message[]
   sceneState   SceneState?
 }

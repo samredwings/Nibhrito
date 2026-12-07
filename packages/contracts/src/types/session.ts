@@ -8,6 +8,8 @@ export interface Session {
   status: SessionStatus
   language: string
   summary?: string | null
+  userCharacterId?: string | null
+  userCharacterName?: string | null
   createdAt: Date
   updatedAt: Date
 }
@@ -16,6 +18,10 @@ export interface SessionCreateInput {
   title: string
   mode: SessionMode
   language?: string
+  characterIds?: string[]
+  characterDisplayNames?: string[]
+  userCharacterId?: string
+  userCharacterName?: string
 }
 
 export interface SessionUpdateInput {

@@ -10,6 +10,16 @@ export const SessionCreateSchema = z.object({
     (ids) => new Set(ids).size === ids.length,
     { message: 'A character can only be attached once to a session.' },
   ),
+  characterDisplayNames: z.array(z.string().trim().min(1).max(120)).optional(),
+  userCharacterId: z.string().uuid().optional(),
+  userCharacterName: z.string().trim().min(1).max(120).optional(),
+}).superRefine((input, context) => {
+  if (input.characterDisplayNames && input.characterDisplayNames.length !== input.characterIds.length) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ['characterDisplayNames'], message: 'Display names must align with the selected character ids.' })
+  }
+  if (input.userCharacterName && !input.userCharacterId) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ['userCharacterName'], message: 'A user character id is required when a story display name is supplied.' })
+  }
 })
 
 export const SessionUpdateSchema = z.object({
