@@ -18,7 +18,7 @@ const CharacterSchemaValidator = (() => {
   const CHARACTER_SCHEMA = {
     id: { type: 'string', required: true, pattern: /^[a-zA-Z0-9_-]{4,64}$/ },
     name: { type: 'string', required: true, minLength: 1, maxLength: 100 },
-    age: { type: 'number', required: true, min: 18, max: 150 },
+    age: { type: 'number', required: true, min: 1, max: 150 },
     gender: { type: 'string', required: true, enum: ['male', 'female', 'non-binary', 'trans-male', 'trans-female', 'fluid', 'androgyne'] },
     species: { type: 'string', default: 'human' },
 
