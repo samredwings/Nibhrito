@@ -1,14 +1,24 @@
 export * from './types'
 export { assembleContext } from './assembler'
 export { rankMemories } from './ranking'
-export { triggerLorebook } from './lorebook'
-export type {
-  LorebookInjectionPosition,
-  LorebookMatchMode,
-  LorebookMessage,
-  LorebookTriggerOptions,
-  TriggeredLorebookEntry,
+export {
+  triggerLorebook,
+  type TriggeredLorebookEntry,
+  type LorebookInjectionPosition,
+  type LorebookMatchMode,
+  type LorebookMessage,
+  type LorebookTriggerOptions,
 } from './lorebook'
-export { compactSummary } from './summary'
-export { buildBlocksWithBudget, estimateTokens } from './budget'
-export * from './intimate-scene'
+export { compactSummary, type SummaryInput, type SummaryOutput } from './summary'
+export {
+  buildBlocksWithBudget,
+  estimateTokens,
+  type ContextBlockCandidate,
+} from './budget'
+export {
+  getIntimateSceneLadder,
+  getNextIntimateScenePhase,
+  isAdultCast,
+  INTIMATE_SCENE_PHASE_LABELS,
+  type IntimateScenePhase,
+} from './intimate-scene'
