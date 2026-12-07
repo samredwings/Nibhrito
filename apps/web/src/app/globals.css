@@ -443,3 +443,17 @@ footer { margin: 64px 0 30px; padding-top: 20px; border-top: 1px solid var(--lin
 .character-file-input { min-height: 36px !important; padding: 7px 9px !important; border-style: dashed !important; color: #b6c5b1 !important; font-size: 11px !important; }
 .character-upload-success { color: #a9d29f; font-size: 10px; font-weight: 500; }
 .character-remove-portrait { justify-self: start; padding: 5px 8px; border: 1px solid #596458; border-radius: 7px; background: transparent; color: #c8d0c5; font: inherit; font-size: 10px; cursor: pointer; }
+
+/* Optional starter data imported from the DeepSite character randomizer. */
+.character-template-panel { display: flex; align-items: center; justify-content: space-between; gap: 22px; margin: 0 0 14px; padding: 20px 22px; border: 1px solid #435440; border-radius: 15px; background: linear-gradient(120deg, #1d291f, #171e19); }
+.character-template-copy { display: grid; gap: 6px; min-width: 0; }
+.character-template-copy .eyebrow { margin: 0; color: var(--accent); font-size: 9px; font-weight: 700; letter-spacing: .14em; }
+.character-template-copy h2 { margin: 0; color: var(--text); font: 500 21px/1.25 'Playfair Display', Georgia, serif; }
+.character-template-copy > p:last-child { max-width: 620px; margin: 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+.character-template-button { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 9px; min-height: 44px; padding: 0 15px; border: 1px solid #71866a; border-radius: 9px; background: #263729; color: #e3efde; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; transition: border-color .16s ease, background .16s ease, transform .16s ease; }
+.character-template-button:hover { transform: translateY(-1px); border-color: var(--accent); background: #304633; }
+.character-template-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.character-template-button > span { font-size: 19px; line-height: 1; }
+@media (max-width: 650px) { .character-template-panel { align-items: stretch; flex-direction: column; gap: 15px; padding: 17px; } .character-template-button { width: 100%; } }
+.character-template-source { margin: 0; color: #91a08f; font-size: 10px; }
+.character-template-source a { color: #bdd7b4; text-decoration: underline; text-underline-offset: 2px; }

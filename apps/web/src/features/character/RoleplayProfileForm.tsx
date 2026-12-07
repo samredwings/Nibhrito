@@ -10,6 +10,7 @@ import { getApiBaseUrl, isApiConnectionError } from '../../lib/api-config'
 import { buildRoleplayInstructions } from './roleplay-profile'
 import { isValidCharacterTags, parseCharacterTags } from './character-tags'
 import { preparePortraitImage } from './character-portrait'
+import { createRandomGymCharacterSeed, GYM_CHARACTER_DATASET_SOURCE } from './gym-character-dataset'
 
 const TRAITS = [
   'Confident', 'Shy', 'Teasing', 'Affectionate', 'Guarded', 'Protective',
@@ -49,6 +50,7 @@ export function RoleplayProfileForm() {
   const [dynamic, setDynamic] = useState('Switch / flexible')
   const [relationship, setRelationship] = useState('Open-ended')
   const [traits, setTraits] = useState<string[]>([])
+  const [personalityNotes, setPersonalityNotes] = useState('')
   const [initiative, setInitiative] = useState(3)
   const [pacing, setPacing] = useState('Slow-burn')
   const [narrationStyle, setNarrationStyle] = useState('Balanced')
@@ -101,6 +103,34 @@ export function RoleplayProfileForm() {
     setTraits((previous) => previous.includes(trait)
       ? previous.filter((item) => item !== trait)
       : [...previous, trait])
+  }
+
+  function applyGymCharacterStarter() {
+    const seed = createRandomGymCharacterSeed()
+    setName(seed.name)
+    setTitle(seed.title)
+    setDescription(seed.description)
+    setPortraitUrl('')
+    setPortraitFileName('')
+    setAge('')
+    setGender('')
+    setPronouns('')
+    setOccupation(seed.occupation)
+    setAppearance(seed.appearance)
+    setTraits(seed.traits)
+    setPersonalityNotes(seed.personality)
+    setRole(seed.role)
+    setRelationship(seed.relationship)
+    setInitiative(seed.initiative)
+    setVoiceStyle(seed.voiceStyle)
+    setBackstory('')
+    setKeyMemories('')
+    setScenario(seed.scenario)
+    setGreeting(seed.greeting)
+    setExampleDialogue('')
+    setTagsText(seed.tags.join(', '))
+    setAdultConfirmation(false)
+    setError(null)
   }
 
   async function saveCharacter(event: FormEvent<HTMLFormElement>) {
@@ -163,7 +193,7 @@ export function RoleplayProfileForm() {
         species: species.trim() || undefined,
         occupation: occupation.trim() || undefined,
         appearance: appearance.trim() || undefined,
-        personality: traits.length ? traits.join(', ') : undefined,
+        personality: [traits.length ? traits.join(', ') : '', personalityNotes.trim()].filter(Boolean).join('. ') || undefined,
         backstory: backstory.trim() || undefined,
         scenario: scenario.trim() || undefined,
         greeting: greeting.trim() || undefined,
@@ -244,6 +274,19 @@ export function RoleplayProfileForm() {
         <p className="eyebrow">CHARACTER STUDIO · ADULT FICTION ONLY</p>
         <h1>Build someone who feels real.</h1>
         <p className="intro">Define the role, rhythm, voice, and boundaries once. Nibhrito will carry those instructions into every reply.</p>
+      </section>
+
+      <section className="character-template-panel" aria-label="Gym and fitness character starter dataset">
+        <div className="character-template-copy">
+          <p className="eyebrow">STARTER DATASET · HUGGING FACE</p>
+          <h2>Gym &amp; fitness character</h2>
+          <p>Fill in a randomized name, appearance, personality, training setting, and opening line. Every field stays editable. Age and adult confirmation are intentionally left for you to set.</p>
+          <p className="character-template-source">Adapted from the <a href={GYM_CHARACTER_DATASET_SOURCE.url} target="_blank" rel="noreferrer">DeepSite Project on Hugging Face</a>.</p>
+        </div>
+        <button className="character-template-button" type="button" onClick={applyGymCharacterStarter}>
+          <span aria-hidden="true">⚄</span>
+          Randomize gym character
+        </button>
       </section>
 
       {connectionRequired ? (
@@ -380,6 +423,11 @@ export function RoleplayProfileForm() {
                   <button key={trait} type="button" className={'character-chip' + (traits.includes(trait) ? ' is-active' : '')} aria-pressed={traits.includes(trait)} onClick={() => toggleTrait(trait)}>{trait}</button>
                 ))}
               </div>
+            </label>
+            <label className="character-field character-field-wide">
+              <span>Personality &amp; behavior notes <em>optional</em></span>
+              <textarea value={personalityNotes} onChange={(event) => setPersonalityNotes(event.target.value)} rows={3} maxLength={4000} placeholder="Distinctive habits, motivations, temperament, and the way they respond to other people…" />
+              <span className="character-help">These notes are saved alongside the selected personality traits.</span>
             </label>
           </div>
         </section>
