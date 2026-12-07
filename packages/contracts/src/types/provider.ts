@@ -10,6 +10,7 @@ export interface ProviderConfig {
   name: string
   adapter: string
   endpoint?: string | null
+  model?: string | null
   isDefault: boolean
   isEnabled: boolean
 }
