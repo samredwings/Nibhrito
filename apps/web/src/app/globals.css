@@ -300,3 +300,28 @@ footer { margin: 64px 0 30px; padding-top: 20px; border-top: 1px solid var(--lin
   .character-card { padding: 17px; }
   .character-success { margin: 54px auto; }
 }
+/* Multi-character conversation creation: two profiles by default, one to four supported. */
+.create-panel { width: min(640px, calc(100% - 32px)); margin: 38px auto; padding: clamp(20px, 4vw, 34px); border: 1px solid var(--line); border-radius: 18px; background: color-mix(in srgb, var(--panel) 94%, transparent); box-shadow: 0 18px 48px #0004; }
+.create-panel h1 { margin: 12px 0; font-size: clamp(32px, 6vw, 46px); }
+.create-panel > .intro { margin-bottom: 24px; font-size: 14px; }
+.create-form { display: grid; gap: 10px; }
+.create-form > label, .create-character-card label { color: #cbd6c7; font-size: 12px; font-weight: 600; }
+.create-form > input, .create-form > select, .create-character-card input, .create-character-card textarea { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 9px; padding: 12px; outline: none; background: #101510; color: var(--text); font: inherit; font-size: 14px; }
+.create-form > input:focus, .create-form > select:focus, .create-character-card input:focus, .create-character-card textarea:focus { border-color: var(--accent); }
+.create-cast-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
+.create-cast-heading strong, .create-cast-heading span { display: block; }
+.create-cast-heading strong { color: var(--text); font-size: 13px; }
+.create-cast-heading div > span { margin-top: 4px; color: var(--muted); font-size: 10px; }
+.create-cast-count { flex: 0 0 auto; padding: 5px 9px; border: 1px solid #53634e; border-radius: 99px; color: var(--accent); font-size: 10px; }
+.create-character-list { display: grid; gap: 12px; }
+.create-character-card { position: relative; display: grid; gap: 8px; min-width: 0; margin: 0; padding: 14px; border: 1px solid #3a463a; border-radius: 12px; }
+.create-character-card legend { padding: 0 7px; color: var(--accent); font-size: 11px; font-weight: 700; }
+.create-character-card textarea { resize: vertical; line-height: 1.5; }
+.remove-character-button { justify-self: end; margin-top: -20px; padding: 5px 8px; border: 1px solid #596458; border-radius: 7px; background: transparent; color: #c8d0c5; font: inherit; font-size: 10px; cursor: pointer; }
+.add-character-button { justify-self: start; min-height: 36px; padding: 0 12px; border: 1px solid #52634e; border-radius: 9px; background: transparent; color: var(--accent); font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; }
+.add-character-button:disabled, .remove-character-button:disabled { opacity: .4; cursor: not-allowed; }
+.create-form > .primary-button { min-height: 44px; margin-top: 8px; border: 0; border-radius: 10px; background: var(--accent); color: #172117; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.create-form > .primary-button:disabled { opacity: .42; cursor: not-allowed; }
+.create-form .form-error { margin: 0; color: #e7a09a; font-size: 12px; }
+.cr-runtime-party-size { margin: 3px 0 0; color: #849987; font-size: 10px; }
+@media (max-width: 560px) { .create-panel { margin: 18px auto; } .create-cast-heading { align-items: flex-start; } }

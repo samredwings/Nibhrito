@@ -378,3 +378,34 @@ were required.
 - `pnpm build` — passed; all 10 workspace build tasks, including Next.js static export.
 - `pnpm test` — passed against disposable PostgreSQL 16; 125 tests across API (45), context engine (27), AI providers (13), contracts (5), embeddings (3), and web (32).
 - `git diff --check` — passed.
+
+
+## Batch 2.9 — Three-person conversation start and scene cast handoff (2026-12-07)
+
+The new-conversation flow now starts with two adult character profiles, making a
+three-person cast with the player. Users can add or remove profiles (one to four
+character profiles total); each profile requires a name and an integer age from
+18 to 150. All profiles are created and attached to one session through the
+existing multi-character session API. No schema or migration changes were needed.
+
+The F-11 embedded Three.js runtime now receives the Nibhrito character count as
+`partnerCount`. The player is implicit in the imported runtime, so two character
+profiles produce `partnerCount=2` and a three-person scene. The launcher shows
+the total party size and blocks casts outside the runtime's one-to-four partner
+range rather than silently dropping participants. Existing adult eligibility,
+scene-consent, and likeness-consent gates remain required.
+
+### Verification
+
+- Web tests: 45 passed across 4 files, including default two-profile creation,
+  cast validation, multi-character record creation, session handoff, and runtime
+  partner-count mapping.
+- Full workspace tests: passed against disposable PostgreSQL 16; API 45,
+  context engine 28, AI providers 13, contracts 5, embeddings 3, and web 45.
+- `pnpm typecheck` — passed; 14 Turbo tasks.
+- `pnpm lint` — passed; no warnings or errors.
+- `pnpm build` — passed; 10 workspace build tasks.
+- API seed run twice — passed; row counts remained `[2,2,1,1,2,1,3]`.
+- `git diff --check` — passed.
+- Mobile browser smoke test at 390px — cast editor rendered with two default
+  profile cards and the expected three-person count; no application errors.

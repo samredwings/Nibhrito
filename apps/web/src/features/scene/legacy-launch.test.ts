@@ -1,7 +1,23 @@
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
-import { canLaunchLegacyCarnalRoulette } from './legacy-launch'
+import { buildLegacyCarnalRouletteUrl, canLaunchLegacyCarnalRoulette } from './legacy-launch'
+
+describe('buildLegacyCarnalRouletteUrl', () => {
+  it('maps two Nibhrito character profiles to two runtime partners (three people including the player)', () => {
+    expect(buildLegacyCarnalRouletteUrl(5, 2)).toBe('/carnal-roulette/index.html?intensity=5&partnerCount=2')
+  })
+
+  it('preserves the supported one-to-four partner range', () => {
+    expect(buildLegacyCarnalRouletteUrl(3, 1)).toBe('/carnal-roulette/index.html?intensity=3&partnerCount=1')
+    expect(buildLegacyCarnalRouletteUrl(8, 4)).toBe('/carnal-roulette/index.html?intensity=8&partnerCount=4')
+  })
+
+  it('refuses an empty or oversized cast instead of silently dropping characters', () => {
+    expect(buildLegacyCarnalRouletteUrl(5, 0)).toBeNull()
+    expect(buildLegacyCarnalRouletteUrl(5, 5)).toBeNull()
+  })
+})
 
 describe('canLaunchLegacyCarnalRoulette', () => {
   it('allows the original runtime only after adult eligibility and both explicit consent gates', () => {
@@ -28,6 +44,13 @@ describe('imported Carnal Roulette runtime baseline', () => {
   const assetLoader = readFileSync('public/carnal-roulette/js/asset-loader.js', 'utf8')
   const stage = readFileSync('src/features/scene/CarnalRouletteStage.tsx', 'utf8')
   const adapter = readFileSync('public/carnal-roulette/js/legacy-runtime-adapter.js', 'utf8')
+
+  it('passes the actual Nibhrito character count into the legacy partner-count query parameter', () => {
+    expect(stage).toContain('buildLegacyCarnalRouletteUrl(launchIntensity, participantCount)')
+    expect(stage).toContain('participantCount + 1')
+    expect(readFileSync('src/app/sessions/view/page.tsx', 'utf8')).toContain('participantCount={session?.participants?.length ?? 0}')
+    expect(readFileSync('public/carnal-roulette/js/app.js', 'utf8')).toContain("params.get('partnerCount')")
+  })
 
   it('keeps the supplied asset pipeline, body mapping, scene choices, multi-partner settings and VR entry', () => {
     for (const marker of ['asset-pipeline', 'body-part-panel', 'scene-type', 'partner-count-selector', 'round-duration', 'kink-toggles', 'btn-enter-vr']) expect(html).toContain(marker)
@@ -71,7 +94,7 @@ describe('Nibhrito runtime bridge', () => {
   const runtimeApp = readFileSync('public/carnal-roulette/js/app.js', 'utf8')
 
   it('embeds the original standalone runtime instead of synthesizing replacement clothed avatars', () => {
-    expect(stage).toContain('/carnal-roulette/index.html')
+    expect(stage).toContain('buildLegacyCarnalRouletteUrl')
     expect(stage).toContain('iframe')
     expect(stage).not.toContain('CapsuleGeometry')
     expect(stage).not.toContain('createAvatar(')

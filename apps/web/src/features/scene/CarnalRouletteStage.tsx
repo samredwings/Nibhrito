@@ -6,12 +6,13 @@ import {
   getCarnalRouletteStagePresentation,
   type CarnalRoulettePhase,
 } from './carnal-roulette-stage'
-import { canLaunchLegacyCarnalRoulette } from './legacy-launch'
+import { buildLegacyCarnalRouletteUrl, canLaunchLegacyCarnalRoulette } from './legacy-launch'
 
 interface CarnalRouletteStageProps {
   phase: CarnalRoulettePhase
   intensity: number
   participantNames: string[]
+  participantCount: number
   adultCastEligible: boolean
   consentConfirmed: boolean
   busy?: boolean
@@ -25,6 +26,7 @@ export function CarnalRouletteStage({
   phase,
   intensity,
   participantNames,
+  participantCount,
   adultCastEligible,
   consentConfirmed,
   busy = false,
@@ -40,12 +42,12 @@ export function CarnalRouletteStage({
   const [draftIntensity, setDraftIntensity] = useState(intensity)
   const stage = useMemo(() => getCarnalRouletteStagePresentation(phase, intensity), [phase, intensity])
   useEffect(() => setDraftIntensity(intensity), [intensity])
+  const runtimeUrl = buildLegacyCarnalRouletteUrl(launchIntensity, participantCount)
   const canLaunch = canLaunchLegacyCarnalRoulette({
     adultCastEligible,
     sceneConsentConfirmed: consentConfirmed,
     likenessConsentConfirmed: likenessConsent,
-  })
-  const runtimeUrl = `/carnal-roulette/index.html?intensity=${launchIntensity}`
+  }) && runtimeUrl !== null
   const syncIntensity = useCallback(() => iframeRef.current?.contentWindow?.postMessage({ namespace: 'nibhrito-carnal-roulette', version: 1, type: 'scene-intensity', intensity: stage.intensity }, window.location.origin), [stage.intensity])
   useEffect(() => { if (runtimeLaunched) syncIntensity() }, [runtimeLaunched, stage.intensity, syncIntensity])
 
@@ -56,6 +58,7 @@ export function CarnalRouletteStage({
           <span className="cr-eyebrow">CARNAL ROULETTE VR · ORIGINAL MODULE</span>
           <h3>Interactive adult scene</h3>
           <p className="cr-runtime-participants">Nibhrito cast: {participantNames.filter(Boolean).join(' · ') || 'Adult fictional cast'}</p>
+          {participantCount > 0 && participantCount <= 4 ? <p className="cr-runtime-party-size">Party size: {participantCount + 1} total — you and {participantCount} character {participantCount === 1 ? 'partner' : 'partners'}</p> : null}
         </div>
         <span className="cr-live-pill"><i /> {runtimeLaunched ? 'GAME ACTIVE' : 'READY TO ENTER'}</span>
       </header>
@@ -76,6 +79,7 @@ export function CarnalRouletteStage({
           </div>
           {!adultCastEligible ? <p className="scene-warning">The Nibhrito session must verify every cast profile as 18+ before the imported module can be opened.</p> : null}
           {!consentConfirmed ? <p className="scene-warning">The persisted Nibhrito scene consent is missing. Start/confirm the scene in Nibhrito first.</p> : null}
+          {runtimeUrl === null ? <p className="scene-warning">The original runtime supports one to four character partners. This session currently has {participantCount}; adjust the Nibhrito cast before launching it.</p> : null}
           <label className="cr-launch-consent">
             <input type="checkbox" checked={likenessConsent} onChange={(event) => setLikenessConsent(event.target.checked)} />
             I have permission to use every uploaded adult character image/model in this private scene, and all depicted participants consent to the configured activities.
@@ -97,7 +101,7 @@ export function CarnalRouletteStage({
           <iframe
             className="cr-legacy-runtime"
             ref={iframeRef}
-            src={runtimeUrl}
+            src={runtimeUrl ?? undefined}
             onLoad={syncIntensity}
             title="Original Carnal Roulette VR adult scene module"
             sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-orientation-lock allow-presentation allow-downloads"

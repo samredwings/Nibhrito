@@ -7,13 +7,13 @@ import { api, setPin, type ChatMessage, type SessionSummary, type IntimateSceneP
 import { getApiBaseUrl, isApiConnectionError } from '../../../lib/api-config'
 import ApiConnectionForm from '../../../components/network/ApiConnectionForm'
 import { CarnalRouletteStage } from '../../../features/scene/CarnalRouletteStage'
+import { createCharacterCast, createInitialCharacterDrafts, isValidCharacterDrafts, type CharacterDraft } from '../../../features/scene/character-cast'
 
 function CreateConversation() {
   const router = useRouter()
   const [pin, setPinValue] = useState('')
-  const [name, setName] = useState('')
-  const [age, setAge] = useState('18')
-  const [personality, setPersonality] = useState('')
+  const [characters, setCharacters] = useState<CharacterDraft[]>(createInitialCharacterDrafts())
+  const nextCharacterKey = useRef(3)
   const [title, setTitle] = useState('A new story')
   const [language, setLanguage] = useState('en')
   const [busy, setBusy] = useState(false)
@@ -25,13 +25,14 @@ function CreateConversation() {
   }, [])
 
   async function createConversation() {
-    if (!pin || !name.trim() || busy) return
+    if (!pin || !isValidCharacterDrafts(characters) || busy) return
     setBusy(true)
     setError(null)
     setPin(pin)
     try {
-      const character = await api.createCharacter({ name: name.trim(), age: Number(age), personality: personality.trim() || undefined, language })
-      const session = await api.createSession({ title: title.trim() || `A story with ${character.name}`, mode: 'CHARACTER_FIRST', language, characterIds: [character.id] })
+      const characterIds = await createCharacterCast(characters, language, api.createCharacter)
+      const castNames = characters.map((character) => character.name.trim())
+      const session = await api.createSession({ title: title.trim() || `A story with ${castNames.join(' and ')}`, mode: 'CHARACTER_FIRST', language, characterIds })
       router.push(`/sessions/view/index.html?id=${encodeURIComponent(session.id)}`)
     } catch (cause) {
       if (isApiConnectionError(cause)) {
@@ -49,29 +50,56 @@ function CreateConversation() {
     void createConversation()
   }
 
+  function updateCharacter(key: string, field: 'name' | 'age' | 'personality', value: string) {
+    setCharacters((current) => current.map((character) => character.key === key ? { ...character, [field]: value } : character))
+  }
+
+  function addCharacter() {
+    if (characters.length >= 4) return
+    const key = `character-${nextCharacterKey.current++}`
+    setCharacters((current) => [...current, { key, name: '', age: '18', personality: '' }])
+  }
+
+  function removeCharacter(key: string) {
+    setCharacters((current) => current.length > 1 ? current.filter((character) => character.key !== key) : current)
+  }
+
   return (
     <main className="shell">
       <header className="topbar"><Link className="brand" href="/">Nibhrito</Link><span className="local-label">PRIVATE · LOCAL-FIRST</span></header>
       <section className="create-panel">
         <p className="eyebrow">BEGIN A NEW STORY</p>
-        <h1>Who will join you?</h1>
-        <p className="intro">Create your first character and give this conversation a place to begin.</p>
+        <h1>Build your cast</h1>
+        <p className="intro">Start with a three-person story: you and two adult characters. Add or remove character profiles to create a cast of up to five people.</p>
         {connectionRequired ? <ApiConnectionForm message="The app needs a reachable API server before it can create a conversation. Enter your computer’s LAN address, or use HTTPS for a hosted server." onConnected={() => { setConnectionRequired(false); void createConversation() }} /> : null}
         <form className="create-form" onSubmit={create}>
           <label htmlFor="pin">Local PIN</label>
           <input id="pin" type="password" autoComplete="current-password" value={pin} onChange={(event) => setPinValue(event.target.value)} required />
-          <label htmlFor="character-name">Character name</label>
-          <input id="character-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={200} required placeholder="e.g. Mira" />
-          <label htmlFor="character-age">Character age <span>(18+)</span></label>
-          <input id="character-age" type="number" min={18} max={150} step={1} value={age} onChange={(event) => setAge(event.target.value)} required />
-          <label htmlFor="personality">Personality <span>(optional)</span></label>
-          <textarea id="personality" value={personality} onChange={(event) => setPersonality(event.target.value)} rows={3} placeholder="A few words about who they are…" />
+          <div className="create-cast-heading">
+            <div><strong>Character profiles</strong><span>The player is counted separately from these partners.</span></div>
+            <span className="create-cast-count">{characters.length + 1} people</span>
+          </div>
+          <div className="create-character-list">
+            {characters.map((character, index) => (
+              <fieldset className="create-character-card" key={character.key}>
+                <legend>Character {index + 1}</legend>
+                {characters.length > 1 ? <button className="remove-character-button" type="button" onClick={() => removeCharacter(character.key)} aria-label={`Remove character ${index + 1}`} disabled={busy}>Remove</button> : null}
+                <label htmlFor={`character-name-${character.key}`}>Name</label>
+                <input id={`character-name-${character.key}`} value={character.name} onChange={(event) => updateCharacter(character.key, 'name', event.target.value)} maxLength={200} required placeholder={index === 0 ? 'e.g. Mira' : 'e.g. Arin'} />
+                <label htmlFor={`character-age-${character.key}`}>Age <span>(18+)</span></label>
+                <input id={`character-age-${character.key}`} type="number" min={18} max={150} step={1} value={character.age} onChange={(event) => updateCharacter(character.key, 'age', event.target.value)} required />
+                <label htmlFor={`character-personality-${character.key}`}>Personality <span>(optional)</span></label>
+                <textarea id={`character-personality-${character.key}`} value={character.personality} onChange={(event) => updateCharacter(character.key, 'personality', event.target.value)} rows={2} placeholder="A few words about who they are…" />
+              </fieldset>
+            ))}
+          </div>
+          <button className="add-character-button" type="button" onClick={addCharacter} disabled={busy || characters.length >= 4}>＋ Add character {characters.length >= 4 ? '(maximum reached)' : ''}</button>
           <label htmlFor="session-title">Conversation title</label>
           <input id="session-title" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={300} required />
           <label htmlFor="language">Language</label>
           <select id="language" value={language} onChange={(event) => setLanguage(event.target.value)}><option value="en">English</option><option value="bn">বাংলা</option></select>
           {error ? <p className="form-error" role="alert">{error}</p> : null}
-          <button className="primary-button" type="submit" disabled={busy || !pin || !name.trim() || !age || Number(age) < 18 || Number(age) > 150}>{busy ? 'Creating…' : 'Create conversation'}</button>
+          <button className="primary-button" type="submit" disabled={busy || !pin || !isValidCharacterDrafts(characters)}>{busy ? 'Creating…' : 'Create conversation'}</button>
         </form>
       </section>
     </main>
@@ -192,6 +220,7 @@ function Conversation({ sessionId }: { sessionId: string }) {
             phase={scene.sceneState!.phase}
             intensity={scene.sceneState!.intensity}
             participantNames={session?.participants?.map((person) => person.displayName) ?? []}
+            participantCount={session?.participants?.length ?? 0}
             adultCastEligible={scene.adultCastEligible === true}
             consentConfirmed={scene.sceneState?.consentConfirmed === true}
             busy={sceneBusy}
