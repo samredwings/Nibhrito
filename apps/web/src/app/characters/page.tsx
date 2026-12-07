@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api, setPin, type CharacterSummary, type SessionMode } from '../../lib/api'
 import { isApiConnectionError } from '../../lib/api-config'
 import ApiConnectionForm from '../../components/network/ApiConnectionForm'
+import { getPrivateLibraryCharacters } from '../../features/character/character-library'
 
 export default function CharacterLibraryPage() {
   const [characters, setCharacters] = useState<CharacterSummary[]>([])
@@ -27,7 +28,7 @@ export default function CharacterLibraryPage() {
     setError(null)
     try {
       setPin(pin.trim())
-      setCharacters(await api.listCharacters())
+      setCharacters(getPrivateLibraryCharacters(await api.listCharacters()))
       setConnectionRequired(false)
     } catch (cause) {
       if (isApiConnectionError(cause)) setConnectionRequired(true)
