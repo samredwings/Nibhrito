@@ -168,6 +168,23 @@ describe('provider selection', () => {
     }
   })
 
+  it('prefers the persisted OpenRouter model over the API-host fallback', async () => {
+    const fetchMock = vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit) => new Response('data: [DONE]\n\n', { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    try {
+      const configured = createConfiguredProvider(
+        { ...config('openrouter', true, 'OPENROUTER'), endpoint: null, model: 'google/gemma-4-26b-a4b-it:free' },
+        { OPENROUTER_API_KEY: 'fixture-openrouter-secret', OPENROUTER_MODEL: 'fallback/model' },
+      )
+      fetchMock.mockResolvedValueOnce(new Response('data: [DONE]\n\n', { status: 200 }))
+      const events = []
+      for await (const event of configured.generate({ model: 'test', messages: [{ role: 'user', content: 'hello' }] })) events.push(event)
+      const requestBody = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body ?? '{}'))
+      expect(requestBody.model).toBe('google/gemma-4-26b-a4b-it:free')
+      expect(events).toContainEqual({ type: 'done' })
+    } finally { vi.unstubAllGlobals() }
+  })
+
   it('reports OpenRouter unavailable until both the server key and model are configured', async () => {
     const configured = createConfiguredProvider(
       { ...config('openrouter', true, 'OPENROUTER'), endpoint: null },
