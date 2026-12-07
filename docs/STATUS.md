@@ -1,297 +1,4 @@
-# Nibhrito Build Status
-
-## Batch 2.2 automated checks
-
-| Command | What it proves |
-|---|---|
-| `pnpm typecheck` | Types across every workspace package. |
-| `pnpm build` | Package, API, and Next.js production builds. |
-| `pnpm test` | Workspace unit suites plus the database-backed chat loop. |
-| `DATABASE_URL="postgresql://nibhrito:nibhrito@localhost:5432/nibhrito_test?schema=public" pnpm --filter @nibhrito/api test` | The create-character → create-session-with-cast → send-message → read-message loop, including invalid character, missing participant, and wrong PIN paths against disposable PostgreSQL. |
-| `pnpm --filter @nibhrito/api db:seed` (run twice) | Creates the sample characters, lore, memories, cast-attached session, scene state, and provider defaults without duplicating records. The seed command generates Prisma Client before executing. |
-
-## Known gaps / explicit deferrals (Batch 2.2)
-
-- Response streaming is implemented with SSE and delivered over `fetch`; `EventSource` was rejected because it cannot send the PIN header.
-- Corpus retrieval is still an empty list. `@nibhrito/bengali-corpus`, `@nibhrito/domain`, `@nibhrito/media` and `@nibhrito/speech` remain stubs.
-- Provider selection resolves at runtime, but per-provider model choice is still environment-driven rather than stored per profile.
-- PIN auth uses scrypt with in-process throttling. It is adequate for a single local user and is not a hardened multi-user authentication system.
-- Voice, video, image generation, appearance consistency, export/import and the job system remain unimplemented.
-
-## Batch 2.2 CI evidence
-
-- [T-09 full workspace gate: typecheck, build, and tests passed](https://github.com/samredwings/Nibhrito/actions/runs/46287678479).
-- [T-10 disposable-PostgreSQL seed command ran twice successfully](https://github.com/samredwings/Nibhrito/actions/runs/46287678479).
-- The workflow also runs the explicit API integration command against the disposable `nibhrito_test` database.
-- Seed idempotency is checked by comparing character, memory, lore, session, participant, scene-state, and provider row counts before and after the second seed run.
-
-## Re-audit verification (2026-11-30)
-
-The re-audit report was checked against the current `main` tree at
-`2c168c66` and the follow-up verification commits. The following items were
-already implemented in that tree; an end-to-end regression test now protects
-the session-scoped streaming path:
-
-- Route chain: `app.ts` mounts `routes/index.ts` under `/api`;
-  `routes/index.ts` mounts `sessions.ts` under `/sessions`; and
-  `sessions.ts` mounts the merge-params messages router at
-  `/:sessionId/messages`. The public API path is
-  `/api/sessions/:sessionId/messages`.
-- Streaming: `messages.ts` calls `openSse(res)` for
-  `Accept: text/event-stream` and emits named `token`, `done`, and
-  `error` events. JSON remains available to non-streaming callers.
-- Cancellation: the route owns an `AbortController`, aborts generation on an
-  incomplete request or disconnected response, and passes its signal to the
-  provider.
-- Continuity: successful assistant persistence triggers `refreshSummary`;
-  memory retrieval uses `memoryRetriever` with a scoped-query fallback;
-  response metadata includes injected memory and lore IDs.
-- Provider errors: `packages/ai-providers/src/errors.ts` contains
-  `SECRET_PATTERNS`, `redact()`, and `mapHttpStatusToError()`.
-- Contract names: the Zod schema exports inferred payload names, while the
-  canonical `SessionCreateInput` and `SessionUpdateInput` interfaces are in
-  `packages/contracts/src/types/session.ts`. Duplicate barrel exports were
-  avoided rather than introducing shadowing type aliases.
-
-The following database-backed CI run passed, including the new
-session-scoped SSE end-to-end test, typecheck, build, full tests, seed
-idempotency, and the explicit API integration command:
-
-- [Re-audit verification on `e7b8945`: all verification steps passed](https://github.com/samredwings/Nibhrito/actions/runs/46462317582).
-
-## Batch 2.2 commit evidence
-
-Output of `git log --oneline -11` on `main`:
-
-```text
-e7b8945 fix: avoid duplicate session contract exports
-fccddb5 refactor: give session input types distinct names
-779eafa test: verify session-scoped SSE chat end to end
-2c168c6 docs: include Batch 2.2 commit evidence
-d824b01 docs: link complete Batch 2.2 CI evidence
-8072313 docs: record seed idempotency assertion
-3074430 ci: assert seed reruns do not add database rows
-de09921 docs: record Batch 2.2 verification and deferrals
-0859afa ci: run the explicit database-backed API gate
-2fd0337 fix: preserve API dependency version
-420f9e6 fix: generate Prisma client before database seeding
-```
-
-## Batch 2.3 re-audit verification (2026-12-01)
-
-The live repository was cloned and verified on the existing `main` branch at
-`99410441aa918f429ba5ec0587f3cb9056b71506` (the same HEAD recorded by the
-Batch 2.3 work order). GitHub reported one branch (`main`) and no open pull
-requests. The clone was clean before verification. No application code was
-changed during this audit.
-
-The following checks passed locally against that exact source tree:
-
-| Command / check | Result |
-|---|---|
-| `pnpm install --frozen-lockfile` | Passed; lockfile unchanged. |
-| `pnpm typecheck` | Passed; 14 Turbo tasks. |
-| `pnpm build` | Passed; all 10 workspace package builds, including the Next.js production build. |
-| `pnpm lint` | Passed; API and web lint tasks, no warnings or errors. |
-| `pnpm test` | Passed; 15 Turbo tasks. API: 7 files / 28 tests; contracts: 1 / 4; context engine: 5 / 18; embeddings: 1 / 3; AI providers: 4 / 13. |
-| `pnpm --filter @nibhrito/api test` | Passed separately; 7 files / 28 tests, including session-scoped JSON/SSE chat and PIN-auth coverage. |
-| API seed run twice | Passed; character, memory, lore, session, participant, scene-state and provider row counts remained `[2,2,1,1,2,1,3]`. |
-| `git diff --check` | Passed. |
-
-The database-backed checks used a disposable PostgreSQL 16 database and the
-repository's existing migrations. The production build added `dist/types` to
-`apps/web/tsconfig.json`; that generated-only edit was discarded and is not
-part of this status update.
-
-### Corpus retrieval prerequisite (not implemented)
-
-The context engine already accepts `CorpusChunk[]` and has a `CORPUS` prompt
-slot, and the shared contracts define `CorpusDocument`, `CorpusChunk` and
-`CorpusSearchResult`. However, the current checkout has no corpus Prisma model
-or migration, no persisted corpus repository, no ingestion path, and no corpus
-search/index implementation. `packages/bengali-corpus/src/index.ts` remains an
-empty placeholder, while the message route still supplies `corpusChunks: []`.
-The embeddings package currently provides memory retrieval primitives, not a
-persisted corpus index. Therefore there is no existing source or search method
-to wire into the context assembler safely.
-
-Corpus retrieval remains **deferred / not integrated**. The smallest design
-prerequisite for approval is to establish (1) the corpus owner/scope contract
-(for example, the owner-controlled library and how documents are made available
-to a character or session), (2) persisted `CorpusDocument` and ordered
-`CorpusChunk` records containing normalized text and language/tag metadata,
-and (3) a deterministic bounded search strategy. PostgreSQL full-text search
-is a dependency-free first option; semantic retrieval would additionally need
-an explicit persisted embedding/index strategy. Once those choices and a real
-corpus source exist, a separate narrowly scoped task can wire retrieval into
-the existing `CORPUS` slot and test scope isolation, ordering, duplicate IDs,
-empty results and limits. No schema, endpoint, upload UI, dependency or
-retrieval behavior was added in Batch 2.3.
-
-
-## Batch 2.4 Android build lane (2026-12-01)
-
-### Implementation
-
-The Android SDK setup failure was reproduced in Android run #19. The action's
-default package list included the retired SDK package `tools`; its log ended
-with `Warning: Failed to find package 'tools'` and
-`sdkmanager` exit code 1. The workflow now explicitly passes
-`packages: platform-tools`. [Android run #21](https://github.com/samredwings/Nibhrito/actions/runs/46633131125)
-confirms that `android-actions/setup-android@v3` completes successfully and the
-dependency install step also passes.
-
-Next.js now uses `output: 'export'` with the existing `distDir: 'dist'`,
-`images.unoptimized: true` and `trailingSlash: true`. The routing choice is
-a single static query-string route, not a separate export-only build:
-`/sessions/view/index.html?id=<session-id>` opens an existing conversation,
-and `/sessions/view/index.html?id=new` opens the create-conversation form.
-The page reads the query string after hydration because Capacitor's local asset
-server serves nested static pages by their explicit `index.html` path; links
-that omit it remain on the home page on Android. This retains the existing
-chat component and API contracts while keeping the route statically exportable.
-
-The Capacitor packages are aligned to `6.2.3`:
-`@capacitor/core`, `@capacitor/android` and the new
-`@capacitor/cli` devDependency. Package scripts and the workflow use the
-workspace-local `pnpm exec cap` binary. The empty
-`apps/web/android/.gitkeep` marker is removed, `cap add android` no longer
-has `continue-on-error`, and CI verifies the required export files before
-calling Capacitor.
-
-### Android API address configuration
-
-The Android build accepts `NEXT_PUBLIC_API_URL` from the repository-level
-GitHub Actions variable at build time. When supplied, it must be an HTTP(S)
-URL ending in `/api` and must not be a loopback address. When it is absent,
-the native app does not fall back to localhost: it prompts the user to enter
-a reachable API address and stores that address on the device. For a
-physical-device build or device setup, use the API base address reachable
-from the phone, for example:
-
-```text
-http://<host-LAN-IP>:3001/api
-```
-
-Replace `<host-LAN-IP>` with the IPv4 address of the machine running the
-Nibhrito API on the same LAN/Wi-Fi as the device. Do not commit a personal IP
-to the repository.
-
-For packaging, the variable is optional: if it is unset, CI emits a warning
-and the Android app opens its server-connection form rather than embedding a
-loopback URL. The regular browser development fallback remains
-`http://localhost:3001/api`. Capacitor's Android WebView is configured to
-allow mixed-content requests for a user-configured HTTP LAN API; use HTTPS
-for hosted endpoints where possible. Keep the phone and API host on the same
-network when using a private LAN address.
-
-### Verification evidence
-
-| Check | Result |
-|---|---|
-| Local `pnpm typecheck` | Passed; 14 Turbo tasks. |
-| Local `pnpm lint` | Passed; API and web lint tasks, no warnings or errors. |
-| Local `pnpm build` | Passed; 10 workspace package builds and static Next.js export. |
-| Local `pnpm test` | Passed; 15 Turbo tasks, including API 7 files / 28 tests, context engine 18, contracts 4, embeddings 3, AI providers 13. |
-| Local `pnpm --filter @nibhrito/api test` | Passed separately; 7 files / 28 tests, including chat, SSE, PIN and database integration coverage. |
-| Export files | Present: `apps/web/dist/index.html` and `apps/web/dist/sessions/view/index.html`; both are copied into the generated Capacitor assets. |
-| Android route test | Installed APK opened `/sessions/view/index.html?id=new` and rendered the create-conversation form. Capacitor's route links now include the explicit nested `index.html` path. |
-| Android HTTP test | With `android.allowMixedContent: true`, WebView attempted `http://10.0.2.2:3001/api/sessions` and returned `ERR_CONNECTION_REFUSED` in this sandbox; it no longer returned `ERR_CLEARTEXT_NOT_PERMITTED`. The sandbox emulator could not reach its host API, so full API-backed creation remains unverified here. |
-| Local Capacitor CLI | `cap --version` reported `6.2.3`. |
-| Local `cap add android` | Passed from a clean target. |
-| Local `cap sync android` | Passed; both exported HTML files were copied into `android/app/src/main/assets/public`. |
-| Android CI SDK setup (run #21) | Passed; the log shows `packages: platform-tools`. |
-| Android CI dependency install (run #21) | Passed. |
-| Android CI API URL validation | Optional when packaging; if unset, the native app asks for a device-reachable API URL. Malformed explicitly supplied URLs still fail validation. |
-| Android CI run #25 / APK artifact | Passed; `app-debug.apk` verified at 3.9 MB and uploaded as `nibhrito-debug-apk` (artifact ID `15688290475`). |
-
-The follow-up Verify workflow completed successfully in [Verify run #79](https://github.com/samredwings/Nibhrito/actions/runs/47039303629): migration deploy, seed idempotency, typecheck, production build, workspace tests, and the explicit database-backed API integration command all passed. The Android APK build and artifact upload also passed in [Android run #25](https://github.com/samredwings/Nibhrito/actions/runs/47039303574). The previous Batch 2.3 corpus retrieval deferral remains unchanged. No corpus, character import, visual
-profile, speech, image-generation or job-system work is included in this batch.
-
-
-### Batch 2.4 packaging continuation
-
-The user deferred LAN API configuration and requested that the remaining Android packaging work proceed. `NEXT_PUBLIC_API_URL` remains optional for packaging; when absent, the native app prompts for a device-reachable API URL rather than embedding localhost. When supplied, scheme, loopback and `/api` validation remain enforced. The workflow still requires a nonempty `app-debug.apk` and uploads it with `if-no-files-found: error`. The runtime fix and local emulator evidence are recorded in the Android debug APK section below.
-
-
-### Android debug APK runtime fix (2026-12-03)
-
-The installed debug APK was reproduced on an Android 15 emulator. The initial
-request failed with `net::ERR_CLEARTEXT_NOT_PERMITTED` for
-`http://localhost:3001/api/sessions`; this showed that WebView mixed-content
-policy blocked the HTTP API call before it reached a server. A second issue
-was found in Capacitor's nested static routing: `/sessions/view?id=new` did
-not resolve to the exported nested page, while
-`/sessions/view/index.html?id=new` did. Home-page links and the post-create
-navigation now use the explicit static path. The new-conversation screen
-shows the API connection form when no native API URL is configured and
-recovers by retrying creation after a server address is saved.
-
-Capacitor is configured with `android.allowMixedContent: true` for
-user-configured local HTTP API addresses. The native API resolver rejects
-loopback build URLs and asks for a device-reachable server address; no
-personal IP is embedded. The generated Android project remains untracked
-because CI creates it with `cap add android`.
-
-| Runtime check | Result |
-|---|---|
-| `pnpm --filter @nibhrito/web typecheck` | Passed. |
-| `pnpm --filter @nibhrito/web exec vitest run src/lib/api-config.test.ts` | Passed; 6 tests. |
-| `pnpm typecheck` | Passed; 14 Turbo tasks. |
-| `pnpm --filter @nibhrito/web build` | Passed; static export generated. |
-| `cap sync android` + `./gradlew assembleDebug` | Passed. |
-| Debug APK install on Android 15 emulator | Passed; package installed and app launched. APK size: 3.9 MB. |
-| New conversation navigation | Passed; tapping the home link opened the create-conversation form. |
-| API connectivity | Mixed-content block resolved; sandbox emulator's request to the host API returned `ERR_CONNECTION_REFUSED`, so end-to-end character/session creation could not be verified in this environment. A real phone still needs the API host's LAN IP or an HTTPS API URL. |
-| `pnpm test` | API integration suite stopped at its safety guard because `DATABASE_URL` for a disposable test database was not provided. Other package suites passed. |
-
-The Batch 2.3 corpus retrieval deferral remains unchanged. No corpus schema,
-ingestion, retrieval, or unrelated feature work is included.
-
-
-
-### CI artifact evidence (2026-12-03)
-
-- Android runtime fix commit: [`f6b44d3065d14655a367e390e8a91386414c68c8`](https://github.com/samredwings/Nibhrito/commit/f6b44d3065d14655a367e390e8a91386414c68c8) (`fix(android): repair API connection and static routing`).
-- Batch 2.5 implementation commit: [`d5d19674d0caeb1ad6ad03b0f2b35f0db5f2827f`](https://github.com/samredwings/Nibhrito/commit/d5d19674d0caeb1ad6ad03b0f2b35f0db5f2827f). Verify run #85 and Android run #29 both completed successfully.
-- Batch 2.5 closeout commit: [`d723598cd86ed8e59868f7bc5c41fb94adfac5b0`](https://github.com/samredwings/Nibhrito/commit/d723598cd86ed8e59868f7bc5c41fb94adfac5b0). Verify run #86 completed successfully.
-
-## Batch 2.5 re-audit fixes (2026-12-04)
-
-Implemented the five ordered work orders from the 2026-12-03 re-audit at
-`8d8ca08210710b829e4b707928b39a70584e7fe3`. No new features or deferred gaps
-were included.
-
-| Work order | Change | Verification |
-|---|---|---|
-| F-01 / D-10 | Removed the duplicate `apps/web/src/app/sessions/page.tsx` route. Existing navigation uses the statically exported sessions view. | Web production build and lint passed. |
-| F-02 / D-01 | Centralized Prisma known-request error handling: `P2025` returns 404; `P2002` and `P2034` return 409. | Four database-backed missing-resource PATCH/DELETE regressions and API lint passed. |
-| F-03 / D-02 | Deduplicated `SceneState.presentIds` when a participant is added again. | Database-backed remove/re-add regression with a stale legacy entry passed. |
-| F-04 / D-03, D-04 | Renamed conflicting inferred schema types to `SendMessagePayload`, preserving schema value exports. | Type-only import coverage, contracts tests and workspace typecheck passed. |
-| F-05 / D-09 | Changed both CI workflows to use `pnpm install --frozen-lockfile`. | Frozen install passed with the checked-in lockfile unchanged. |
-
-### Batch 2.5 final verification
-
-- `pnpm install --frozen-lockfile` — passed.
-- `pnpm typecheck` — passed; 14 Turbo tasks.
-- `pnpm build` — passed; 10 workspace builds, including Next.js static export.
-- `pnpm test` — passed; 72 tests across 18 test files, including 33 API tests against disposable PostgreSQL.
-- API lint and web lint — passed.
-- `git diff --check` — passed.
-
-The low-severity O-01 observation remains unchanged: the API connection form
-validates URL format but does not check reachability before saving. The seven
-deferred gaps from the re-audit remain deferred.
-
-## Batch 2.6 repository audit and fixes (2026-12-04)
-
-The audit started from Batch 2.5 closeout commit
-`d723598cd86ed8e59868f7bc5c41fb94adfac5b0`. It found three behavior defects
-and two documentation issues.
-
-| Priority | Finding | Resolution |
-|---|---|---|
-| P0 | Wildcard CORS allowed browser origins outside the local app to invoke the unauthenticated first-run profile setup route. Omitting CORS response headers alone would not prevent the browser request from causing a side effect. | Added an exact-origin allowlist and request-level 403 rejection for untrusted `Origin` values. Defaults cover localhost development and Capacitor origins; separately hosted frontends can be listed with `NIBHRITO_CORS_ORIGINS`. Added regression tests for rejection and the Capacitor preflight path. |
+aders alone would not prevent the browser request from causing a side effect. | Added an exact-origin allowlist and request-level 403 rejection for untrusted `Origin` values. Defaults cover localhost development and Capacitor origins; separately hosted frontends can be listed with `NIBHRITO_CORS_ORIGINS`. Added regression tests for rejection and the Capacitor preflight path. |
 | P0 | Automatic provider recovery could switch from an unavailable local default to an enabled, healthy cloud provider, contrary to the product blueprint's explicit cloud opt-in requirement. | Automatic fallback now considers only local adapters configured with loopback endpoints. A cloud adapter or non-loopback Ollama endpoint is used only when explicitly requested or deliberately configured as the enabled default. Provider metadata marks loopback local endpoints as on-device and non-loopback or cloud endpoints as off-device. |
 | P1 | The persisted current user turn was placed in recent-history context and also sent as the provider's separate user message. | The context assembler keeps the current turn available for lore-depth positioning but omits it from the history block when it is separately sent as the user turn. |
 | P2 | README product-document links used names that do not exist in the repository; README also claimed a SQLite mobile fallback although the current Prisma datasource is PostgreSQL. | Corrected links to the tracked lowercase filenames and described PostgreSQL as the current Prisma database requirement. |
@@ -469,3 +176,57 @@ workspace is local-first and does not yet include a public character directory.
   sections rendered; no application errors (only the known missing favicon).
 - Mobile browser portrait-upload smoke test — passed; a PNG was compressed to
   WebP, previewed in the form and produced no page errors.
+
+## Batch 2.11 — Hybrid realistic scene preview (2026-12-07)
+
+Added the first optional visual layer to the existing F-11 scene experience. The
+existing conversation, roleplay context engine, saved character cards, memory,
+lorebook, API-persisted scene phase/intensity, consent decisions and imported
+Carnal Roulette runtime remain authoritative and unchanged.
+
+The active scene stage now includes a lazy-loaded Three.js environment preview
+with three selectable presets: modern bedroom, modern lounge and hotel suite.
+The preview uses generated PBR surface textures, ACES tone mapping, warm/daylight/
+cool lighting, a cinematic camera, pointer orbit and wheel zoom. Pixel ratio and
+shadow use are capped/adaptive. If WebGL initialization fails, a readable 2D
+fallback is shown and chat remains available. Renderer, texture, geometry,
+material and observer resources are disposed on unmount.
+
+Added a strict versioned Zod scene manifest. Environment, camera, lighting and
+quality values are enumerated; asset/character references are identifiers rather
+than URLs; positions are finite and bounded; props and character counts are
+capped. The current renderer draws the environment and lighting presets only.
+Prop and character model references are reserved contract fields, not yet a GLB
+asset loader. No generated dataset HTML/JavaScript is executed or bundled.
+
+Dataset evaluation and curation notes, architecture boundary, manifest contract,
+security requirements, renderer lifecycle, limitations and next asset-pipeline
+steps are documented in `docs/visual-scenes/README.md`.
+
+### Verification
+
+- New scene manifest and renderer integration tests: 10 passed.
+- Full web suite: 74 passed across 12 files (including the concurrently merged character starter-data tests).
+- Full API suite: 58 passed across 10 files (including the concurrently merged provider-controls coverage), using an isolated disposable
+  PostgreSQL 16 database; all 7 migrations applied successfully.
+- Context engine: 31 passed across 6 files.
+- AI providers: 13 passed; contracts: 8 passed; embeddings: 3 passed.
+- Full `pnpm test` — passed; 16 Turbo tasks.
+- `pnpm typecheck` — passed; 14 Turbo tasks.
+- `pnpm build` — passed; 10 workspace build tasks and static web export.
+- `pnpm lint` — passed; API and web lint tasks.
+- `git diff --check` — passed.
+- Browser smoke test: desktop 1280px and mobile 390px; canvas rendered in both
+  viewports with no application console errors. The existing missing favicon
+  still returns 404 and is unrelated to this visual layer.
+
+### Explicit follow-up work
+
+- Persist selected environment and scene layout when the product requirements
+  for user/session scene preferences are defined.
+- Build a private, validated asset registry and approved GLB loading pipeline.
+- Add realistic adult character models, rigging, facial expression and animation
+  only after licensing, asset ownership and likeness-consent rules are defined.
+- Add Android WebView/device-level GPU and thermal testing.
+- Resolve manifest `props` and `characters` references through a local/private
+  registry; do not introduce arbitrary remote asset URLs.

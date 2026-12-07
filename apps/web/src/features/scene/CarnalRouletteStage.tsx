@@ -7,6 +7,8 @@ import {
   type CarnalRoulettePhase,
 } from './carnal-roulette-stage'
 import { buildLegacyCarnalRouletteUrl, canLaunchLegacyCarnalRoulette } from './legacy-launch'
+import { RealisticScenePreview } from './RealisticScenePreview'
+import { createSceneManifest, SCENE_ENVIRONMENTS, type SceneEnvironment } from './scene-manifest'
 
 interface CarnalRouletteStageProps {
   phase: CarnalRoulettePhase
@@ -36,6 +38,8 @@ export function CarnalRouletteStage({
   onComplete,
 }: CarnalRouletteStageProps) {
   const [likenessConsent, setLikenessConsent] = useState(false)
+  const [environment, setEnvironment] = useState<SceneEnvironment>('modern-bedroom')
+  const sceneManifest = useMemo(() => createSceneManifest(environment), [environment])
   const [runtimeLaunched, setRuntimeLaunched] = useState(false)
   const [launchIntensity, setLaunchIntensity] = useState(intensity)
   const iframeRef = useRef<HTMLIFrameElement>(null)
@@ -62,6 +66,14 @@ export function CarnalRouletteStage({
         </div>
         <span className="cr-live-pill"><i /> {runtimeLaunched ? 'GAME ACTIVE' : 'READY TO ENTER'}</span>
       </header>
+
+      <div className="cr-realistic-scene-toolbar">
+        <label htmlFor="cr-environment-select">Environment</label>
+        <select id="cr-environment-select" value={environment} onChange={(event) => setEnvironment(event.target.value as SceneEnvironment)}>
+          {SCENE_ENVIRONMENTS.map((value) => <option key={value} value={value}>{value.replaceAll('-', ' ')}</option>)}
+        </select>
+      </div>
+      <RealisticScenePreview manifest={sceneManifest} />
 
       <div className="cr-stage-progress" aria-label={`Nibhrito scene progress ${stage.step} of 5`}>
         <div className="cr-stage-progress-fill" style={{ width: `${stage.progress}%` }} />
