@@ -58,6 +58,20 @@ describe.skipIf(!enabled)('provider configuration integration', () => {
     expect(row.isDefault).toBe(true)
     expect(row.health).toMatchObject({ status: 'unavailable' })
 
+    const openrouter = await prisma.providerConfig.create({
+      data: { name: `${suffix}-openrouter`, adapter: 'OPENROUTER', isEnabled: true },
+    })
+    const modelSelection = await request(app)
+      .patch(`/api/providers/${openrouter.id}/model`)
+      .send({ model: 'google/gemma-4-26b-a4b-it:free' })
+      .expect(200)
+    expect(modelSelection.body.data).toMatchObject({ id: openrouter.id, model: 'google/gemma-4-26b-a4b-it:free' })
+
+    await request(app)
+      .patch(`/api/providers/${openrouter.id}/model`)
+      .send({ model: 'not/a-supported-model' })
+      .expect(400)
+
     const health = await request(app).get('/api/providers/health').expect(200)
     expect(health.body.data).toMatchObject({
       provider: { id: 'fake', source: 'fake' },
