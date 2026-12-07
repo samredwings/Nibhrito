@@ -34,7 +34,7 @@ export async function createCharacterCast<T extends { id: string }>(
   createCharacter: (input: CharacterCreateInput) => Promise<T>,
 ): Promise<string[]> {
   if (!isValidCharacterDrafts(drafts)) {
-    throw new Error('Add one to four named adult character profiles (ages 18–150).')
+    throw new Error('Add one to four named character profiles with ages from 1 to 150.')
   }
 
   const created = await Promise.all(drafts.map((draft) => createCharacter({
