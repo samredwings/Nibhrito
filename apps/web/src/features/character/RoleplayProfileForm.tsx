@@ -5,7 +5,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import ApiConnectionForm from '../../components/network/ApiConnectionForm'
-import { api, setPin, type CharacterSummary } from '../../lib/api'
+import { api, type CharacterSummary } from '../../lib/api'
 import { getApiBaseUrl, isApiConnectionError } from '../../lib/api-config'
 import { buildRoleplayInstructions } from './roleplay-profile'
 import { isValidCharacterTags, parseCharacterTags } from './character-tags'
@@ -30,7 +30,6 @@ const INITIATIVE_LABELS = [
 
 export function RoleplayProfileForm() {
   const router = useRouter()
-  const [pin, setPinValue] = useState('')
   const [name, setName] = useState('')
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -136,10 +135,6 @@ export function RoleplayProfileForm() {
   async function saveCharacter(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError(null)
-    if (!pin.trim()) {
-      setError('Enter the local PIN for this Nibhrito workspace.')
-      return
-    }
     if (!Number.isInteger(Number(age)) || Number(age) < 18 || Number(age) > 150) {
       setError('Set the character’s age to 18 or older.')
       return
@@ -162,7 +157,6 @@ export function RoleplayProfileForm() {
     }
 
     setBusy(true)
-    setPin(pin.trim())
     try {
       const roleplayInstructions = buildRoleplayInstructions({
         role,
@@ -546,12 +540,8 @@ export function RoleplayProfileForm() {
           <div className="character-section-heading">
             <div><span className="character-step">08</span><div><h2>Save the character</h2><p>Profile instructions are stored with the character and included in future replies.</p></div></div>
           </div>
-          <label className="character-field">
-            <span>Local workspace PIN</span>
-            <input type="password" autoComplete="current-password" value={pin} onChange={(event) => setPinValue(event.target.value)} required placeholder="Your Nibhrito PIN" />
-          </label>
           {error ? <p className="character-error" role="alert">{error}</p> : null}
-          <button className="character-submit" type="submit" disabled={busy || portraitBusy || !name.trim() || !age || Number(age) < 18 || !adultConfirmation || !pin.trim() || !isValidCharacterTags(tags)}>
+          <button className="character-submit" type="submit" disabled={busy || portraitBusy || !name.trim() || !age || Number(age) < 18 || !adultConfirmation || !isValidCharacterTags(tags)}>
             {busy ? 'Saving profile…' : 'Save character profile →'}
           </button>
           <p className="character-footer-note">Your profile stays in your private Nibhrito workspace.</p>

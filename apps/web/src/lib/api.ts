@@ -5,21 +5,9 @@ function apiUrl(path: string): string {
   return `${getApiBaseUrl()}${path}`
 }
 
-let pinCache: string | null = null
-
-/** The local PIN lives in memory for this browser tab only. */
-export function setPin(pin: string): void {
-  pinCache = pin
-}
-
-export function getPin(): string {
-  return pinCache ?? ''
-}
-
 function requestHeaders(json = false): Record<string, string> {
   return {
     ...(json ? { 'content-type': 'application/json' } : {}),
-    ...(pinCache ? { 'x-local-pin': pinCache } : {}),
   }
 }
 

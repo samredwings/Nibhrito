@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { api, setPin, type CharacterSummary, type SessionMode } from '../../lib/api'
+import { api, type CharacterSummary, type SessionMode } from '../../lib/api'
 import { isApiConnectionError } from '../../lib/api-config'
 import ApiConnectionForm from '../../components/network/ApiConnectionForm'
 import { getPrivateLibraryCharacters } from '../../features/character/character-library'
@@ -16,7 +16,6 @@ export default function CharacterLibraryPage() {
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [launchMode, setLaunchMode] = useState<SessionMode>('CHARACTER_FIRST')
   const [launchBusy, setLaunchBusy] = useState(false)
-  const [pin, setPinValue] = useState('')
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -27,7 +26,6 @@ export default function CharacterLibraryPage() {
     setLoading(true)
     setError(null)
     try {
-      setPin(pin.trim())
       setCharacters(getPrivateLibraryCharacters(await api.listCharacters()))
       setConnectionRequired(false)
     } catch (cause) {
@@ -36,7 +34,7 @@ export default function CharacterLibraryPage() {
     } finally {
       setLoading(false)
     }
-  }, [pin])
+  }, [])
 
   useEffect(() => { void loadCharacters() }, [loadCharacters, retry])
 
@@ -78,7 +76,6 @@ export default function CharacterLibraryPage() {
   async function launchSelected() {
     if (!selectedCharacters.length || launchBusy) return
     setError(null)
-    setPin(pin.trim())
     if (launchMode !== 'CHARACTER_FIRST') {
       const params = new URLSearchParams({ id: 'new', mode: launchMode })
       selectedCharacters.forEach((character) => params.append('characterId', character.id))
@@ -116,8 +113,7 @@ export default function CharacterLibraryPage() {
         </div>
       </section>
       {connectionRequired ? <ApiConnectionForm message="Connect to your Nibhrito API to open your private character library." onConnected={() => setRetry((value) => value + 1)} /> : null}
-      <form className="pin-form character-library-pin" onSubmit={(event) => { event.preventDefault(); void loadCharacters() }}><label htmlFor="library-pin">Local workspace PIN</label><input id="library-pin" type="password" inputMode="numeric" autoComplete="current-password" value={pin} onChange={(event) => setPinValue(event.target.value)} placeholder="Enter your PIN" required/><button className="character-submit" type="submit">Unlock library →</button></form>
-      {error && !connectionRequired && !/pin|unauthorized/i.test(error) ? <p className="character-error" role="alert">{error}</p> : null}
+      {error && !connectionRequired ? <p className="character-error" role="alert">{error}</p> : null}
       {loading ? <p className="state">Loading your characters…</p> : null}
       {!loading && characters.length === 0 && !error ? <section className="character-library-empty"><span aria-hidden="true">✦</span><h2>Your cast starts here.</h2><p>Create your first character once. They will be ready for every story after that.</p><Link className="character-submit" href="/characters/new/">Create your first character →</Link></section> : null}
       {!loading && characters.length > 0 && filtered.length === 0 ? <p className="state">No characters match “{query}”. Try another search.</p> : null}

@@ -1,22 +1,9 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import request from 'supertest'
 import { createApp } from '../app'
 import { prisma } from '../lib/prisma'
 
 const app = createApp()
-const TEST_PIN = '482951'
-const PIN_HEADER = 'x-local-pin'
-const previousAuthMode = process.env.NIBHRITO_AUTH
-
-beforeAll(async () => {
-  process.env.NIBHRITO_AUTH = 'on'
-  await prisma.localProfile.deleteMany()
-  await request(app)
-    .post('/api/profile/setup')
-    .send({ pin: TEST_PIN, name: 'Integration Test' })
-    .expect(201)
-})
-
 beforeEach(async () => {
   await prisma.message.deleteMany()
   await prisma.sceneState.deleteMany()
@@ -29,16 +16,12 @@ beforeEach(async () => {
 })
 
 afterAll(async () => {
-  await prisma.localProfile.deleteMany()
-  if (previousAuthMode === undefined) delete process.env.NIBHRITO_AUTH
-  else process.env.NIBHRITO_AUTH = previousAuthMode
   await prisma.$disconnect()
 })
 
 async function createCharacter(name = 'Mira'): Promise<{ id: string; name: string }> {
   const response = await request(app)
     .post('/api/characters')
-    .set(PIN_HEADER, TEST_PIN)
     .send({
       name,
       language: 'bn',
@@ -56,7 +39,6 @@ async function createSession(characterId: string): Promise<{
 }> {
   const response = await request(app)
     .post('/api/sessions')
-    .set(PIN_HEADER, TEST_PIN)
     .send({
       title: 'Rain on the ghat',
       mode: 'CHARACTER_FIRST',
@@ -81,7 +63,6 @@ describe('the database-backed chat loop', () => {
     const second = await createCharacter('Second selection')
     const response = await request(app)
       .post('/api/sessions')
-      .set(PIN_HEADER, TEST_PIN)
       .send({
         title: 'An ensemble story',
         mode: 'ENSEMBLE_FIRST',
@@ -95,7 +76,6 @@ describe('the database-backed chat loop', () => {
 
     const reloaded = await request(app)
       .get(`/api/sessions/${response.body.data.id}`)
-      .set(PIN_HEADER, TEST_PIN)
       .expect(200)
 
     expect(reloaded.body.data.participants.map((participant: { characterId: string }) => participant.characterId))
@@ -104,13 +84,11 @@ describe('the database-backed chat loop', () => {
     const third = await createCharacter('Added later')
     await request(app)
       .post(`/api/sessions/${response.body.data.id}/participants`)
-      .set(PIN_HEADER, TEST_PIN)
       .send({ characterId: third.id })
       .expect(201)
 
     const afterAppend = await request(app)
       .get(`/api/sessions/${response.body.data.id}`)
-      .set(PIN_HEADER, TEST_PIN)
       .expect(200)
 
     expect(afterAppend.body.data.participants.map((participant: { characterId: string }) => participant.characterId))
@@ -124,13 +102,11 @@ describe('the database-backed chat loop', () => {
 
     const added = await request(app)
       .post(`/api/sessions/${session.id}/participants`)
-      .set(PIN_HEADER, TEST_PIN)
       .send({ characterId: guest.id })
       .expect(201)
 
     await request(app)
       .delete(`/api/sessions/${session.id}/participants/${added.body.data.id}`)
-      .set(PIN_HEADER, TEST_PIN)
       .expect(204)
 
     // A stale scene-presence entry can survive from an earlier version of
@@ -143,13 +119,11 @@ describe('the database-backed chat loop', () => {
 
     await request(app)
       .post(`/api/sessions/${session.id}/participants`)
-      .set(PIN_HEADER, TEST_PIN)
       .send({ characterId: guest.id })
       .expect(201)
 
     const reloaded = await request(app)
       .get(`/api/sessions/${session.id}`)
-      .set(PIN_HEADER, TEST_PIN)
       .expect(200)
 
     expect(reloaded.body.data.sceneState.presentIds.filter((id: string) => id === guest.id)).toHaveLength(1)
@@ -158,7 +132,6 @@ describe('the database-backed chat loop', () => {
   it('rejects a session whose character does not exist', async () => {
     await request(app)
       .post('/api/sessions')
-      .set(PIN_HEADER, TEST_PIN)
       .send({
         title: 'Ghost',
         mode: 'CHARACTER_FIRST',
@@ -173,7 +146,6 @@ describe('the database-backed chat loop', () => {
     const session = await createSession(character.id)
     const sent = await request(app)
       .post(`/api/sessions/${session.id}/messages`)
-      .set(PIN_HEADER, TEST_PIN)
       .set('accept', 'application/json')
       .send({ content: 'The rain is starting again.' })
       .expect(201)
@@ -182,7 +154,6 @@ describe('the database-backed chat loop', () => {
     expect(sent.body.data.assistantMessage.content.length).toBeGreaterThan(0)
     const read = await request(app)
       .get(`/api/sessions/${session.id}/messages`)
-      .set(PIN_HEADER, TEST_PIN)
       .expect(200)
     expect(read.body.data.map((message: { role: string }) => message.role)).toEqual(['USER', 'ASSISTANT'])
     expect(read.body.data[0].content).toBe('The rain is starting again.')
@@ -194,7 +165,6 @@ describe('the database-backed chat loop', () => {
 
     const streamed = await request(app)
       .post(`/api/sessions/${session.id}/messages`)
-      .set(PIN_HEADER, TEST_PIN)
       .set('accept', 'text/event-stream')
       .send({ content: 'The river is rising.' })
       .expect(200)
@@ -212,13 +182,8 @@ describe('the database-backed chat loop', () => {
     })
     await request(app)
       .post(`/api/sessions/${orphan.id}/messages`)
-      .set(PIN_HEADER, TEST_PIN)
       .send({ content: 'Anyone there?' })
       .expect(400)
   })
 
-  it('rejects a wrong PIN and accepts the configured PIN', async () => {
-    await request(app).get('/api/sessions').set(PIN_HEADER, '0000').expect(401)
-    await request(app).get('/api/sessions').set(PIN_HEADER, TEST_PIN).expect(200)
-  })
 })

@@ -2,7 +2,7 @@
 
 import { FormEvent, KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { api, setPin, type ChatMessage, type SessionSummary, type IntimateScenePayload, type SessionMode } from '../../../lib/api'
+import { api, type ChatMessage, type SessionSummary, type IntimateScenePayload, type SessionMode } from '../../../lib/api'
 import StoryBuilder from '../../../features/stories/StoryBuilder'
 import { CarnalRouletteStage } from '../../../features/scene/CarnalRouletteStage'
 import { getApiBaseUrl, isApiConnectionError } from '../../../lib/api-config'
@@ -11,7 +11,6 @@ import { createCharacterCast, createInitialCharacterDrafts, isValidCharacterDraf
 
 
 function CreateConversation() {
-  const [pin, setPinValue] = useState('')
   const [characters, setCharacters] = useState<CharacterDraft[]>(createInitialCharacterDrafts())
   const nextCharacterKey = useRef(3)
   const [title, setTitle] = useState('A new story')
@@ -25,10 +24,9 @@ function CreateConversation() {
   }, [])
 
   async function createConversation() {
-    if (!pin || !isValidCharacterDrafts(characters) || busy) return
+    if (!isValidCharacterDrafts(characters) || busy) return
     setBusy(true)
     setError(null)
-    setPin(pin)
     try {
       const characterIds = await createCharacterCast(characters, language, api.createCharacter)
       const castNames = characters.map((character) => character.name.trim())
@@ -73,8 +71,6 @@ function CreateConversation() {
         <p className="intro">Start with a three-person story: you and two adult characters. Add or remove character profiles to create a cast of up to five people.</p>
         {connectionRequired ? <ApiConnectionForm message="The app needs a reachable API server before it can create a conversation. Enter your computer’s LAN address, or use HTTPS for a hosted server." onConnected={() => { setConnectionRequired(false); void createConversation() }} /> : null}
         <form className="create-form" onSubmit={create}>
-          <label htmlFor="pin">Local PIN</label>
-          <input id="pin" type="password" autoComplete="current-password" value={pin} onChange={(event) => setPinValue(event.target.value)} required />
           <div className="create-cast-heading">
             <div><strong>Character profiles</strong><span>The player is counted separately from these partners.</span></div>
             <span className="create-cast-count">{characters.length + 1} people</span>
@@ -99,7 +95,7 @@ function CreateConversation() {
           <label htmlFor="language">Language</label>
           <select id="language" value={language} onChange={(event) => setLanguage(event.target.value)}><option value="en">English</option><option value="bn">বাংলা</option></select>
           {error ? <p className="form-error" role="alert">{error}</p> : null}
-          <button className="primary-button" type="submit" disabled={busy || !pin || !isValidCharacterDrafts(characters)}>{busy ? 'Creating…' : 'Create conversation'}</button>
+          <button className="primary-button" type="submit" disabled={busy || !isValidCharacterDrafts(characters)}>{busy ? 'Creating…' : 'Create conversation'}</button>
         </form>
       </section>
     </main>
@@ -114,8 +110,6 @@ function Conversation({ sessionId }: { sessionId: string }) {
   const [streaming, setStreaming] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [pin, setPinValue] = useState('')
-  const [needsPin, setNeedsPin] = useState(false)
   const [scene, setScene] = useState<IntimateScenePayload | null>(null)
   const [sceneIntensity, setSceneIntensity] = useState(5)
   const [sceneConsent, setSceneConsent] = useState(false)
@@ -133,21 +127,15 @@ function Conversation({ sessionId }: { sessionId: string }) {
       setScene(sceneDetail)
       if (sceneDetail.sceneState) setSceneIntensity(sceneDetail.sceneState.intensity)
       setError(null)
-      setNeedsPin(false)
     } catch (cause) {
-      if (cause instanceof Error && 'status' in cause && (cause as { status: number }).status === 401) setNeedsPin(true)
-      else setError(cause instanceof Error ? cause.message : 'Could not load this conversation.')
+      setError(cause instanceof Error ? cause.message : 'Could not load this conversation.')
     }
   }, [sessionId])
 
   useEffect(() => { void load() }, [load])
   useEffect(() => { transcriptRef.current?.scrollTo({ top: transcriptRef.current.scrollHeight, behavior: 'smooth' }) }, [messages, streaming])
 
-  async function unlock(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setPin(pin)
-    await load()
-  }
+
 
   const send = useCallback(async () => {
     const content = draft.trim()
@@ -197,8 +185,6 @@ function Conversation({ sessionId }: { sessionId: string }) {
       void send()
     }
   }
-
-  if (needsPin) return <main className="chat-page"><section className="chat-gate"><p className="eyebrow">PRIVATE WORKSPACE</p><h2>Enter your local PIN</h2><p>Your PIN stays in this browser tab and is sent only to your local API.</p><form className="chat-pin-form" onSubmit={unlock}><input type="password" autoComplete="current-password" value={pin} onChange={(event) => setPinValue(event.target.value)} aria-label="Local PIN" required /><button type="submit">Continue</button></form>{error ? <p className="chat-error" role="alert">{error}</p> : null}</section></main>
 
   return (
     <main className="chat-page">

@@ -3,7 +3,7 @@
 import { FormEvent, ChangeEvent, useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import ApiConnectionForm from '../../components/network/ApiConnectionForm'
-import { api, getPin, setPin as setApiPin, type CharacterSummary, type SessionMode } from '../../lib/api'
+import { api, type CharacterSummary, type SessionMode } from '../../lib/api'
 import { getApiBaseUrl, isApiConnectionError } from '../../lib/api-config'
 import { buildGeneratedStoryPrompt, buildImportedStoryPrompt, MAX_STORY_SOURCE_CHARACTERS } from './story-prompt'
 import {
@@ -19,7 +19,6 @@ type BuilderStage = 'details' | 'cast'
 export default function StoryBuilder({ initialCharacterIds = [], initialMode }: { initialCharacterIds?: string[]; initialMode?: Extract<SessionMode, 'STORY_FIRST' | 'ENSEMBLE_FIRST'> }) {
   const [method, setMethod] = useState<StoryMethod>('generate')
   const [stage, setStage] = useState<BuilderStage>('details')
-  const [pin, setPin] = useState(() => getPin())
   const [characters, setCharacters] = useState<CharacterSummary[]>([])
   const [charactersLoaded, setCharactersLoaded] = useState(false)
   const [loadingCharacters, setLoadingCharacters] = useState(false)
@@ -58,10 +57,8 @@ export default function StoryBuilder({ initialCharacterIds = [], initialMode }: 
   )
 
   const loadCharacters = useCallback(async () => {
-    if (!pin.trim()) return
     setLoadingCharacters(true)
     setError(null)
-    setApiPin(pin)
     try {
       const saved = await api.listCharacters()
       setCharacters(saved)
@@ -69,18 +66,16 @@ export default function StoryBuilder({ initialCharacterIds = [], initialMode }: 
     } catch (cause) {
       if (isApiConnectionError(cause)) {
         setConnectionRequired(true)
-      } else if (cause instanceof Error && 'status' in cause && (cause as { status: number }).status === 401) {
-        setError('That local PIN was not accepted. Check it and try again.')
       } else {
         setError(cause instanceof Error ? cause.message : 'Could not load your saved characters.')
       }
     } finally {
       setLoadingCharacters(false)
     }
-  }, [pin])
+  }, [])
 
   useEffect(() => {
-    if (getPin()) void loadCharacters()
+    void loadCharacters()
   }, [loadCharacters])
 
   const preselectedCharacters = useMemo(
@@ -108,11 +103,10 @@ export default function StoryBuilder({ initialCharacterIds = [], initialMode }: 
 
   async function analyzeStory(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault()
-    if (!charactersLoaded || !pin || busy) return
+    if (!charactersLoaded || busy) return
     setBusy(true)
     setError(null)
     setStatus('Finding the characters in your story…')
-    setApiPin(pin)
     try {
       const preview = await api.prepareStoryCast(previewInput())
       setStoryCharacters(preview.characters)
@@ -166,11 +160,10 @@ export default function StoryBuilder({ initialCharacterIds = [], initialMode }: 
 
   async function startStory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy || !charactersLoaded || !pin || storyCharacters.length === 0) return
+    if (busy || !charactersLoaded || storyCharacters.length === 0) return
     setBusy(true)
     setError(null)
     setStatus('Preparing the character cast…')
-    setApiPin(pin)
 
     try {
       const assignments = resolveStoryCastChoices(storyCharacters, characterChoices, characters)
@@ -285,11 +278,7 @@ export default function StoryBuilder({ initialCharacterIds = [], initialMode }: 
           {charactersLoaded ? <span className="story-selection-count">{savedCharacters.length} saved + default user</span> : null}
         </div>
         {!charactersLoaded ? (
-          <form className="story-pin-form" onSubmit={(event) => { event.preventDefault(); void loadCharacters() }}>
-            <label htmlFor="story-pin">Local PIN</label>
-            <div><input id="story-pin" type="password" autoComplete="current-password" value={pin} onChange={(event) => setPin(event.target.value)} required /><button type="submit" disabled={loadingCharacters || !pin.trim()}>{loadingCharacters ? 'Loading…' : 'Load saved characters'}</button></div>
-            <p>Your saved profiles and default user character are loaded from your private Nibhrito server.</p>
-          </form>
+          <p className="story-profile-loading">{loadingCharacters ? 'Loading saved characters…' : 'Saved characters are not available yet.'}</p>
         ) : (
           <div className="story-profile-summary">
             <p><strong>{defaultUser?.name ?? 'You'}</strong> is available as the default user character. The user controls this role; the AI will not speak or act for it.</p>

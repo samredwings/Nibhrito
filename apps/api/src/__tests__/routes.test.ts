@@ -10,13 +10,13 @@ afterAll(async () => {
 })
 
 describe('API routes', () => {
-  it('protects auth status in production', async () => {
+  it('reports local authentication as not required in production while parked', async () => {
     const old = process.env.NODE_ENV
     process.env.NODE_ENV = 'production'
     try {
       const response = await request(app).get('/api/auth/status')
-      expect(response.status).toBe(401)
-      expect(response.body).toEqual({ error: 'UNAUTHORIZED', message: 'PIN required' })
+      expect(response.status).toBe(200)
+      expect(response.body.data.required).toBe(false)
     } finally {
       if (old === undefined) delete process.env.NODE_ENV
       else process.env.NODE_ENV = old
@@ -45,13 +45,13 @@ describe('API routes', () => {
     expect(response.headers['access-control-allow-origin']).toBe('https://localhost')
   })
 
-  it('requires a PIN on protected production routes', async () => {
+  it('allows API routes without a PIN in production while local auth is parked', async () => {
     const old = process.env.NODE_ENV
     process.env.NODE_ENV = 'production'
     try {
-      const response = await request(app).get('/api/providers/health')
-      expect(response.status).toBe(401)
-      expect(response.body).toEqual({ error: 'UNAUTHORIZED', message: 'PIN required' })
+      const response = await request(app).post('/api/characters').send({ name: '' })
+      expect(response.status).toBe(400)
+      expect(response.body.error).toBe('VALIDATION_ERROR')
     } finally {
       if (old === undefined) delete process.env.NODE_ENV
       else process.env.NODE_ENV = old

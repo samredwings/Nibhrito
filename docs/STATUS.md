@@ -523,3 +523,12 @@ steps are documented in `docs/visual-scenes/README.md`.
 - Add Android WebView/device-level GPU and thermal testing.
 - Resolve manifest `props` and `characters` references through a local/private
   registry; do not introduce arbitrary remote asset URLs.
+
+## Batch 3.3 — Local PIN authentication parked
+
+- Unmounted `localAuth` from the global `/api` route chain; API endpoints no longer require a local PIN in production.
+- Removed PIN prompts and PIN headers from the home screen, character library/editor/creator, story builder, session creation/chat, and provider settings.
+- Removed PIN caching and header injection from the shared web API client.
+- `/api/auth/status` reports `required: false`; PIN middleware, hashing/throttling code, and profile setup/verification endpoints remain available for future reactivation.
+- Added production-route regression coverage and updated the database-backed chat-loop test to run without a PIN.
+- Adult-content safeguards remain active: 18+ character/adult-cast eligibility, explicit adult-character confirmation, scene-start consent, and the `intimateModeEnabled` scene lifecycle flag. See `docs/PARKING_LOT.md`.

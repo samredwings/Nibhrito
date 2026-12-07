@@ -31,10 +31,9 @@ type ProviderSnapshot = {
 
 type ProviderSettingsProps = {
   apiBaseUrl: string
-  pin: string
 }
 
-export default function ProviderSettings({ apiBaseUrl, pin }: ProviderSettingsProps) {
+export default function ProviderSettings({ apiBaseUrl }: ProviderSettingsProps) {
   const [snapshot, setSnapshot] = useState<ProviderSnapshot | null>(null)
   const [loading, setLoading] = useState(true)
   const [savingId, setSavingId] = useState<string | null>(null)
@@ -44,7 +43,6 @@ export default function ProviderSettings({ apiBaseUrl, pin }: ProviderSettingsPr
     const response = await fetch(`${apiBaseUrl}/providers`, {
       signal,
       cache: 'no-store',
-      headers: pin ? { 'x-local-pin': pin } : {},
     })
     if (!response.ok) {
       const body = await response.json().catch(() => ({})) as { message?: string }
@@ -54,7 +52,7 @@ export default function ProviderSettings({ apiBaseUrl, pin }: ProviderSettingsPr
     if (!payload.data) throw new Error('The server returned an invalid provider list.')
     setSnapshot(payload.data)
     setError(null)
-  }, [apiBaseUrl, pin])
+  }, [apiBaseUrl])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -76,7 +74,7 @@ export default function ProviderSettings({ apiBaseUrl, pin }: ProviderSettingsPr
     try {
       const response = await fetch(`${apiBaseUrl}/providers/${encodeURIComponent(providerId)}/model`, {
         method: 'PATCH', cache: 'no-store',
-        headers: { 'Content-Type': 'application/json', ...(pin ? { 'x-local-pin': pin } : {}) },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ model }),
       })
       if (!response.ok) {
@@ -96,7 +94,6 @@ export default function ProviderSettings({ apiBaseUrl, pin }: ProviderSettingsPr
       const response = await fetch(`${apiBaseUrl}/providers/${encodeURIComponent(providerId)}/default`, {
         method: 'POST',
         cache: 'no-store',
-        headers: pin ? { 'x-local-pin': pin } : {},
       })
       if (!response.ok) {
         const body = await response.json().catch(() => ({})) as { message?: string }

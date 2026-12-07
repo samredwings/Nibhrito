@@ -13,7 +13,7 @@ router.get('/status', async (_req, res) => {
     res.json({
       data: {
         configured: Boolean(profile),
-        required: process.env.NODE_ENV === 'production',
+        required: false,
       },
     })
   } catch (error) {

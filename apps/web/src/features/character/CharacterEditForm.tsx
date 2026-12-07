@@ -4,13 +4,12 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
-import { api, setPin, type CharacterSummary } from '../../lib/api'
+import { api, type CharacterSummary } from '../../lib/api'
 import { preparePortraitImage } from './character-portrait'
 
 export function CharacterEditForm({ characterId }: { characterId: string }) {
   const router = useRouter()
   const [character, setCharacter] = useState<CharacterSummary | null>(null)
-  const [pin, setPinValue] = useState('')
   const [name, setName] = useState('')
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -48,11 +47,10 @@ export function CharacterEditForm({ characterId }: { characterId: string }) {
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setError(null)
-    if (!pin.trim()) { setError('Enter your local workspace PIN.'); return }
     if (!Number.isInteger(Number(age)) || Number(age) < 18 || Number(age) > 150) { setError('Character age must be 18 or older.'); return }
     const parsedTags = [...new Set(tags.split(/[\n,]+/).map((tag) => tag.trim().replace(/^#+/, '')).filter(Boolean))]
     if (parsedTags.length > 12 || parsedTags.some((tag) => tag.length > 40)) { setError('Use up to 12 tags, each no longer than 40 characters.'); return }
-    setBusy(true); setPin(pin.trim())
+    setBusy(true)
     try {
       await api.updateCharacter(characterId, {
         name: name.trim(), title: title.trim() || null, description: description.trim() || null,
@@ -109,7 +107,7 @@ export function CharacterEditForm({ characterId }: { characterId: string }) {
           <label className="character-field character-field-wide"><span>Example dialogue</span><textarea value={exampleDialogue} onChange={(e) => setExampleDialogue(e.target.value)} rows={5}/></label>
         </div>
       </section>
-      <section className="character-card character-final-card"><label className="character-field"><span>Local workspace PIN</span><input type="password" value={pin} onChange={(e) => setPinValue(e.target.value)} required autoComplete="current-password"/></label>
+      <section className="character-card character-final-card">
         {error ? <p className="character-error" role="alert">{error}</p> : null}<button className="character-submit" type="submit" disabled={busy}>{busy ? 'Saving changes…' : 'Save changes →'}</button>
       </section>
     </form>

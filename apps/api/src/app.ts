@@ -3,7 +3,6 @@ import cors from 'cors'
 import routes from './routes'
 import profile from './routes/profile'
 import { errorHandler } from './middleware/error'
-import { localAuth } from './middleware/auth'
 
 const DEFAULT_ALLOWED_ORIGINS = [
   'http://localhost:3000',
@@ -48,7 +47,6 @@ export function createApp(): Express {
   })
 
   app.use('/api/profile', profile)
-  app.use('/api', localAuth)
   app.use('/api', routes)
   app.use(errorHandler)
   app.use((_req, res) => {

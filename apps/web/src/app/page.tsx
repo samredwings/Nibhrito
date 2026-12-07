@@ -24,7 +24,6 @@ export default function HomePage() {
   const [sessions, setSessions] = useState<Session[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [pin, setPin] = useState('')
   const [connectionRequired, setConnectionRequired] = useState(false)
   const [connectionRetry, setConnectionRetry] = useState(0)
   const [accessGranted, setAccessGranted] = useState(false)
@@ -38,9 +37,7 @@ export default function HomePage() {
         const response = await fetch(`${getApiBaseUrl()}/sessions`, {
           signal: controller.signal,
           cache: 'no-store',
-          headers: pin ? { 'x-local-pin': pin } : {},
         })
-        if (response.status === 401) throw new Error('Enter your local PIN to access Nibhrito.')
         if (!response.ok) throw new Error(`API returned ${response.status}`)
         const payload = await response.json() as { data?: Session[] }
         setSessions(payload.data ?? [])
@@ -49,7 +46,6 @@ export default function HomePage() {
         setConnectionRequired(false)
       } catch (cause) {
         if (cause instanceof Error && cause.name === 'AbortError') return
-        if (cause instanceof Error && cause.message.startsWith('Enter your local PIN')) setAccessGranted(false)
         if (isApiConnectionError(cause)) {
           setConnectionRequired(true)
           setError('Could not reach the Nibhrito API server.')
@@ -63,7 +59,7 @@ export default function HomePage() {
 
     void loadSessions()
     return () => controller.abort()
-  }, [pin, connectionRetry])
+  }, [connectionRetry])
 
   return (
     <main className="shell">
@@ -74,14 +70,7 @@ export default function HomePage() {
         <p className="intro">Your sessions and their continuity, collected in one private workspace.</p>
       </section>
       {connectionRequired ? <ApiConnectionForm onConnected={() => setConnectionRetry((value) => value + 1)} /> : null}
-      {error?.startsWith('Enter your local PIN') ? (
-        <form className="pin-form" onSubmit={(event) => event.preventDefault()}>
-          <label htmlFor="local-pin">Local PIN</label>
-          <input id="local-pin" type="password" inputMode="numeric" autoComplete="current-password" value={pin} onChange={(event) => setPin(event.target.value)} />
-          <p>Enter the PIN configured on your Nibhrito API host.</p>
-        </form>
-      ) : null}
-      {accessGranted ? <ProviderSettings apiBaseUrl={getApiBaseUrl()} pin={pin} /> : null}
+      {accessGranted ? <ProviderSettings apiBaseUrl={getApiBaseUrl()} /> : null}
       <section className="sessions" aria-labelledby="sessions-heading">
         <div className="section-heading">
           <div><p className="eyebrow">WORKSPACE</p><h2 id="sessions-heading">Recent sessions</h2></div>
