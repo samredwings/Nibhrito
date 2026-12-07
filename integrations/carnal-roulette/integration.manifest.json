@@ -6,16 +6,37 @@
     "preservedAt": "integrations/carnal-roulette/source",
     "runtimeCopy": "apps/web/public/carnal-roulette",
     "originalFileCount": 35,
-    "runtimeHelperCount": 2
+    "runtimeHelperCount": 2,
+    "moduleIdNote": "Historical upstream identifier; retained for provenance and compatibility."
   },
   "runtime": {
-    "kind": "legacy-three-webxr-iframe",
+    "kind": "screen-first-person-pov-iframe",
     "renderer": "three-global",
     "rendererVersion": "0.128.0",
     "hostSceneState": "Nibhrito F-11 API",
-    "hostPhases": ["INTRO", "BUILD", "INTIMATE", "CLIMAX", "AFTERCARE"],
-    "sync": ["validated-intensity-v1"],
-    "unsyncedLegacyState": ["action-wheel-events", "round-state", "recording-file"]
+    "hostPhases": [
+      "INTRO",
+      "BUILD",
+      "INTIMATE",
+      "CLIMAX",
+      "AFTERCARE"
+    ],
+    "sync": [
+      "validated-intensity-v1"
+    ],
+    "unsyncedLegacyState": [
+      "action-wheel-events",
+      "round-state",
+      "recording-file"
+    ],
+    "presentation": "screen-only POV product scope; legacy WebXR code remains in the imported runtime and must be disabled/removed before claiming technical XR absence",
+    "legacyCode": [
+      "VRButton adapter",
+      "navigator.xr requestSession path",
+      "legacy vr-scene WebXR handlers",
+      "legacy VR labels and element IDs"
+    ],
+    "webxrCodeDisabled": false
   },
   "capabilities": [
     "original-asset-pipeline-ui",
@@ -29,7 +50,7 @@
     "per-kink-opt-in",
     "legacy-action-catalogue",
     "dialogue-and-audio-systems",
-    "webxr-vr-scene",
+    "screen-based-first-person-pov",
     "explicit-local-canvas-recording-consent",
     "persisted-nibhrito-phase-and-intensity"
   ],
@@ -44,6 +65,19 @@
     "recordingDefaultEnabled": false,
     "microphoneRequested": false,
     "legacyWildcardBridgeLoaded": false,
-    "assetOrigins": ["same-origin", "blob", "image-data-uri"]
+    "assetOrigins": [
+      "same-origin",
+      "blob",
+      "image-data-uri"
+    ]
+  },
+  "presentation": {
+    "mode": "screen-only-first-person-pov",
+    "vr": false,
+    "webxr": false,
+    "headset": false,
+    "controllers": false,
+    "spatialTracking": false,
+    "haptics": false
   }
 }

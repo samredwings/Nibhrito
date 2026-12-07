@@ -1,23 +1,32 @@
-PARENT ROLEPLAY APP
-        │
-        ├─ Narrative Engine (LLM-driven story generation)
-        ├─ Character Database (persistent, per-user)
-        ├─ Relationship/State Tracker
-        └─ Scene Trigger System
-               │
-               ▼
-┌────────────────────────────────────────────┐
-│        CARNAL ROULETTE MODULE              │
-│                                            │
-│  PluginInterface ── registers callbacks    │
-│       │                                    │
-│  StoryAssetPipeline ── context→3D gen      │
-│       │                                    │
-│  NarrativeStateMachine ── state transitions │
-│       │                                    │
-│  CharacterSchemaValidator ── data guard    │
-│       │                                    │
-│  VRExperience ── Three.js WebXR layer      │
-│       │                                    │
-│  Recorder/Analytics ── session export      │
-└────────────────────────────────────────────┘
+NIBHRITO APP (AUTHORITATIVE HOST)
+        |
+        +-- Character profiles and adult eligibility (API)
+        +-- Sessions and messages (API)
+        +-- Scene phase, intensity, consent and transition history (F-11 API)
+        +-- React scene host: CarnalRouletteStage.tsx
+                 |
+                 | validated, versioned postMessage bridge
+                 | current scope: intensity synchronization only
+                 v
++------------------------------------------------+
+| CARNAL ROULETTE BROWSER POV RUNTIME            |
+|                                                |
+| Local asset slots / GLB and image references   |
+| Local game and action state                    |
+| Local dialogue/audio and visual scene systems  |
+| Full-screen first-person screen presentation   |
+| Standard mouse / touch / keyboard input        |
++------------------------------------------------+
+
+PRODUCT BOUNDARY
+- This is a screen-based POV simulation, not VR.
+- Headset VR, WebXR, XR controllers, spatial tracking and haptics are out of
+  product scope. However, legacy WebXR adapter/handler code is still present
+  and has not yet been disabled or removed; it must not be exposed as a mode.
+- Nibhrito owns persisted characters, sessions, messages, adult eligibility,
+  consent and F-11 scene lifecycle.
+- The embedded runtime still maintains local state. Only intensity currently
+  crosses the host/runtime bridge; action events, round state, local character
+  assets and narrative state are not yet fully synchronized or persisted.
+- The browser runtime is a presentation/interaction module, not a second
+  authority for consent or server-side eligibility.

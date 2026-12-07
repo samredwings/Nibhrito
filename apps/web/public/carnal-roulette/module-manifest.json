@@ -1,18 +1,18 @@
 {
   "moduleId": "carnal-roulette-vr",
   "version": "3.0.0",
-  "type": "adult-scene-engine",
+  "type": "first-person-pov-simulation",
   "entry": "index.html",
   "api": {
     "version": "2.1",
     "namespace": "carnalRoulette"
   },
   "capabilities": [
-    "vr-rendering",
-    "story-to-asset-generation",
-    "character-import",
-    "state-synchronization",
-    "session-recording",
+    "screen-based-first-person-pov",
+    "story-to-asset-scene-setup",
+    "local-character-asset-import",
+    "limited-host-state-synchronization",
+    "optional-local-session-recording",
     "multi-partner-scenes"
   ],
   "dependencies": {
@@ -34,5 +34,40 @@
     "onUnmount": "carnalRoulette.module.unmount",
     "onStateChange": "carnalRoulette.module.syncState",
     "onNarrativeEvent": "carnalRoulette.module.handleNarrativeEvent"
+  },
+  "description": "Intended product: browser-based, screen-only first-person POV simulation. VR/WebXR is out of scope. Legacy XR code remains in the imported runtime and must be disabled/removed before technical absence can be claimed.",
+  "presentation": {
+    "mode": "screen-only-first-person-pov",
+    "input": [
+      "mouse",
+      "touch",
+      "keyboard",
+      "on-screen-controls"
+    ],
+    "vr": false,
+    "webxr": "out-of-scope; legacy implementation path remains and is not yet disabled",
+    "headset": false,
+    "spatialTracking": false,
+    "haptics": false
+  },
+  "integrationStatus": {
+    "hostAuthority": "Nibhrito F-11 API",
+    "currentlySynchronized": [
+      "validated-intensity-v1"
+    ],
+    "notYetSynchronized": [
+      "character-profiles",
+      "session-and-message-context",
+      "action-events",
+      "round-state",
+      "narrative-state"
+    ],
+    "knownLegacyRuntimeCode": [
+      "VRButton adapter",
+      "navigator.xr requestSession path",
+      "legacy vr-scene WebXR handlers",
+      "legacy VR labels and element IDs"
+    ],
+    "webxrCodeDisabled": false
   }
 }

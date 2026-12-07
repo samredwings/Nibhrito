@@ -2,7 +2,7 @@
 
 Status: **first renderer slice implemented; asset and character-model integration remains planned**.
 
-This document describes the hybrid visual architecture introduced in Batch 2.11. It is intentionally separate from the roleplay engine: the scene renderer is a presentation layer, not a second narrative or consent system.
+This document describes the hybrid visual architecture introduced in Batch 2.11. It is intentionally separate from the roleplay engine: the scene renderer is a presentation layer, not a second narrative or consent system. POV means a first-person presentation on a normal screen; this product does not include headset VR, WebXR, XR controllers, spatial tracking or haptics.
 
 ## Product direction
 
@@ -21,7 +21,7 @@ The following remain authoritative and are not changed by the visual layer:
 - The separate likeness-consent check before the imported legacy runtime opens.
 - Chat streaming, context assembly, character identity, memory and lorebook retrieval.
 
-The new preview does not send events to the API, generate narrative text, advance phases, change intensity, or write character/session memory. The imported runtime remains a separately consent-gated iframe and is not replaced by the preview.
+The new preview does not send events to the API, generate narrative text, advance phases, change intensity, or write character/session memory. The imported Carnal Roulette runtime remains a separately consent-gated, screen-based POV iframe and is not replaced by the preview. Its legacy VR/WebXR filenames and source manifests are historical artifacts only; the supported experience is not VR.
 
 ## Runtime design
 
