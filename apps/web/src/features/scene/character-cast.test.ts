@@ -31,14 +31,20 @@ describe('new conversation character cast', () => {
     expect(isValidCharacterDrafts([...two, { ...two[0], key: 'three', name: 'Character 3' }, { ...two[0], key: 'four', name: 'Character 4' }])).toBe(true)
   })
 
-  it('rejects missing names, underage or invalid ages, an empty cast and more than four profiles', () => {
+  it('rejects missing names, non-integer or out-of-range ages, an empty cast and more than four profiles', () => {
     const [first, second] = createInitialCharacterDrafts()
     expect(isValidCharacterDrafts([])).toBe(false)
     expect(isValidCharacterDrafts([first, second])).toBe(false)
-    expect(isValidCharacterDrafts([{ ...first, name: 'Mira', age: '17' }])).toBe(false)
+    expect(isValidCharacterDrafts([{ ...first, name: 'Mira', age: '0' }])).toBe(false)
     expect(isValidCharacterDrafts([{ ...first, name: 'Mira', age: '18.5' }])).toBe(false)
     expect(isValidCharacterDrafts([{ ...first, name: 'Mira', age: '151' }])).toBe(false)
     expect(isValidCharacterDrafts(Array.from({ length: 5 }, (_, index) => ({ ...first, key: String(index), name: `Character ${index}` })))).toBe(false)
+  })
+
+  it('allows ages below 18 under the configured 1–150 age range', () => {
+    const [first] = createInitialCharacterDrafts()
+    expect(isValidCharacterDrafts([{ ...first, name: 'Mira', age: '1' }])).toBe(true)
+    expect(isValidCharacterDrafts([{ ...first, name: 'Mira', age: '17' }])).toBe(true)
   })
 
   it('creates every character profile and returns all IDs for one multi-character session', async () => {
