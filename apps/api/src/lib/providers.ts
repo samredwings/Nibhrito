@@ -121,7 +121,7 @@ export function createConfiguredProvider(
 
   if (adapter === 'OPENROUTER') {
     const apiKey = env.OPENROUTER_API_KEY
-    const model = env.OPENROUTER_MODEL?.trim()
+    const model = config.model?.trim() || env.OPENROUTER_MODEL?.trim()
     if (!apiKey || !model) {
       return unavailableProvider(config, 'OpenRouter credentials or model configuration are missing.')
     }
