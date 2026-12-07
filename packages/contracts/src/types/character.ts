@@ -6,6 +6,7 @@ export interface Character {
   personality?: string | null
   backstory?: string | null
   voiceStyle?: string | null
+  roleplayInstructions?: string | null
   language: string
   isTemplate: boolean
   createdAt: Date
@@ -19,6 +20,7 @@ export interface CharacterCreateInput {
   personality?: string
   backstory?: string
   voiceStyle?: string
+  roleplayInstructions?: string
   language?: string
   isTemplate?: boolean
 }

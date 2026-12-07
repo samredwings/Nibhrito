@@ -57,7 +57,7 @@ export default function HomePage() {
 
   return (
     <main className="shell">
-      <header className="topbar"><a className="brand" href="/">Nibhrito</a><span className="local-label">Private · local-first</span></header>
+      <header className="topbar"><a className="brand" href="/">Nibhrito</a><nav className="workspace-nav" aria-label="Workspace"><a className="character-create-link" href="/characters/new/">＋ Create character</a><span className="local-label">Private · local-first</span></nav></header>
       <section className="hero">
         <p className="eyebrow">YOUR STORIES, CONTINUED</p>
         <h1>Every story has a place to return to.</h1>
@@ -74,8 +74,9 @@ export default function HomePage() {
       <section className="sessions" aria-labelledby="sessions-heading">
         <div className="section-heading">
           <div><p className="eyebrow">WORKSPACE</p><h2 id="sessions-heading">Recent sessions</h2></div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <div className="home-actions">
             <span className="count">{sessions.length}</span>
+            <a className="session-open" href="/characters/new/">＋ New character</a>
             <a className="session-open" href="/sessions/view/index.html?id=new">＋ New conversation</a>
           </div>
         </div>

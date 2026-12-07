@@ -143,9 +143,12 @@ router.post('/', async (req, res) => {
       character: {
         id: character.id,
         name: character.name,
+        age: character.age,
+        gender: character.gender,
         personality: character.personality,
         backstory: character.backstory,
         voiceStyle: character.voiceStyle,
+        roleplayInstructions: character.roleplayInstructions,
         language: character.language,
       },
       session: {

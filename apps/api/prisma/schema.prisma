@@ -23,6 +23,7 @@ model Character {
   personality String?
   backstory   String?
   voiceStyle  String?
+  roleplayInstructions String?
   language    String   @default("en")
   isTemplate  Boolean  @default(false)
   createdAt   DateTime @default(now())

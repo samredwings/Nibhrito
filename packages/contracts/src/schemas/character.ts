@@ -7,6 +7,7 @@ export const CharacterCreateSchema = z.object({
   personality: z.string().max(5000).optional(),
   backstory: z.string().max(20000).optional(),
   voiceStyle: z.string().max(200).optional(),
+  roleplayInstructions: z.string().max(10000).optional(),
   language: z.string().max(10).default('en'),
   isTemplate: z.boolean().default(false),
 })

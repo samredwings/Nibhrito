@@ -89,9 +89,12 @@ export function assembleContext(input: AssembleInput): ContextBundle {
   // 1. Identity
   const identityParts = [
     `Character: ${input.character.name}`,
+    input.character.age ? `Age: ${input.character.age}` : '',
+    input.character.gender ? `Gender: ${input.character.gender}` : '',
     input.character.personality ? `Personality: ${input.character.personality}` : '',
     input.character.backstory ? `Backstory: ${input.character.backstory}` : '',
     input.character.voiceStyle ? `Voice: ${input.character.voiceStyle}` : '',
+    input.character.roleplayInstructions ? `Roleplay direction:\\n${input.character.roleplayInstructions}` : '',
     `Language: ${input.character.language}`,
     `Intensity: ${input.intensity}/10`,
   ].filter(Boolean)

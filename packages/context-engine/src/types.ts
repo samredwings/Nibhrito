@@ -34,9 +34,12 @@ export interface AssembleInput {
   character: {
     id: string
     name: string
+    age?: number | null
+    gender?: string | null
     personality?: string | null
     backstory?: string | null
     voiceStyle?: string | null
+    roleplayInstructions?: string | null
     language: string
   }
   session: {

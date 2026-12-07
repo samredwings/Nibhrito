@@ -26,6 +26,24 @@ describe('assembleContext', () => {
     expect(result.blocks.at(-1)?.slot).toBe('USER_MESSAGE')
   })
 
+  it('injects adult character identity and roleplay performance rules into the identity block', () => {
+    const result = assembleContext({
+      ...baseInput,
+      character: {
+        ...baseInput.character,
+        age: 28,
+        gender: 'woman',
+        roleplayInstructions: 'Role: Lead / initiator\\nConsent: ask before escalation\\nHard limits: none stated',
+      },
+      tokenBudget: 4000,
+    })
+    const identity = result.blocks.find((block) => block.slot === 'IDENTITY')
+    expect(identity?.text).toContain('Age: 28')
+    expect(identity?.text).toContain('Gender: woman')
+    expect(identity?.text).toContain('Roleplay direction:')
+    expect(identity?.text).toContain('Consent: ask before escalation')
+  })
+
   it('keeps the current user turn out of recent history when it is also sent separately', () => {
     const result = assembleContext({
       ...baseInput,
