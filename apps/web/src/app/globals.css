@@ -548,3 +548,7 @@ footer { margin: 64px 0 30px; padding-top: 20px; border-top: 1px solid var(--lin
 .story-opening-controls > label span { color: var(--muted); font-weight: 400; }
 .story-opening-controls > input, .story-opening-controls > select, .story-opening-controls > textarea { background: #0e130e !important; }
 .story-opening-controls > textarea { resize: vertical; line-height: 1.55; }
+
+.provider-model-select { display: grid; gap: 5px; min-width: 180px; color: var(--muted); font-size: 11px; }
+.provider-model-select select { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: var(--surface); color: var(--text); font: inherit; }
+.provider-model-select small { line-height: 1.35; }
