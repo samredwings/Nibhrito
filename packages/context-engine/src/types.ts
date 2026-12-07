@@ -58,6 +58,8 @@ export interface AssembleInput {
     title: string
     mode: string
     summary?: string | null
+    /** Optional: session-level language override, e.g. 'bn'. */
+    language?: string | null
   }
   sceneState?: SceneState | null
   participants: SessionParticipant[]
@@ -108,4 +110,10 @@ export interface AssembleInput {
   userMessage: string
   intensity: number
   tokenBudget: number
+  /** Exact-output instructions for the character's language/register (e.g. Bengali cholitobhasha). */
+  languageInstructions?: string | null
+  /** One-line description of where the relationship currently stands. */
+  relationshipTone?: string | null
+  /** Approved, persistent behaviours or habits learned about this character. */
+  learnedTraits?: ReadonlyArray<string> | null
 }
