@@ -14,6 +14,8 @@ type ProviderConfig = {
   adapter: string
   isDefault: boolean
   isEnabled: boolean
+  model?: string | null
+  modelOptions?: Array<{ id: string; name: string; description: string }>
   health: ProviderHealth
 }
 
@@ -68,6 +70,25 @@ export default function ProviderSettings({ apiBaseUrl, pin }: ProviderSettingsPr
     return () => controller.abort()
   }, [loadProviders])
 
+  async function selectModel(providerId: string, model: string) {
+    setSavingId(`${providerId}:model`)
+    setError(null)
+    try {
+      const response = await fetch(`${apiBaseUrl}/providers/${encodeURIComponent(providerId)}/model`, {
+        method: 'PATCH', cache: 'no-store',
+        headers: { 'Content-Type': 'application/json', ...(pin ? { 'x-local-pin': pin } : {}) },
+        body: JSON.stringify({ model }),
+      })
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({})) as { message?: string }
+        throw new Error(body.message ?? `Could not change model (${response.status}).`)
+      }
+      await loadProviders()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not change model.')
+    } finally { setSavingId(null) }
+  }
+
   async function makeDefault(providerId: string) {
     setSavingId(providerId)
     setError(null)
@@ -114,6 +135,16 @@ export default function ProviderSettings({ apiBaseUrl, pin }: ProviderSettingsPr
                   </span>
                   {provider.adapter.toUpperCase() === 'OPENROUTER' ? <small>Cloud · managed through your OpenRouter account</small> : <small>{provider.adapter.toUpperCase() === 'OLLAMA' ? 'Local model server' : 'Cloud provider'}</small>}
                 </div>
+                {provider.adapter.toUpperCase() === 'OPENROUTER' && provider.modelOptions?.length ? (
+                  <label className="provider-model-select">
+                    <span>Model</span>
+                    <select value={provider.model || ''} disabled={savingId !== null} onChange={(event) => void selectModel(provider.id, event.target.value)}>
+                      <option value="" disabled>Select a model</option>
+                      {provider.modelOptions.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
+                    </select>
+                    <small>{provider.modelOptions.find((option) => option.id === provider.model)?.description ?? 'Choose a compatible free chat model.'}</small>
+                  </label>
+                ) : null}
                 <button
                   type="button"
                   className={provider.isDefault ? 'provider-select-button provider-select-current' : 'provider-select-button'}
@@ -127,7 +158,7 @@ export default function ProviderSettings({ apiBaseUrl, pin }: ProviderSettingsPr
           })}
         </ul>
       ) : null}
-      <p className="provider-settings-note">Your API key is never shown in this screen or sent to the browser. Configure it on the API host using <code>OPENROUTER_API_KEY</code> and set <code>OPENROUTER_MODEL</code>.</p>
+      <p className="provider-settings-note">Your API key is never shown in this screen or sent to the browser. Your selected model is saved in Nibhrito. Keep <code>OPENROUTER_API_KEY</code> on the API host; <code>OPENROUTER_MODEL</code> is only the initial fallback.</p>
     </section>
   )
 }
