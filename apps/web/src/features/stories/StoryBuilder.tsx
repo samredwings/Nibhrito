@@ -29,6 +29,10 @@ export default function StoryBuilder({ initialCharacterIds = [], initialMode }: 
   const [setting, setSetting] = useState('')
   const [tone, setTone] = useState('Atmospheric and hopeful')
   const [premise, setPremise] = useState('')
+  const [openingLocation, setOpeningLocation] = useState('')
+  const [openingBeat, setOpeningBeat] = useState('')
+  const [openingTension, setOpeningTension] = useState('')
+  const [openingPacing, setOpeningPacing] = useState('In medias res')
   const [narration, setNarration] = useState('Third person')
   const [language, setLanguage] = useState('en')
   const [importedText, setImportedText] = useState('')
@@ -226,8 +230,8 @@ export default function StoryBuilder({ initialCharacterIds = [], initialMode }: 
         name: character.name,
       }))
       const prompt = method === 'generate'
-        ? buildGeneratedStoryPrompt({ title: storyTitle, genre, setting, tone, premise, narration, characters: promptCharacters, userCharacterName })
-        : buildImportedStoryPrompt({ title: storyTitle, importedText, characters: promptCharacters, userCharacterName })
+        ? buildGeneratedStoryPrompt({ title: storyTitle, genre, setting, tone, premise, narration, openingLocation, openingBeat, openingTension, openingPacing, characters: promptCharacters, userCharacterName })
+        : buildImportedStoryPrompt({ title: storyTitle, importedText, openingLocation, openingBeat, openingTension, openingPacing, characters: promptCharacters, userCharacterName })
 
       setStatus('Creating your story workspace…')
       const session = await api.createSession({
@@ -328,6 +332,18 @@ export default function StoryBuilder({ initialCharacterIds = [], initialMode }: 
                 <p className="story-character-limit">{importedText.length.toLocaleString('en-US')} / {MAX_STORY_SOURCE_CHARACTERS.toLocaleString('en-US')} characters.</p>
               </>
             )}
+
+            <section className="story-opening-controls" aria-labelledby="story-opening-heading">
+              <div className="story-opening-heading"><p className="eyebrow">SCENE DIRECTION</p><h3 id="story-opening-heading">Shape the opening moment</h3><p>Optional details guide the first scene. Leave anything blank to let the story find its own direction.</p></div>
+              <label htmlFor="story-opening-location">Where should the scene begin? <span>(optional)</span></label>
+              <input id="story-opening-location" value={openingLocation} onChange={(event) => setOpeningLocation(event.target.value)} maxLength={300} placeholder="A quiet rooftop above the old city" />
+              <label htmlFor="story-opening-beat">What should happen first? <span>(optional)</span></label>
+              <textarea id="story-opening-beat" value={openingBeat} onChange={(event) => setOpeningBeat(event.target.value)} maxLength={1200} rows={3} placeholder="A character discovers a message that was never meant to be found…" />
+              <label htmlFor="story-opening-tension">What question, conflict or hook should pull us in? <span>(optional)</span></label>
+              <textarea id="story-opening-tension" value={openingTension} onChange={(event) => setOpeningTension(event.target.value)} maxLength={800} rows={2} placeholder="Someone knows more than they are willing to admit…" />
+              <label htmlFor="story-opening-pacing">Opening pace</label>
+              <select id="story-opening-pacing" value={openingPacing} onChange={(event) => setOpeningPacing(event.target.value)}><option>In medias res</option><option>Slow atmospheric build</option><option>Dialogue-led</option><option>Action-led</option><option>Quiet character moment</option></select>
+            </section>
 
             <div className="story-form-footer">
               <div><label htmlFor="story-language">Story language</label><select id="story-language" value={language} onChange={(event) => setLanguage(event.target.value)}><option value="en">English</option><option value="bn">বাংলা</option></select></div>

@@ -538,3 +538,13 @@ footer { margin: 64px 0 30px; padding-top: 20px; border-top: 1px solid var(--lin
 .story-selected-profiles { margin: 0; padding: 12px 14px; border: 1px solid #465b43; border-radius: 9px; background: #18231a; color: #bdcbb8; font-size: 11px; line-height: 1.55; }
 .story-selected-profiles strong { color: #e4eddf; }
 @media (max-width: 760px) { .character-launch-panel { grid-template-columns: 1fr; align-items: stretch; } .character-launch-panel .character-submit { width: 100%; } }
+
+.story-opening-controls { display: grid; gap: 10px; margin: 8px 0 4px; padding: 17px; border: 1px solid #3a453a; border-radius: 12px; background: #141a14; }
+.story-opening-heading { margin-bottom: 3px; }
+.story-opening-heading .eyebrow { margin-bottom: 6px; }
+.story-opening-heading h3 { margin: 0 0 6px; color: var(--text); font: 500 21px/1.2 'Playfair Display', Georgia, serif; }
+.story-opening-heading p:last-child { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.55; }
+.story-opening-controls > label { margin-top: 2px; color: var(--text); font-size: 11px; font-weight: 600; }
+.story-opening-controls > label span { color: var(--muted); font-weight: 400; }
+.story-opening-controls > input, .story-opening-controls > select, .story-opening-controls > textarea { background: #0e130e !important; }
+.story-opening-controls > textarea { resize: vertical; line-height: 1.55; }

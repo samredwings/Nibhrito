@@ -14,6 +14,10 @@ describe('story prompts', () => {
       narration: 'Third person',
       characters: cast,
       userCharacterName: 'Mira',
+      openingLocation: 'The archive rooftop',
+      openingBeat: 'Mira finds a sealed envelope beneath the rain barrel.',
+      openingTension: 'Someone is watching from the opposite roof.',
+      openingPacing: 'In medias res',
     })
 
     expect(prompt).toContain('The Lantern Archive')
@@ -23,6 +27,10 @@ describe('story prompts', () => {
     expect(prompt).toContain('already saved')
     expect(prompt).toContain('opening scene')
     expect(prompt).toContain('missing ledger')
+    expect(prompt).toContain('The archive rooftop')
+    expect(prompt).toContain('sealed envelope')
+    expect(prompt).toContain('watching from the opposite roof')
+    expect(prompt).toContain('In medias res')
     expect(prompt).toContain('The user is playing Mira')
     expect(prompt).toContain('never write their dialogue')
   })
@@ -33,8 +41,16 @@ describe('story prompts', () => {
       title: 'The Far Bank',
       importedText: imported,
       characters: cast,
+      openingLocation: 'The old ferry terminal',
+      openingBeat: 'Resume with the missing key being discovered.',
+      openingTension: 'The ferry is about to leave.',
+      openingPacing: 'Dialogue-led',
     })
 
+    expect(prompt).toContain('The old ferry terminal')
+    expect(prompt).toContain('missing key being discovered')
+    expect(prompt).toContain('ferry is about to leave')
+    expect(prompt).toContain('Dialogue-led')
     expect(prompt).toContain(imported)
     expect(prompt).toContain('The Far Bank')
     expect(prompt).toContain('Rafi')
