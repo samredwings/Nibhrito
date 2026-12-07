@@ -285,9 +285,6 @@ export function assembleContext(input: AssembleInput): ContextBundle {
       `Intensity: ${input.sceneState.intensity}/10`,
       `Present: ${input.sceneState.presentIds.length} character(s)`,
       input.sceneState.intimateModeEnabled && input.sceneState.consentConfirmed
-        ? 'Interactive scene engine: active; fictional adults only; user-confirmed consensual roleplay.'
-        : '',
-      input.sceneState.intimateModeEnabled && input.sceneState.consentConfirmed
         ? `Consent: explicitly confirmed\nCurrent phase: ${input.sceneState.phase}\nIntensity: ${input.sceneState.intensity}/10\nAdvance phases only when the user explicitly advances the scene; respect boundaries and allow immediate aftercare.`
         : '',
     ].filter(Boolean)
