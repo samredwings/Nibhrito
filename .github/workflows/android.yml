@@ -43,7 +43,7 @@ jobs:
             *) echo "::error::NEXT_PUBLIC_API_URL must end in /api."; exit 1 ;;
           esac
       - name: Build static web export
-        run: pnpm --filter @nibhrito/web build
+        run: pnpm --filter @nibhrito/web... build
         env:
           NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
       - name: Verify static export files

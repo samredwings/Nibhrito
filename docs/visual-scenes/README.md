@@ -95,6 +95,8 @@ pnpm build
 pnpm lint
 ```
 
+The Android static-export workflow builds the web package with its workspace dependencies (`pnpm --filter @nibhrito/web... build`) so generated contract package declarations exist on a clean runner. A direct web-only build from a pristine install does not build those workspace dependencies first.
+
 The manifest and renderer lifecycle tests are in `apps/web/src/features/scene/`. Existing `legacy-launch.test.ts` checks continue to protect cast mapping, consent gates and the imported runtime bridge. Batch 2.11 verification: full workspace suite passed after the main-branch merge (74 web, 58 API, 31 context-engine, 13 AI-provider, 8 contract and 3 embeddings tests); typecheck, build, lint and desktop/mobile renderer smoke tests passed. The API tests used an isolated disposable PostgreSQL 16 instance.
 
 ## Known limitations
