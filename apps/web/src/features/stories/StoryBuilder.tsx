@@ -1,6 +1,6 @@
 'use client'
 
-import { FormEvent, ChangeEvent, useEffect, useMemo, useState } from 'react'
+import { FormEvent, ChangeEvent, useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import ApiConnectionForm from '../../components/network/ApiConnectionForm'
 import { api, getPin, setPin as setApiPin, type CharacterSummary, type SessionMode } from '../../lib/api'
