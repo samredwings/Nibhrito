@@ -457,3 +457,25 @@ footer { margin: 64px 0 30px; padding-top: 20px; border-top: 1px solid var(--lin
 @media (max-width: 650px) { .character-template-panel { align-items: stretch; flex-direction: column; gap: 15px; padding: 17px; } .character-template-button { width: 100%; } }
 .character-template-source { margin: 0; color: #91a08f; font-size: 10px; }
 .character-template-source a { color: #bdd7b4; text-decoration: underline; text-underline-offset: 2px; }
+
+
+/* AI provider controls are PIN-gated and report health without exposing secrets. */
+.provider-settings { margin: 0 0 30px; padding: 20px; border: 1px solid var(--line); border-radius: 14px; background: #141a14; }
+.provider-settings-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.provider-settings-heading .eyebrow { margin: 0 0 5px; }
+.provider-settings-heading h2 { margin: 0; color: var(--text); font: 500 22px/1.2 'Playfair Display', Georgia, serif; }
+.provider-active-label { color: var(--accent); font-size: 10px; font-weight: 700; }
+.provider-settings-intro, .provider-settings-note { margin: 10px 0 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+.provider-settings-list { display: grid; gap: 8px; margin: 15px 0 0; padding: 0; list-style: none; }
+.provider-settings-item { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 12px; border: 1px solid #354235; border-radius: 10px; background: #101610; }
+.provider-settings-copy { display: grid; gap: 4px; min-width: 0; }
+.provider-settings-copy strong { color: var(--text); font-size: 12px; }
+.provider-settings-copy small, .provider-health { color: var(--muted); font-size: 10px; line-height: 1.4; overflow-wrap: anywhere; }
+.provider-health-ready { color: #a9d29f; }
+.provider-select-button { min-height: 36px; flex: 0 0 auto; padding: 0 11px; border: 1px solid #65795d; border-radius: 8px; background: #263729; color: #e3efde; font: inherit; font-size: 10px; font-weight: 700; cursor: pointer; }
+.provider-select-current { border-color: #455345; background: transparent; color: var(--muted); }
+.provider-select-button:disabled { opacity: .58; cursor: not-allowed; }
+.provider-settings-error { margin: 12px 0 0; color: #e7a09a; font-size: 11px; }
+.provider-settings-state { margin: 12px 0 0; color: var(--muted); font-size: 11px; }
+.provider-settings-note code { color: #c4d4bd; }
+@media (max-width: 520px) { .provider-settings { padding: 15px; } .provider-settings-item { align-items: flex-start; flex-direction: column; } .provider-select-button { width: 100%; } }

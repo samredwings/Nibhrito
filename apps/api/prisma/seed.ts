@@ -106,14 +106,20 @@ async function main(): Promise<void> {
     },
   })
 
-  const providerCount = await prisma.providerConfig.count()
-  if (providerCount === 0) {
-    await prisma.providerConfig.createMany({
-      data: [
-        { name: 'Ollama (local)', adapter: 'OLLAMA', isDefault: true, isEnabled: true },
-        { name: 'Hugging Face', adapter: 'HUGGINGFACE', isDefault: false, isEnabled: true },
-        { name: 'OpenRouter', adapter: 'OPENROUTER', isDefault: false, isEnabled: true },
-      ],
+  // Keep optional providers discoverable when new providers are added after a
+  // database was initially seeded. Existing choices and the active default are
+  // preserved; only missing built-in rows are created.
+  const shouldSetLocalDefault = (await prisma.providerConfig.count()) === 0
+  const providerDefaults = [
+    { name: 'Ollama (local)', adapter: 'OLLAMA', isDefault: shouldSetLocalDefault, isEnabled: true },
+    { name: 'Hugging Face', adapter: 'HUGGINGFACE', isDefault: false, isEnabled: true },
+    { name: 'OpenRouter', adapter: 'OPENROUTER', isDefault: false, isEnabled: true },
+  ]
+  for (const provider of providerDefaults) {
+    await prisma.providerConfig.upsert({
+      where: { name: provider.name },
+      create: provider,
+      update: {},
     })
   }
 }

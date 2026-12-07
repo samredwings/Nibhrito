@@ -38,6 +38,20 @@ cd apps/api && npx prisma migrate dev && npx prisma generate
 pnpm dev
 ```
 
+## Use your OpenRouter account
+
+Nibhrito already includes an OpenRouter-compatible streaming adapter. To use your account, configure these variables on the **API server only** (not in the Next.js web app):
+
+```bash
+OPENROUTER_API_KEY=your_openrouter_key
+OPENROUTER_MODEL=provider/model-id
+OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
+OPENROUTER_SITE_URL=https://your-nibhrito-web-origin.example
+OPENROUTER_APP_NAME=Nibhrito
+```
+
+Choose the model ID from [OpenRouter's model catalogue](https://openrouter.ai/models). Store `OPENROUTER_API_KEY` in your host's secret/environment-variable manager; do not commit it, add it to a browser `NEXT_PUBLIC_*` variable, or place it in a Hugging Face Space's client-side HTML. Then run `pnpm --filter @nibhrito/api db:seed` once to add any missing built-in provider records. Open Nibhrito, enter your local PIN, and select **Make default** beside OpenRouter in **AI Connection**. Its key remains on the API server; chat and story text is sent to OpenRouter when it is selected.
+
 ## Project Structure
 
 ```

@@ -137,6 +137,48 @@ describe('provider selection', () => {
     if (health.status === 'unavailable') expect(health.reason).toContain('credentials')
   })
 
+  it('configures OpenRouter from API-host environment variables without exposing its key in provider metadata', async () => {
+    const fetchMock = vi.fn(async () => new Response('{}', { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    try {
+      const configured = createConfiguredProvider(
+        { ...config('openrouter', true, 'OPENROUTER'), endpoint: null },
+        {
+          OPENROUTER_API_KEY: 'fixture-openrouter-secret',
+          OPENROUTER_MODEL: 'provider/model-id',
+          OPENROUTER_SITE_URL: 'https://nibhrito.example',
+          OPENROUTER_APP_NAME: 'Nibhrito Test',
+        },
+      )
+
+      expect(await configured.health()).toMatchObject({ status: 'healthy' })
+      expect(fetchMock).toHaveBeenCalledWith(
+        'https://openrouter.ai/api/v1/models',
+        expect.objectContaining({
+          headers: expect.objectContaining({
+            Authorization: 'Bearer fixture-openrouter-secret',
+            'HTTP-Referer': 'https://nibhrito.example',
+            'X-Title': 'Nibhrito Test',
+          }),
+        }),
+      )
+      expect(configured).not.toHaveProperty('apiKey')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('reports OpenRouter unavailable until both the server key and model are configured', async () => {
+    const configured = createConfiguredProvider(
+      { ...config('openrouter', true, 'OPENROUTER'), endpoint: null },
+      {},
+    )
+
+    const health = await configured.health()
+    expect(health.status).toBe('unavailable')
+    if (health.status === 'unavailable') expect(health.reason).toContain('credentials or model')
+  })
+
   it('reports unsupported provider adapters as unavailable', async () => {
     const configured = createConfiguredProvider(
       { ...config('gguf'), adapter: 'GGUF' },

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import ApiConnectionForm from '../components/network/ApiConnectionForm'
+import ProviderSettings from '../components/providers/ProviderSettings'
 import { getApiBaseUrl, isApiConnectionError } from '../lib/api-config'
 
 type Session = {
@@ -20,6 +21,7 @@ export default function HomePage() {
   const [pin, setPin] = useState('')
   const [connectionRequired, setConnectionRequired] = useState(false)
   const [connectionRetry, setConnectionRetry] = useState(0)
+  const [accessGranted, setAccessGranted] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -36,10 +38,12 @@ export default function HomePage() {
         if (!response.ok) throw new Error(`API returned ${response.status}`)
         const payload = await response.json() as { data?: Session[] }
         setSessions(payload.data ?? [])
+        setAccessGranted(true)
         setError(null)
         setConnectionRequired(false)
       } catch (cause) {
         if (cause instanceof Error && cause.name === 'AbortError') return
+        if (cause instanceof Error && cause.message.startsWith('Enter your local PIN')) setAccessGranted(false)
         if (isApiConnectionError(cause)) {
           setConnectionRequired(true)
           setError('Could not reach the Nibhrito API server.')
@@ -71,6 +75,7 @@ export default function HomePage() {
           <p>Enter the PIN configured on your Nibhrito API host.</p>
         </form>
       ) : null}
+      {accessGranted ? <ProviderSettings apiBaseUrl={getApiBaseUrl()} pin={pin} /> : null}
       <section className="sessions" aria-labelledby="sessions-heading">
         <div className="section-heading">
           <div><p className="eyebrow">WORKSPACE</p><h2 id="sessions-heading">Recent sessions</h2></div>
