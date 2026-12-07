@@ -35,11 +35,14 @@ describe('realistic scene preview integration', () => {
     expect(preview).toContain('The conversation remains available.')
   })
 
-  it('keeps the existing consent-gated legacy runtime available alongside the visual preview', () => {
+  it('keeps the legacy runtime available with its supported participant-count guard', () => {
     expect(stage).toContain('<RealisticScenePreview manifest={sceneManifest} />')
     expect(stage).toContain('buildLegacyCarnalRouletteUrl')
-    expect(stage).toContain('canLaunchLegacyCarnalRoulette')
-    expect(stage).toContain('likenessConsentConfirmed: likenessConsent')
+    expect(stage).toContain('const canLaunch = runtimeUrl !== null')
+    expect(stage).toContain('runtimeUrl === null')
     expect(stage).toContain('iframe')
+    expect(stage).not.toContain('canLaunchLegacyCarnalRoulette')
+    expect(stage).not.toContain('likenessConsentConfirmed')
+    expect(stage).not.toContain('adultCastEligible')
   })
 })
