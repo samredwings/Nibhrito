@@ -49,6 +49,7 @@ apps/web/android/
 apps/web/android/app/build/
 apps/web/android/.gradle/
 apps/web/android/capacitor-cordova-android-plugins/
+apps/web/public/pdf.worker.min.mjs
 
 # Secrets
 *.pem

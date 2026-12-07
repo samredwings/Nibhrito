@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { Capacitor } from '@capacitor/core'
 import ApiConnectionForm from '../components/network/ApiConnectionForm'
 import ProviderSettings from '../components/providers/ProviderSettings'
 import { getApiBaseUrl, isApiConnectionError } from '../lib/api-config'
@@ -15,6 +16,11 @@ type Session = {
 }
 
 export default function HomePage() {
+  // Static export runs outside the native bridge; detect Capacitor after hydration.
+  const [isNativeApp, setIsNativeApp] = useState(false)
+  useEffect(() => { setIsNativeApp(Capacitor.isNativePlatform()) }, [])
+  // Capacitor's Android asset server needs the exported HTML file path.
+  const corpusHref = isNativeApp ? '/corpus/index.html' : '/corpus/'
   const [sessions, setSessions] = useState<Session[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -61,7 +67,7 @@ export default function HomePage() {
 
   return (
     <main className="shell">
-      <header className="topbar"><a className="brand" href="/">Nibhrito</a><nav className="workspace-nav" aria-label="Workspace"><a className="character-create-link" href="/characters/">Character library</a><a className="character-create-link" href="/characters/new/">＋ Create character</a><span className="local-label">Private · local-first</span></nav></header>
+      <header className="topbar"><a className="brand" href="/">Nibhrito</a><nav className="workspace-nav" aria-label="Workspace"><a className="character-create-link" href="/characters/">Character library</a><a className="character-create-link" href={corpusHref}>Bengali Corpus</a><a className="character-create-link" href="/characters/new/">＋ Create character</a><span className="local-label">Private · local-first</span></nav></header>
       <section className="hero">
         <p className="eyebrow">YOUR STORIES, CONTINUED</p>
         <h1>Every story has a place to return to.</h1>
@@ -81,7 +87,7 @@ export default function HomePage() {
           <div><p className="eyebrow">WORKSPACE</p><h2 id="sessions-heading">Recent sessions</h2></div>
           <div className="home-actions">
             <span className="count">{sessions.length}</span>
-<a className="session-open" href="/characters/">Character library</a><a className="session-open" href="/characters/new/">＋ New character</a>
+<a className="session-open" href="/characters/">Character library</a><a className="session-open" href={corpusHref}>Bengali Corpus</a><a className="session-open" href="/characters/new/">＋ New character</a>
             <a className="session-open" href="/sessions/view/index.html?id=new">＋ New story</a>
           </div>
         </div>

@@ -307,7 +307,7 @@ export const BENGALI_VOCABULARY: BengaliVocabularyEntry[] = [
 export function normalizeSearchText(text: string): string {
   return normalizeBengaliText(text)
     .toLocaleLowerCase()
-    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim()
 }
@@ -396,7 +396,7 @@ export function retrieveCorpusExcerpts(
     for (const term of queryTerms) {
 
       const exact = words.includes(term)
-      const phrase = normalized.includes(term)
+      const phrase = (' ' + normalized + ' ').includes(' ' + term + ' ')
 
       if (exact || phrase) {
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { JsonCorpusDatabase, type JsonStorageAdapter } from '../corpusDatabase';
 import { parseCsv } from '../documentImport';
 import { extractVocabularyCandidates } from '../learning';
+import { normalizeSearchText, retrieveCorpusExcerpts } from '../index';
 
 class MemoryStorage implements JsonStorageAdapter {
   private value: string | null = null;
@@ -70,4 +71,25 @@ describe('document parsing and learning', () => {
     expect(candidates[0].term).toBe('ঢাকাইয়া শব্দ');
     expect(candidates[0].category).toBe('regional');
   });
+
+  it('does not infer broken Bengali fragments from a one-line CSV import', () => {
+    const candidates = extractVocabularyCandidates({
+      text: 'ঢাকাইয়া শব্দ | একটি আঞ্চলিক প্রকাশ | regional',
+      rows: [
+        ['term', 'meaning', 'category'],
+        ['ঢাকাইয়া শব্দ', 'একটি আঞ্চলিক প্রকাশ', 'regional']
+      ],
+      sourceDocumentId: 'doc_single_line',
+      vocabulary: []
+    });
+    expect(candidates.map(candidate => candidate.term)).toEqual(['ঢাকাইয়া শব্দ']);
+  });
+
+
+  it('preserves Bengali vowel signs and does not match inflected suffixes as exact words', () => {
+    expect(normalizeSearchText('কথায়')).toBe('কথায়');
+    expect(retrieveCorpusExcerpts('কথা', ['কথায় বলল'], 3, 'mixed')).toHaveLength(0);
+    expect(retrieveCorpusExcerpts('কথা', ['কথা বলল'], 3, 'mixed')).toHaveLength(1);
+  });
+
 });

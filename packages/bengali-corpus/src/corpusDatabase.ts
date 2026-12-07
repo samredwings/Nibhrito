@@ -54,7 +54,7 @@ function normalizeTerm(value: string): string {
   return (value || '').normalize('NFC')
     .replace(/[\u200B\u200E\u200F\uFEFF]/g, '')
     .toLocaleLowerCase()
-    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ')
     .replace(/\s+/g, ' ').trim();
 }
 function clean(value: string): string {
@@ -303,9 +303,9 @@ export class JsonCorpusDatabase {
       const existing = this.state!.entries.find(entry => entry.normalizedKey === key);
       if (existing) {
         existing.variants = uniqueStrings([...existing.variants, ...(incoming.variants || [])]);
-        existing.banglish = uniqueStrings([...existing.banglish, ...(incoming.banglish || [])]);
-        existing.aliases = uniqueStrings([...existing.aliases, ...(incoming.aliases || [])]);
-        existing.examples = uniqueStrings([...existing.examples, ...(incoming.examples || [])]);
+        existing.banglish = uniqueStrings([...(existing.banglish || []), ...(incoming.banglish || [])]);
+        existing.aliases = uniqueStrings([...(existing.aliases || []), ...(incoming.aliases || [])]);
+        existing.examples = uniqueStrings([...(existing.examples || []), ...(incoming.examples || [])]);
         existing.sourceDocumentIds = [...new Set([...existing.sourceDocumentIds, ...(incoming.sourceDocumentIds || [])])];
         existing.sourceSnippets = uniqueStrings([...existing.sourceSnippets, ...(incoming.sourceSnippets || [])]);
         if (!existing.meaning && incoming.meaning) existing.meaning = incoming.meaning;

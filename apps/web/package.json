@@ -3,13 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "node scripts/copy-pdf-worker.mjs && next dev",
+    "build": "node scripts/copy-pdf-worker.mjs && next build",
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "android": "pnpm exec cap sync android && pnpm exec cap open android",
-    "android:build": "next build && pnpm exec cap sync android",
+    "android:build": "node scripts/copy-pdf-worker.mjs && next build && node scripts/build-android.mjs",
     "test": "vitest run"
   },
   "dependencies": {
@@ -20,7 +20,10 @@
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "three": "0.160.0",
-    "zod": "^3.22.4"
+    "zod": "^3.22.4",
+    "@nibhrito/bengali-corpus": "workspace:*",
+    "pdfjs-dist": "^6.5.438",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@capacitor/cli": "^6.2.3",

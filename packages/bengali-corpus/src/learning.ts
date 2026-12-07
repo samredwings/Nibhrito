@@ -28,7 +28,7 @@ function cleanText(value: string): string {
 }
 function normalize(value: string): string {
   return cleanText(value).toLocaleLowerCase()
-    .replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+    .replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
 }
 function parseCategory(value: string, fallback: VocabularyCategory): VocabularyCategory {
   const key = normalize(value).replace(/\s/g, '');
@@ -118,35 +118,46 @@ function repeatedPhraseCandidates(
   sourceDocumentId: string,
   vocabulary: BengaliVocabularyEntry[]
 ): ProposedVocabularyCandidate[] {
-  const counts = new Map<string, { count: number; snippet: string }>();
-  const lines = text.split(/\n+/).map(line => line.trim()).filter(Boolean);
+  // Split on whitespace, not Bengali code-point ranges: vowel signs and
+  // conjuncts can otherwise be split into meaningless fragments.
+  const counts = new Map<string, { lines: Set<string>; snippet: string }>();
+  const lines = [...new Set(text.split(/\n+/).map(line => line.trim()).filter(Boolean))];
+
   for (const line of lines) {
-    const tokens = line.match(/[\u0980-\u09FF]+/g) || [];
-    const words = tokens.filter(word => word.length >= 3 && !STOPWORDS.has(word));
-    for (let size = 1; size <= 3; size++) {
+    const words = line.split(/\s+/)
+      .map(word => word.replace(/^[^\p{L}\p{M}\p{N}]+|[^\p{L}\p{M}\p{N}]+$/gu, ''))
+      .filter(word => word.length >= 2 && /[\u0980-\u09FF]/.test(word));
+
+    // Only multi-word phrases are inferred. A single isolated token is too
+    // ambiguous to classify reliably without a structured vocabulary sheet.
+    for (let size = 2; size <= 3; size++) {
       for (let i = 0; i <= words.length - size; i++) {
         const phrase = words.slice(i, i + size).join(' ');
         const key = normalize(phrase);
         if (!key || findSeedMatch(phrase, vocabulary)) continue;
-        const entry = counts.get(key);
-        if (entry) entry.count++;
-        else counts.set(key, { count: 1, snippet: line.slice(0, 700) });
+        const current = counts.get(key);
+        if (current) current.lines.add(line);
+        else counts.set(key, { lines: new Set([line]), snippet: line.slice(0, 700) });
       }
     }
   }
+
   const candidates: ProposedVocabularyCandidate[] = [];
   for (const [term, info] of counts) {
-    const size = term.split(/\s+/).length;
-    if (info.count < (size === 1 ? 3 : 2)) continue;
+    if (info.lines.size < 2) continue;
     candidates.push({
-      term, category: 'other', register: ['standard', 'mixed'],
-      sourceDocumentId, sourceSnippet: info.snippet,
-      examples: [info.snippet],
-      confidence: Math.min(0.65, 0.3 + info.count * 0.05)
+      term,
+      category: 'other',
+      register: ['standard', 'mixed'],
+      sourceDocumentId,
+      sourceSnippet: info.snippet,
+      examples: [...info.lines].slice(0, 5),
+      confidence: Math.min(0.7, 0.4 + info.lines.size * 0.05)
     });
   }
   return candidates.slice(0, 300);
 }
+
 function knownVocabularyCandidates(
   text: string,
   sourceDocumentId: string,
@@ -160,7 +171,7 @@ function knownVocabularyCandidates(
       const lineKey = normalize(line);
       return forms.some(form => {
         const key = normalize(form);
-        return key.length > 1 && lineKey.includes(key);
+        return key.length > 1 && (' ' + lineKey + ' ').includes(' ' + key + ' ');
       });
     });
     if (!snippets.length) continue;
