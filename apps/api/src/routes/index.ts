@@ -8,9 +8,6 @@ import memories from './memories'
 import lorebook from './lorebook'
 import stories from './stories'
 import providers from './providers'
-import media from './media'
-import jobs from './jobs'
-import backup from './backup'
 
 const router: Router = Router()
 
@@ -23,8 +20,5 @@ router.use('/memories', memories)
 router.use('/lorebook', lorebook)
 router.use('/stories', stories)
 router.use('/providers', providers)
-router.use('/media', media)
-router.use('/jobs', jobs)
-router.use('/backup', backup)
 
 export default router
