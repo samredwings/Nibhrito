@@ -131,31 +131,6 @@ export function RoleplayProfileForm() {
     setAdultConfirmation(false)
     setError(null)
   }
-
-  async function saveCharacter(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setError(null)
-    if (!Number.isInteger(Number(age)) || Number(age) < 18 || Number(age) > 150) {
-      setError('Set the character’s age to 18 or older.')
-      return
-    }
-    if (!adultConfirmation) {
-      setError('Confirm that this is a fictional adult character before saving.')
-      return
-    }
-    if (!isValidCharacterTags(tags)) {
-      setError('Use no more than 12 tags, with each tag 40 characters or fewer.')
-      return
-    }
-    if (portraitUrl.trim() && !(/^https?:\/\//i.test(portraitUrl.trim()) || /^data:image\/(?:jpeg|png|webp);base64,/i.test(portraitUrl.trim()))) {
-      setError('Use a valid HTTPS or HTTP portrait image URL.')
-      return
-    }
-    if (role === 'Custom role' && !customRole.trim()) {
-      setError('Describe the character’s role, or choose one of the presets.')
-      return
-    }
-
     setBusy(true)
     try {
       const roleplayInstructions = buildRoleplayInstructions({
