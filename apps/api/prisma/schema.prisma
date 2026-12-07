@@ -178,6 +178,7 @@ model ProviderConfig {
   name      String   @unique
   adapter   String
   endpoint  String?
+  model     String?
   isDefault Boolean  @default(false)
   isEnabled Boolean  @default(true)
   createdAt DateTime @default(now())
