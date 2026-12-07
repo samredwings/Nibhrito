@@ -202,7 +202,7 @@ function Conversation({ sessionId }: { sessionId: string }) {
 
   return (
     <main className="chat-page">
-      <header className="chat-header"><Link className="chat-back-link" href="/" aria-label="Back to sessions">←</Link><div className="chat-header-copy"><span className="chat-header-kicker">YOUR STORY CONTINUES</span><h1>{session?.title ?? 'Conversation'}</h1></div><span className="chat-session-mode">{session?.participants?.map((person) => person.displayName).join(' · ')}</span></header>
+      <header className="chat-header"><Link className="chat-back-link" href="/" aria-label="Back to sessions">←</Link><div className="chat-header-copy"><span className="chat-header-kicker">YOUR STORY CONTINUES</span><h1>{session?.title ?? 'Conversation'}</h1></div><span className="chat-session-mode">{session?.userCharacterName ? `You as ${session.userCharacterName}` : ''}{session?.userCharacterName && session?.participants?.length ? ' · ' : ''}{session?.participants?.map((person) => person.displayName).join(' · ')}</span></header>
       <section className="intimate-scene-panel" aria-label="Interactive scene controls">
         <div className="intimate-scene-heading"><div><span className="chat-header-kicker">F-11 · INTERACTIVE SCENE</span><strong>Scene controls</strong></div><span className="scene-phase-pill">{scene?.sceneState?.phase ?? 'NOT STARTED'}</span></div>
         {!scene?.sceneState?.intimateModeEnabled ? <div className="scene-setup">

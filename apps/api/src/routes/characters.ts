@@ -5,9 +5,34 @@ import { ZodError } from 'zod'
 
 const router = asyncRouter()
 
+async function ensureDefaultUserCharacter() {
+  const existing = await prisma.character.findFirst({ where: { isDefaultUser: true } })
+  if (existing) return existing
+
+  const profile = await prisma.localProfile.findFirst({ orderBy: { createdAt: 'asc' } })
+  try {
+    return await prisma.character.create({
+      data: {
+        name: profile?.name?.trim() || 'You',
+        isDefaultUser: true,
+        language: 'en',
+        personality: 'The user-controlled character in a story. Their choices, words, feelings, and actions belong to the user.',
+        backstory: 'Default user character. Adapt to the story role selected by the user; do not invent personal history beyond what the user provides.',
+        roleplayInstructions: 'This character is controlled by the user, not the AI. Never write their dialogue, thoughts, feelings, consent, decisions, or actions. Leave their next move open for the user.',
+      },
+    })
+  } catch (error) {
+    // A concurrent request may have created the single default user row first.
+    const raced = await prisma.character.findFirst({ where: { isDefaultUser: true } })
+    if (raced) return raced
+    throw error
+  }
+}
+
 // GET /api/characters
 router.get('/', async (_req, res) => {
   try {
+    await ensureDefaultUserCharacter()
     const characters = await prisma.character.findMany({
       orderBy: { updatedAt: 'desc' },
     })

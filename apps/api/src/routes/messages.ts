@@ -61,6 +61,7 @@ router.post('/', async (req, res) => {
       include: {
         participants: { orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }], include: { character: true } },
         sceneState: true,
+        userCharacter: true,
       },
     })
 
@@ -159,6 +160,17 @@ router.post('/', async (req, res) => {
       },
       sceneState: mapSceneState(session.sceneState),
       participants: session.participants,
+      userCharacter: session.userCharacter ? {
+        id: session.userCharacter.id,
+        name: session.userCharacter.name,
+        displayName: session.userCharacterName,
+        age: session.userCharacter.age,
+        gender: session.userCharacter.gender,
+        personality: session.userCharacter.personality,
+        backstory: session.userCharacter.backstory,
+        voiceStyle: session.userCharacter.voiceStyle,
+        roleplayInstructions: session.userCharacter.roleplayInstructions,
+      } : null,
       cast: session.participants.map((participant) => ({
         id: participant.character.id,
         name: participant.character.name,

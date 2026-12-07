@@ -119,10 +119,24 @@ export function assembleContext(input: AssembleInput): ContextBundle {
     )
   }
 
+  if (input.userCharacter) {
+    const userCharacter = input.userCharacter
+    identityParts.push([
+      `User-controlled story character: ${userCharacter.displayName || userCharacter.name} (saved default user profile: ${userCharacter.name})`,
+      userCharacter.age ? `Age: ${userCharacter.age}` : '',
+      userCharacter.gender ? `Gender: ${userCharacter.gender}` : '',
+      userCharacter.personality ? `Personality: ${userCharacter.personality}` : '',
+      userCharacter.backstory ? `Backstory: ${userCharacter.backstory}` : '',
+      userCharacter.voiceStyle ? `Voice: ${userCharacter.voiceStyle}` : '',
+      userCharacter.roleplayInstructions ? `Roleplay direction: ${userCharacter.roleplayInstructions}` : '',
+      'This character belongs to the user. Never write their dialogue, thoughts, feelings, decisions, consent, or actions. Let the user control this character and leave their next move open.',
+    ].filter(Boolean).join('\n'))
+  }
+
   candidateBlocks.push({
     slot: 'IDENTITY',
     text: identityParts.join('\n'),
-    sourceIds: [input.character.id, ...(input.cast ?? []).filter((member) => member.id !== input.character.id).map((member) => member.id)],
+    sourceIds: [input.character.id, ...(input.cast ?? []).filter((member) => member.id !== input.character.id).map((member) => member.id), ...(input.userCharacter ? [input.userCharacter.id] : [])],
   })
 
   // 2. Scene State

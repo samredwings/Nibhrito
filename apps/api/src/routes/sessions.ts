@@ -13,6 +13,7 @@ const router = asyncRouter()
 
 const select = {
   participants: { orderBy: { sortOrder: 'asc' }, include: { character: { include: { visualProfile: true } } } },
+  userCharacter: true,
 } as const
 
 // GET /api/sessions
@@ -69,7 +70,7 @@ router.post('/', async (req, res) => {
 
     const foundRecords = await prisma.character.findMany({
       where: { id: { in: characterIds } },
-      select: { id: true, name: true },
+      select: { id: true, name: true, isDefaultUser: true },
     })
     if (foundRecords.length !== characterIds.length) {
       const known = new Set(foundRecords.map((c) => c.id))
@@ -82,6 +83,19 @@ router.post('/', async (req, res) => {
     }
     const foundById = new Map(foundRecords.map((character) => [character.id, character]))
     const found = characterIds.map((id) => foundById.get(id)!).filter(Boolean)
+    const defaultUserInAssistantCast = found.find((character) => character.isDefaultUser)
+    if (defaultUserInAssistantCast) {
+      res.status(400).json({ error: 'USER_CHARACTER_ROLE', message: 'The default user character must be attached as userCharacterId, not as an AI-controlled cast member.' })
+      return
+    }
+
+    if (input.userCharacterId) {
+      const userCharacter = await prisma.character.findUnique({ where: { id: input.userCharacterId } })
+      if (!userCharacter || !userCharacter.isDefaultUser) {
+        res.status(400).json({ error: 'INVALID_USER_CHARACTER', message: 'Choose the saved default user character for the user role.' })
+        return
+      }
+    }
 
     const session = await prisma.$transaction(async (tx) => {
       const created = await tx.session.create({
@@ -89,13 +103,15 @@ router.post('/', async (req, res) => {
           title: input.title,
           mode: input.mode,
           language: input.language,
+          userCharacterId: input.userCharacterId,
+          userCharacterName: input.userCharacterName,
         },
       })
       await tx.sessionParticipant.createMany({
         data: found.map((c) => ({
           sessionId: created.id,
           characterId: c.id,
-          displayName: c.name,
+          displayName: input.characterDisplayNames?.[characterIds.indexOf(c.id)] ?? c.name,
           sortOrder: characterIds.indexOf(c.id),
         })),
       })
@@ -107,7 +123,7 @@ router.post('/', async (req, res) => {
       })
       return tx.session.findUniqueOrThrow({
         where: { id: created.id },
-        include: { participants: { orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }], include: { character: true } }, sceneState: true },
+        include: { participants: { orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }], include: { character: true } }, userCharacter: true, sceneState: true },
       })
     })
 
@@ -235,6 +251,7 @@ router.get('/:id/intimate-scene', async (req, res) => {
     where: { id: req.params.id },
     include: {
       participants: { orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }], include: { character: { select: { age: true } } } },
+      userCharacter: { select: { age: true } },
       sceneState: { include: { transitions: { orderBy: { createdAt: 'asc' } } } },
     },
   })
@@ -245,7 +262,10 @@ router.get('/:id/intimate-scene', async (req, res) => {
   res.json({ data: {
     sceneState: session.sceneState,
     transitions: session.sceneState?.transitions ?? [],
-    adultCastEligible: isAdultCast(session.participants.map(({ character }) => ({ age: character.age }))),
+    adultCastEligible: isAdultCast([
+      ...session.participants.map(({ character }) => ({ age: character.age })),
+      ...(session.userCharacterId ? [{ age: session.userCharacter?.age }] : []),
+    ]),
   } })
 })
 
@@ -269,6 +289,7 @@ router.post('/:id/intimate-scene/start', async (req, res) => {
     where: { id: req.params.id },
     include: {
       participants: { orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }], include: { character: { select: { age: true } } } },
+      userCharacter: { select: { age: true } },
       sceneState: true,
     },
   })
@@ -276,7 +297,10 @@ router.post('/:id/intimate-scene/start', async (req, res) => {
     res.status(404).json({ error: 'NOT_FOUND', message: 'Session not found' })
     return
   }
-  if (!isAdultCast(session.participants.map(({ character }) => ({ age: character.age })))) {
+  if (!isAdultCast([
+    ...session.participants.map(({ character }) => ({ age: character.age })),
+    ...(session.userCharacterId ? [{ age: session.userCharacter?.age }] : []),
+  ])) {
     res.status(403).json({ error: 'ADULT_CAST_REQUIRED', message: 'Every character profile must specify an age of 18 or older.' })
     return
   }

@@ -1,3 +1,4 @@
+import type { StoryCastPreviewInput } from '@nibhrito/contracts'
 import { getApiBaseUrl } from './api-config'
 
 function apiUrl(path: string): string {
@@ -51,6 +52,7 @@ export interface CharacterSummary {
   roleplayInstructions?: string | null
   language: string
   isTemplate?: boolean
+  isDefaultUser?: boolean
 }
 
 export type SessionMode = 'CHARACTER_FIRST' | 'STORY_FIRST' | 'ENSEMBLE_FIRST'
@@ -62,6 +64,8 @@ export interface SessionSummary {
   status: string
   language: string
   participants?: Array<{ id: string; displayName: string; characterId: string }>
+  userCharacterId?: string | null
+  userCharacterName?: string | null
 }
 
 export type ScenePhase = 'INTRO' | 'BUILD' | 'INTIMATE' | 'CLIMAX' | 'AFTERCARE'
@@ -149,9 +153,11 @@ export const api = {
   moveIntimateSceneToAftercare: (id: string) => request<IntimateScenePayload>(`/sessions/${encodeURIComponent(id)}/intimate-scene/aftercare`, { method: 'POST', body: JSON.stringify({}) }),
   completeIntimateScene: (id: string) => request<IntimateScenePayload>(`/sessions/${encodeURIComponent(id)}/intimate-scene/complete`, { method: 'POST', body: JSON.stringify({}) }),
   listCharacters: () => request<CharacterSummary[]>('/characters'),
+  prepareStoryCast: (input: StoryCastPreviewInput) =>
+    request<{ characters: Array<{ name: string; age?: number; gender?: string; personality?: string; backstory?: string; voiceStyle?: string; roleplayInstructions?: string }>; provider: string }>('/stories/cast', { method: 'POST', body: JSON.stringify(input) }),
   createCharacter: (input: { name: string; age?: number; gender?: string; personality?: string; backstory?: string; voiceStyle?: string; roleplayInstructions?: string; language?: string }) =>
     request<CharacterSummary>('/characters', { method: 'POST', body: JSON.stringify(input) }),
-  createSession: (input: { title: string; mode: SessionMode; language: string; characterIds: string[] }) =>
+  createSession: (input: { title: string; mode: SessionMode; language: string; characterIds: string[]; characterDisplayNames?: string[]; userCharacterId?: string; userCharacterName?: string }) =>
     request<SessionSummary>('/sessions', { method: 'POST', body: JSON.stringify(input) }),
 
   async streamReply(sessionId: string, content: string, handlers: StreamHandlers): Promise<void> {

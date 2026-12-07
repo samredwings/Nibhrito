@@ -54,3 +54,21 @@ describe('contract schemas', () => {
     })).toThrow()
   })
 })
+
+describe('story user-character session mapping', () => {
+  it('allows a separate default user character and story-specific display name', () => {
+    const parsed = SessionCreateSchema.parse({
+      title: 'The Far Bank',
+      mode: 'ENSEMBLE_FIRST',
+      language: 'en',
+      characterIds: [characterId],
+      userCharacterId: '00000000-0000-4000-8000-000000000002',
+      userCharacterName: 'Mira',
+      characterDisplayNames: ['Rafi'],
+    })
+
+    expect(parsed.userCharacterId).toBe('00000000-0000-4000-8000-000000000002')
+    expect(parsed.userCharacterName).toBe('Mira')
+    expect(parsed.characterDisplayNames).toEqual(['Rafi'])
+  })
+})

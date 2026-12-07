@@ -13,6 +13,7 @@ describe('story prompts', () => {
       premise: 'A missing ledger reveals a secret both friends have been avoiding.',
       narration: 'Third person',
       characters: cast,
+      userCharacterName: 'Mira',
     })
 
     expect(prompt).toContain('The Lantern Archive')
@@ -22,6 +23,8 @@ describe('story prompts', () => {
     expect(prompt).toContain('already saved')
     expect(prompt).toContain('opening scene')
     expect(prompt).toContain('missing ledger')
+    expect(prompt).toContain('The user is playing Mira')
+    expect(prompt).toContain('never write their dialogue')
   })
 
   it('preserves imported story text and asks the model to continue rather than restart', () => {

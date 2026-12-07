@@ -68,6 +68,27 @@ describe('assembleContext', () => {
     expect(identity?.text).toContain('ensemble-first')
   })
 
+  it('keeps the selected default user character under user control in story context', () => {
+    const result = assembleContext({
+      ...baseInput,
+      userCharacter: {
+        id: 'default-user',
+        name: 'Sam',
+        displayName: 'Mira',
+        personality: 'Curious and observant',
+        backstory: 'A traveler who knows the old city',
+        roleplayInstructions: 'The user decides Mira’s actions.',
+      },
+      tokenBudget: 4000,
+    })
+    const identity = result.blocks.find((block) => block.slot === 'IDENTITY')
+
+    expect(identity?.text).toContain('User-controlled story character: Mira')
+    expect(identity?.text).toContain('Curious and observant')
+    expect(identity?.text).toContain('The user decides Mira’s actions.')
+    expect(identity?.text).toContain('Never write their dialogue, thoughts, feelings, decisions, consent, or actions')
+  })
+
   it('keeps the current user turn out of recent history when it is also sent separately', () => {
     const result = assembleContext({
       ...baseInput,
