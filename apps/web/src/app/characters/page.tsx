@@ -1,15 +1,20 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { api, setPin, type CharacterSummary } from '../../lib/api'
+import { api, setPin, type CharacterSummary, type SessionMode } from '../../lib/api'
 import { isApiConnectionError } from '../../lib/api-config'
 import ApiConnectionForm from '../../components/network/ApiConnectionForm'
 
 export default function CharacterLibraryPage() {
   const [characters, setCharacters] = useState<CharacterSummary[]>([])
+  const router = useRouter()
   const [query, setQuery] = useState('')
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [launchMode, setLaunchMode] = useState<SessionMode>('CHARACTER_FIRST')
+  const [launchBusy, setLaunchBusy] = useState(false)
   const [pin, setPinValue] = useState('')
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -34,6 +39,8 @@ export default function CharacterLibraryPage() {
 
   useEffect(() => { void loadCharacters() }, [loadCharacters, retry])
 
+  const selectedCharacters = useMemo(() => selectedIds.map((id) => characters.find((character) => character.id === id)).filter((character): character is CharacterSummary => Boolean(character)), [characters, selectedIds])
+
   const filtered = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase()
     if (!needle) return characters
@@ -47,10 +54,51 @@ export default function CharacterLibraryPage() {
     try {
       await api.deleteCharacter(character.id)
       setCharacters((items) => items.filter((item) => item.id !== character.id))
+      setSelectedIds((items) => items.filter((id) => id !== character.id))
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not delete this character.')
     } finally {
       setBusyId(null)
+    }
+  }
+
+  function toggleSelected(id: string) {
+    setSelectedIds((current) => {
+      if (current.includes(id)) return current.filter((value) => value !== id)
+      if (current.length >= 4) {
+        setError('Choose up to four saved characters. You are included as the default user.')
+        return current
+      }
+      setError(null)
+      return [...current, id]
+    })
+  }
+
+  async function launchSelected() {
+    if (!selectedCharacters.length || launchBusy) return
+    setError(null)
+    setPin(pin.trim())
+    if (launchMode !== 'CHARACTER_FIRST') {
+      const params = new URLSearchParams({ id: 'new', mode: launchMode })
+      selectedCharacters.forEach((character) => params.append('characterId', character.id))
+      router.push(`/sessions/view/index.html?${params.toString()}`)
+      return
+    }
+
+    setLaunchBusy(true)
+    try {
+      const names = selectedCharacters.map((character) => character.name)
+      const session = await api.createSession({
+        title: `A story with ${names.join(' and ')}`.slice(0, 300),
+        mode: 'CHARACTER_FIRST',
+        language: 'en',
+        characterIds: selectedCharacters.map((character) => character.id),
+      })
+      router.push(`/sessions/view/index.html?id=${encodeURIComponent(session.id)}`)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not start this roleplay.')
+    } finally {
+      setLaunchBusy(false)
     }
   }
 
@@ -78,6 +126,7 @@ export default function CharacterLibraryPage() {
             <div className="character-library-art">
               {character.visualProfile?.portraitUrl ? <Image src={character.visualProfile.portraitUrl} alt={`${character.name} portrait`} fill unoptimized sizes="(max-width: 700px) 100vw, 320px" /> : <span aria-hidden="true">✦</span>}
               <span className="character-library-age">{character.age ? `${character.age}+` : 'CHARACTER'}</span>
+              <label className="character-library-select"><input type="checkbox" checked={selectedIds.includes(character.id)} disabled={!selectedIds.includes(character.id) && selectedIds.length >= 4} onChange={() => toggleSelected(character.id)} aria-label={`Select ${character.name} for a story`} /> Select</label>
             </div>
             <div className="character-library-copy">
               <p className="eyebrow">{character.title || character.species || 'YOUR CHARACTER'}</p>
@@ -89,6 +138,11 @@ export default function CharacterLibraryPage() {
           </article>
         ))}
       </section>
+      {selectedCharacters.length ? <section className="character-launch-panel" aria-label="Launch a story with selected characters">
+        <div><p className="eyebrow">YOUR SELECTED CAST · {selectedCharacters.length}</p><h2>{selectedCharacters.map((character) => character.name).join(' · ')}</h2><p>{selectedCharacters.map((character) => character.personality || character.description || character.title || 'Saved character').join(' / ')}</p></div>
+        <label className="character-launch-mode">Start mode<select value={launchMode} onChange={(event) => setLaunchMode(event.target.value as SessionMode)}><option value="CHARACTER_FIRST">Character first · start roleplay</option><option value="STORY_FIRST">Story first · create an opening</option><option value="ENSEMBLE_FIRST">Ensemble first · build a group story</option></select></label>
+        <button className="character-submit" type="button" onClick={() => void launchSelected()} disabled={launchBusy}>{launchBusy ? 'Starting…' : launchMode === 'CHARACTER_FIRST' ? 'Start roleplay →' : 'Continue to story setup →'}</button>
+      </section> : null}
       <footer>Private by design. Your cast belongs to you.</footer>
     </main>
   )

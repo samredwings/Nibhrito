@@ -3,11 +3,12 @@
 import { FormEvent, ChangeEvent, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import ApiConnectionForm from '../../components/network/ApiConnectionForm'
-import { api, setPin as setApiPin, type CharacterSummary } from '../../lib/api'
+import { api, getPin, setPin as setApiPin, type CharacterSummary, type SessionMode } from '../../lib/api'
 import { getApiBaseUrl, isApiConnectionError } from '../../lib/api-config'
 import { buildGeneratedStoryPrompt, buildImportedStoryPrompt, MAX_STORY_SOURCE_CHARACTERS } from './story-prompt'
 import {
   CREATE_FROM_STORY,
+  createInitialStoryCastChoices,
   resolveStoryCastChoices,
   type StoryCharacterDraft,
 } from './story-mapping'
@@ -15,10 +16,10 @@ import {
 type StoryMethod = 'generate' | 'import'
 type BuilderStage = 'details' | 'cast'
 
-export default function StoryBuilder() {
+export default function StoryBuilder({ initialCharacterIds = [], initialMode }: { initialCharacterIds?: string[]; initialMode?: Extract<SessionMode, 'STORY_FIRST' | 'ENSEMBLE_FIRST'> }) {
   const [method, setMethod] = useState<StoryMethod>('generate')
   const [stage, setStage] = useState<BuilderStage>('details')
-  const [pin, setPin] = useState('')
+  const [pin, setPin] = useState(() => getPin())
   const [characters, setCharacters] = useState<CharacterSummary[]>([])
   const [charactersLoaded, setCharactersLoaded] = useState(false)
   const [loadingCharacters, setLoadingCharacters] = useState(false)
@@ -52,8 +53,8 @@ export default function StoryBuilder() {
     [characters],
   )
 
-  async function loadCharacters() {
-    if (!pin.trim() || loadingCharacters) return
+  const loadCharacters = useCallback(async () => {
+    if (!pin.trim()) return
     setLoadingCharacters(true)
     setError(null)
     setApiPin(pin)
@@ -72,7 +73,16 @@ export default function StoryBuilder() {
     } finally {
       setLoadingCharacters(false)
     }
-  }
+  }, [pin])
+
+  useEffect(() => {
+    if (getPin()) void loadCharacters()
+  }, [loadCharacters])
+
+  const preselectedCharacters = useMemo(
+    () => savedCharacters.filter((character) => initialCharacterIds.includes(character.id)),
+    [savedCharacters, initialCharacterIds],
+  )
 
   function previewInput() {
     const storyTitle = title.trim() || 'A new story'
@@ -102,8 +112,9 @@ export default function StoryBuilder() {
     try {
       const preview = await api.prepareStoryCast(previewInput())
       setStoryCharacters(preview.characters)
-      // Creating from this story is the safe default. Selecting a saved profile is explicit.
-      setCharacterChoices(Object.fromEntries(preview.characters.map((_, index) => [index, CREATE_FROM_STORY])))
+      // Only profiles explicitly selected in the library are preassigned, and only on exact name matches.
+      const preselected = createInitialStoryCastChoices(preview.characters, savedCharacters, initialCharacterIds)
+      setCharacterChoices(Object.fromEntries(preview.characters.map((_, index) => [index, preselected[index] ?? CREATE_FROM_STORY])))
       setStage('cast')
       setStatus('')
     } catch (cause) {
@@ -221,7 +232,7 @@ export default function StoryBuilder() {
       setStatus('Creating your story workspace…')
       const session = await api.createSession({
         title: storyTitle,
-        mode: storyCharacters.length > 1 ? 'ENSEMBLE_FIRST' : 'STORY_FIRST',
+        mode: initialMode ?? (storyCharacters.length > 1 ? 'ENSEMBLE_FIRST' : 'STORY_FIRST'),
         language,
         characterIds: participantIds,
         characterDisplayNames: participantDisplayNames,
@@ -333,6 +344,7 @@ export default function StoryBuilder() {
               <h2>Who should play each character?</h2>
               <p>Choose a saved profile, assign one role to your default user character, or leave “Create default from story” selected. Unassigned roles are saved as new character profiles using the details below.</p>
             </div>
+            {preselectedCharacters.length ? <p className="story-selected-profiles">Selected from your library: <strong>{preselectedCharacters.map((character) => character.name).join(', ')}</strong>. Exact name matches are preassigned; review every role below.</p> : null}
             <div className="story-mapping-list">
               {storyCharacters.map((storyCharacter, index) => {
                 const selected = characterChoices[index] || CREATE_FROM_STORY

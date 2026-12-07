@@ -12,6 +12,10 @@ export function setPin(pin: string): void {
   pinCache = pin
 }
 
+export function getPin(): string {
+  return pinCache ?? ''
+}
+
 function requestHeaders(json = false): Record<string, string> {
   return {
     ...(json ? { 'content-type': 'application/json' } : {}),

@@ -58,3 +58,28 @@ export function resolveStoryCastChoices(
 
   return assignments
 }
+
+export function createInitialStoryCastChoices(
+  storyCharacters: StoryCharacterDraft[],
+  savedCharacters: SavedCharacterOption[],
+  preferredCharacterIds: string[],
+): Record<number, string> {
+  const preferredIds = new Set(preferredCharacterIds)
+  const usedIds = new Set<string>()
+  const choices: Record<number, string> = {}
+
+  storyCharacters.forEach((storyCharacter, index) => {
+    const storyName = storyCharacter.name.trim().toLocaleLowerCase()
+    const match = savedCharacters.find((saved) =>
+      preferredIds.has(saved.id)
+      && !saved.isDefaultUser
+      && !usedIds.has(saved.id)
+      && saved.name.trim().toLocaleLowerCase() === storyName,
+    )
+    if (!match) return
+    choices[index] = match.id
+    usedIds.add(match.id)
+  })
+
+  return choices
+}

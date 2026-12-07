@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CREATE_FROM_STORY, resolveStoryCastChoices } from './story-mapping'
+import { CREATE_FROM_STORY, createInitialStoryCastChoices, resolveStoryCastChoices } from './story-mapping'
 
 const storyCharacters = [
   { name: 'Mira', personality: 'An observant archivist', backstory: 'Raised by the river.' },
@@ -32,6 +32,23 @@ describe('resolveStoryCastChoices', () => {
 
     expect(assignments[0]).toMatchObject({ kind: 'USER', storyCharacter: { name: 'Mira' }, savedCharacter: { id: 'user' } })
     expect(assignments[1]?.kind).toBe('CREATE')
+  })
+
+
+
+  it('preselects only requested saved profiles whose names exactly match story roles', () => {
+    const choices = createInitialStoryCastChoices(
+      [{ name: 'Mira' }, { name: 'Rafi' }, { name: 'New character' }],
+      [
+        { id: 'user', name: 'Mira', isDefaultUser: true },
+        { id: 'saved-mira', name: 'mira' },
+        { id: 'saved-rafi', name: 'Rafi' },
+        { id: 'not-selected', name: 'New character' },
+      ],
+      ['saved-mira', 'saved-rafi'],
+    )
+
+    expect(choices).toEqual({ 0: 'saved-mira', 1: 'saved-rafi' })
   })
 
   it('rejects assigning one saved character to multiple story roles', () => {

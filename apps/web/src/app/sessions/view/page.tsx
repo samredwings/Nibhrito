@@ -2,7 +2,7 @@
 
 import { FormEvent, KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { api, setPin, type ChatMessage, type SessionSummary, type IntimateScenePayload } from '../../../lib/api'
+import { api, setPin, type ChatMessage, type SessionSummary, type IntimateScenePayload, type SessionMode } from '../../../lib/api'
 import StoryBuilder from '../../../features/stories/StoryBuilder'
 import { CarnalRouletteStage } from '../../../features/scene/CarnalRouletteStage'
 import { getApiBaseUrl, isApiConnectionError } from '../../../lib/api-config'
@@ -251,15 +251,22 @@ function Conversation({ sessionId }: { sessionId: string }) {
 
 function SessionPageContent() {
   const [sessionId, setSessionId] = useState<string | null>(null)
+  const [initialCharacterIds, setInitialCharacterIds] = useState<string[]>([])
+  const [initialMode, setInitialMode] = useState<Extract<SessionMode, 'STORY_FIRST' | 'ENSEMBLE_FIRST'> | undefined>(undefined)
   const [queryReady, setQueryReady] = useState(false)
 
   useEffect(() => {
-    setSessionId(new URLSearchParams(window.location.search).get('id'))
+    const params = new URLSearchParams(window.location.search)
+    setSessionId(params.get('id'))
+    setInitialCharacterIds(params.getAll('characterId'))
+    const requestedMode = params.get('mode')
+    if (requestedMode === 'ENSEMBLE_FIRST') setInitialMode('ENSEMBLE_FIRST')
+    else if (requestedMode === 'STORY_FIRST') setInitialMode('STORY_FIRST')
     setQueryReady(true)
   }, [])
 
   if (!queryReady) return <main className="chat-page"><p className="chat-state">Opening your conversation…</p></main>
-  if (sessionId === 'new') return <StoryBuilder />
+  if (sessionId === 'new') return <StoryBuilder initialCharacterIds={initialCharacterIds} initialMode={initialMode} />
   if (sessionId === 'new-cast') return <CreateConversation />
   if (sessionId) return <Conversation sessionId={sessionId} />
 
