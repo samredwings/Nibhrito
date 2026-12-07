@@ -64,11 +64,13 @@ model SessionParticipant {
   characterId    String
   displayName    String
   knowledgeScope String @default("ALL")
+  sortOrder      Int    @default(0)
 
   session   Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
 
   @@unique([sessionId, characterId])
+  @@index([sessionId, sortOrder])
 }
 
 model Message {

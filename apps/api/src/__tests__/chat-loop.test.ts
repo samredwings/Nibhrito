@@ -76,6 +76,47 @@ describe('the database-backed chat loop', () => {
     expect(session.sceneState.presentIds).toContain(character.id)
   })
 
+  it('preserves the selected order when attaching an ensemble story cast', async () => {
+    const first = await createCharacter('First selection')
+    const second = await createCharacter('Second selection')
+    const response = await request(app)
+      .post('/api/sessions')
+      .set(PIN_HEADER, TEST_PIN)
+      .send({
+        title: 'An ensemble story',
+        mode: 'ENSEMBLE_FIRST',
+        language: 'en',
+        characterIds: [second.id, first.id],
+      })
+      .expect(201)
+
+    expect(response.body.data.participants.map((participant: { characterId: string }) => participant.characterId))
+      .toEqual([second.id, first.id])
+
+    const reloaded = await request(app)
+      .get(`/api/sessions/${response.body.data.id}`)
+      .set(PIN_HEADER, TEST_PIN)
+      .expect(200)
+
+    expect(reloaded.body.data.participants.map((participant: { characterId: string }) => participant.characterId))
+      .toEqual([second.id, first.id])
+
+    const third = await createCharacter('Added later')
+    await request(app)
+      .post(`/api/sessions/${response.body.data.id}/participants`)
+      .set(PIN_HEADER, TEST_PIN)
+      .send({ characterId: third.id })
+      .expect(201)
+
+    const afterAppend = await request(app)
+      .get(`/api/sessions/${response.body.data.id}`)
+      .set(PIN_HEADER, TEST_PIN)
+      .expect(200)
+
+    expect(afterAppend.body.data.participants.map((participant: { characterId: string }) => participant.characterId))
+      .toEqual([second.id, first.id, third.id])
+  })
+
   it('keeps scene presence unique when a participant is removed and re-added', async () => {
     const host = await createCharacter('Host')
     const guest = await createCharacter('Guest')

@@ -76,13 +76,13 @@ export default function HomePage() {
           <div><p className="eyebrow">WORKSPACE</p><h2 id="sessions-heading">Recent sessions</h2></div>
           <div className="home-actions">
             <span className="count">{sessions.length}</span>
-            <a className="session-open" href="/characters/new/">＋ New character</a>
-            <a className="session-open" href="/sessions/view/index.html?id=new">＋ New conversation</a>
+<a className="session-open" href="/characters/new/">＋ New character</a>
+            <a className="session-open" href="/sessions/view/index.html?id=new">＋ New story</a>
           </div>
         </div>
         {loading ? <p className="state">Loading sessions…</p> : null}
         {!loading && error && !connectionRequired ? <p className="state error" role="alert">{error}</p> : null}
-        {!loading && !error && sessions.length === 0 ? <div className="empty"><h3>No sessions yet</h3><p>Start with a character and create your first conversation.</p></div> : null}
+        {!loading && !error && sessions.length === 0 ? <div className="empty"><h3>No sessions yet</h3><p>Create a character or start a story with your saved cast.</p></div> : null}
         <ul className="session-list">
           {sessions.map((session) => (
             <li className="session-card" key={session.id}>

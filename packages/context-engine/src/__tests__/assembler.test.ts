@@ -44,6 +44,30 @@ describe('assembleContext', () => {
     expect(identity?.text).toContain('Consent: ask before escalation')
   })
 
+  it('includes every selected saved character profile in ensemble story context', () => {
+    const result = assembleContext({
+      ...baseInput,
+      character: { ...baseInput.character, personality: 'Careful and quietly strategic', backstory: 'Raised beside the river docks', voiceStyle: 'Measured and warm' },
+      session: { ...baseInput.session, mode: 'ENSEMBLE_FIRST' },
+      cast: [
+        { id: 'char-1', name: 'Mira', displayName: 'Mira', age: 29, personality: 'Careful and quietly strategic', backstory: 'Raised beside the river docks', voiceStyle: 'Measured and warm', language: 'en' },
+        { id: 'char-2', name: 'Rafi', displayName: 'Rafi', age: 31, gender: 'man', personality: 'Impulsive but loyal', backstory: 'Knows every alley in the old city', voiceStyle: 'Quick and dry', roleplayInstructions: 'Let Rafi take initiative while respecting the other characters.', language: 'en' },
+      ],
+      tokenBudget: 4000,
+    })
+    const identity = result.blocks.find((block) => block.slot === 'IDENTITY')
+
+    expect(identity?.text).toContain('Mira')
+    expect(identity?.text).toContain('Careful and quietly strategic')
+    expect(identity?.text).toContain('Raised beside the river docks')
+    expect(identity?.text).toContain('Rafi')
+    expect(identity?.text).toContain('Impulsive but loyal')
+    expect(identity?.text).toContain('Knows every alley in the old city')
+    expect(identity?.text).toContain('Gender: man')
+    expect(identity?.text).toContain('Let Rafi take initiative')
+    expect(identity?.text).toContain('ensemble-first')
+  })
+
   it('keeps the current user turn out of recent history when it is also sent separately', () => {
     const result = assembleContext({
       ...baseInput,

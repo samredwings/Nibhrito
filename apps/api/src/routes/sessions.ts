@@ -12,7 +12,7 @@ import {
 const router = asyncRouter()
 
 const select = {
-  participants: { include: { character: { include: { visualProfile: true } } } },
+  participants: { orderBy: { sortOrder: 'asc' }, include: { character: { include: { visualProfile: true } } } },
 } as const
 
 // GET /api/sessions
@@ -39,7 +39,7 @@ router.get('/:sessionId/participants', async (req, res) => {
   const participants = await prisma.sessionParticipant.findMany({
     where: { sessionId: session.id },
     include: { character: true },
-    orderBy: { id: 'asc' },
+    orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
   })
   res.json({ data: participants })
 })
@@ -67,12 +67,12 @@ router.post('/', async (req, res) => {
     const input = SessionCreateSchema.parse(req.body)
     const characterIds = input.characterIds
 
-    const found = await prisma.character.findMany({
+    const foundRecords = await prisma.character.findMany({
       where: { id: { in: characterIds } },
       select: { id: true, name: true },
     })
-    if (found.length !== characterIds.length) {
-      const known = new Set(found.map((c) => c.id))
+    if (foundRecords.length !== characterIds.length) {
+      const known = new Set(foundRecords.map((c) => c.id))
       res.status(400).json({
         error: 'UNKNOWN_CHARACTER',
         message: 'One or more characters do not exist',
@@ -80,6 +80,8 @@ router.post('/', async (req, res) => {
       })
       return
     }
+    const foundById = new Map(foundRecords.map((character) => [character.id, character]))
+    const found = characterIds.map((id) => foundById.get(id)!).filter(Boolean)
 
     const session = await prisma.$transaction(async (tx) => {
       const created = await tx.session.create({
@@ -94,6 +96,7 @@ router.post('/', async (req, res) => {
           sessionId: created.id,
           characterId: c.id,
           displayName: c.name,
+          sortOrder: characterIds.indexOf(c.id),
         })),
       })
       await tx.sceneState.create({
@@ -104,7 +107,7 @@ router.post('/', async (req, res) => {
       })
       return tx.session.findUniqueOrThrow({
         where: { id: created.id },
-        include: { participants: { include: { character: true } }, sceneState: true },
+        include: { participants: { orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }], include: { character: true } }, sceneState: true },
       })
     })
 
@@ -158,12 +161,17 @@ router.post('/:id/participants', async (req, res) => {
 
   try {
     const participant = await prisma.$transaction(async (tx) => {
+      const currentOrder = await tx.sessionParticipant.aggregate({
+        where: { sessionId: session.id },
+        _max: { sortOrder: true },
+      })
       const created = await tx.sessionParticipant.create({
         data: {
           sessionId: session.id,
           characterId: character.id,
           displayName: input.displayName ?? character.name,
           knowledgeScope: input.knowledgeScope,
+          sortOrder: (currentOrder._max.sortOrder ?? -1) + 1,
         },
         include: { character: true },
       })
@@ -226,7 +234,7 @@ router.get('/:id/intimate-scene', async (req, res) => {
   const session = await prisma.session.findUnique({
     where: { id: req.params.id },
     include: {
-      participants: { include: { character: { select: { age: true } } } },
+      participants: { orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }], include: { character: { select: { age: true } } } },
       sceneState: { include: { transitions: { orderBy: { createdAt: 'asc' } } } },
     },
   })
@@ -260,7 +268,7 @@ router.post('/:id/intimate-scene/start', async (req, res) => {
   const session = await prisma.session.findUnique({
     where: { id: req.params.id },
     include: {
-      participants: { include: { character: { select: { age: true } } } },
+      participants: { orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }], include: { character: { select: { age: true } } } },
       sceneState: true,
     },
   })

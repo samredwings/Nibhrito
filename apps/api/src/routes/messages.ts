@@ -59,7 +59,7 @@ router.post('/', async (req, res) => {
     const session = await prisma.session.findUnique({
       where: { id: input.sessionId },
       include: {
-        participants: { include: { character: true } },
+        participants: { orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }], include: { character: true } },
         sceneState: true,
       },
     })
@@ -159,6 +159,18 @@ router.post('/', async (req, res) => {
       },
       sceneState: mapSceneState(session.sceneState),
       participants: session.participants,
+      cast: session.participants.map((participant) => ({
+        id: participant.character.id,
+        name: participant.character.name,
+        displayName: participant.displayName,
+        age: participant.character.age,
+        gender: participant.character.gender,
+        personality: participant.character.personality,
+        backstory: participant.character.backstory,
+        voiceStyle: participant.character.voiceStyle,
+        roleplayInstructions: participant.character.roleplayInstructions,
+        language: participant.character.language,
+      })),
       recentMessages: orderedMessages,
       memories,
       loreEntries,

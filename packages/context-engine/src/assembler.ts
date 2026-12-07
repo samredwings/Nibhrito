@@ -97,12 +97,32 @@ export function assembleContext(input: AssembleInput): ContextBundle {
     input.character.roleplayInstructions ? `Roleplay direction:\\n${input.character.roleplayInstructions}` : '',
     `Language: ${input.character.language}`,
     `Intensity: ${input.intensity}/10`,
+    input.session.mode === 'ENSEMBLE_FIRST' ? 'Story format: ensemble-first; portray the saved cast as distinct, active characters.' : '',
   ].filter(Boolean)
+
+  const additionalCast = (input.cast ?? [])
+    .filter((member) => member.id !== input.character.id)
+    .map((member) => [
+      `${member.displayName && member.displayName !== member.name ? member.displayName : member.name} (saved character: ${member.name})`,
+      member.age ? `Age: ${member.age}` : '',
+      member.gender ? `Gender: ${member.gender}` : '',
+      member.personality ? `Personality: ${member.personality}` : '',
+      member.backstory ? `Backstory: ${member.backstory}` : '',
+      member.voiceStyle ? `Voice: ${member.voiceStyle}` : '',
+      member.roleplayInstructions ? `Roleplay direction:\\n${member.roleplayInstructions}` : '',
+      member.language ? `Language: ${member.language}` : '',
+    ].filter(Boolean).join('\n'))
+
+  if (additionalCast.length > 0) {
+    identityParts.push(
+      `Additional saved cast members (use their existing profiles; keep each character distinct and consistent):\n${additionalCast.join('\n\n')}`
+    )
+  }
 
   candidateBlocks.push({
     slot: 'IDENTITY',
     text: identityParts.join('\n'),
-    sourceIds: [input.character.id],
+    sourceIds: [input.character.id, ...(input.cast ?? []).filter((member) => member.id !== input.character.id).map((member) => member.id)],
   })
 
   // 2. Scene State

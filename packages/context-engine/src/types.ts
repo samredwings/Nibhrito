@@ -50,6 +50,18 @@ export interface AssembleInput {
   }
   sceneState?: SceneState | null
   participants: SessionParticipant[]
+  cast?: Array<{
+    id: string
+    name: string
+    displayName?: string
+    age?: number | null
+    gender?: string | null
+    personality?: string | null
+    backstory?: string | null
+    voiceStyle?: string | null
+    roleplayInstructions?: string | null
+    language?: string
+  }>
   recentMessages: Array<{
     role: string
     content: string

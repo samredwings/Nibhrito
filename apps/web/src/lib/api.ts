@@ -44,8 +44,16 @@ export interface CharacterSummary {
   id: string
   name: string
   age?: number | null
+  gender?: string | null
+  personality?: string | null
+  backstory?: string | null
+  voiceStyle?: string | null
+  roleplayInstructions?: string | null
   language: string
+  isTemplate?: boolean
 }
+
+export type SessionMode = 'CHARACTER_FIRST' | 'STORY_FIRST' | 'ENSEMBLE_FIRST'
 
 export interface SessionSummary {
   id: string
@@ -140,9 +148,10 @@ export const api = {
   advanceIntimateScene: (id: string) => request<IntimateScenePayload>(`/sessions/${encodeURIComponent(id)}/intimate-scene/advance`, { method: 'POST', body: JSON.stringify({}) }),
   moveIntimateSceneToAftercare: (id: string) => request<IntimateScenePayload>(`/sessions/${encodeURIComponent(id)}/intimate-scene/aftercare`, { method: 'POST', body: JSON.stringify({}) }),
   completeIntimateScene: (id: string) => request<IntimateScenePayload>(`/sessions/${encodeURIComponent(id)}/intimate-scene/complete`, { method: 'POST', body: JSON.stringify({}) }),
+  listCharacters: () => request<CharacterSummary[]>('/characters'),
   createCharacter: (input: { name: string; age?: number; gender?: string; personality?: string; backstory?: string; voiceStyle?: string; roleplayInstructions?: string; language?: string }) =>
     request<CharacterSummary>('/characters', { method: 'POST', body: JSON.stringify(input) }),
-  createSession: (input: { title: string; mode: 'CHARACTER_FIRST'; language: string; characterIds: string[] }) =>
+  createSession: (input: { title: string; mode: SessionMode; language: string; characterIds: string[] }) =>
     request<SessionSummary>('/sessions', { method: 'POST', body: JSON.stringify(input) }),
 
   async streamReply(sessionId: string, content: string, handlers: StreamHandlers): Promise<void> {

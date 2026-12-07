@@ -1,16 +1,16 @@
 'use client'
 
 import { FormEvent, KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { api, setPin, type ChatMessage, type SessionSummary, type IntimateScenePayload } from '../../../lib/api'
+import StoryBuilder from '../../../features/stories/StoryBuilder'
+import { CarnalRouletteStage } from '../../../features/scene/CarnalRouletteStage'
 import { getApiBaseUrl, isApiConnectionError } from '../../../lib/api-config'
 import ApiConnectionForm from '../../../components/network/ApiConnectionForm'
-import { CarnalRouletteStage } from '../../../features/scene/CarnalRouletteStage'
 import { createCharacterCast, createInitialCharacterDrafts, isValidCharacterDrafts, type CharacterDraft } from '../../../features/scene/character-cast'
 
+
 function CreateConversation() {
-  const router = useRouter()
   const [pin, setPinValue] = useState('')
   const [characters, setCharacters] = useState<CharacterDraft[]>(createInitialCharacterDrafts())
   const nextCharacterKey = useRef(3)
@@ -33,7 +33,7 @@ function CreateConversation() {
       const characterIds = await createCharacterCast(characters, language, api.createCharacter)
       const castNames = characters.map((character) => character.name.trim())
       const session = await api.createSession({ title: title.trim() || `A story with ${castNames.join(' and ')}`, mode: 'CHARACTER_FIRST', language, characterIds })
-      router.push(`/sessions/view/index.html?id=${encodeURIComponent(session.id)}`)
+      window.location.assign(`/sessions/view/index.html?id=${encodeURIComponent(session.id)}`)
     } catch (cause) {
       if (isApiConnectionError(cause)) {
         setConnectionRequired(true)
@@ -105,6 +105,7 @@ function CreateConversation() {
     </main>
   )
 }
+
 
 function Conversation({ sessionId }: { sessionId: string }) {
   const [session, setSession] = useState<SessionSummary | null>(null)
@@ -258,7 +259,8 @@ function SessionPageContent() {
   }, [])
 
   if (!queryReady) return <main className="chat-page"><p className="chat-state">Opening your conversation…</p></main>
-  if (sessionId === 'new') return <CreateConversation />
+  if (sessionId === 'new') return <StoryBuilder />
+  if (sessionId === 'new-cast') return <CreateConversation />
   if (sessionId) return <Conversation sessionId={sessionId} />
 
   return (
