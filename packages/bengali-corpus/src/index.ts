@@ -37,14 +37,20 @@ export type VocabularyCategory =
   | 'sexual'
   | 'romantic'
   | 'banglish'
+  | 'other'
 
 export interface BengaliVocabularyEntry {
+  id?: string
   term: string
   variants: string[]
   category: VocabularyCategory
   register: BengaliWritingRegister[]
   meaning?: string
   aliases?: string[]
+  banglish?: string[]
+  examples?: string[]
+  source?: string
+  approved?: boolean
 }
 
 export interface CorpusExcerpt {
@@ -314,7 +320,8 @@ export function normalizeSearchText(text: string): string {
 
 export function expandBengaliQuery(
   query: string,
-  register?: BengaliWritingRegister
+  register?: BengaliWritingRegister,
+  vocabulary: BengaliVocabularyEntry[] = BENGALI_VOCABULARY
 ): string[] {
 
   const normalized = normalizeSearchText(query)
@@ -325,7 +332,7 @@ export function expandBengaliQuery(
     normalized.split(/\s+/).filter(term => term.length > 1)
   )
 
-  for (const entry of BENGALI_VOCABULARY) {
+  for (const entry of vocabulary) {
 
     if (
       register &&
@@ -335,7 +342,8 @@ export function expandBengaliQuery(
     const vocabulary = [
       entry.term,
       ...entry.variants,
-      ...(entry.aliases || [])
+      ...(entry.aliases || []),
+      ...(entry.banglish || [])
     ]
 
     const matched = vocabulary.some(word => {
@@ -367,14 +375,15 @@ export function retrieveCorpusExcerpts(
   query: string,
   corpusChunks: string[],
   topK = 3,
-  register?: BengaliWritingRegister
+  register?: BengaliWritingRegister,
+  vocabulary: BengaliVocabularyEntry[] = BENGALI_VOCABULARY
 ): CorpusExcerpt[] {
 
   if (!query || !corpusChunks.length || topK <= 0) {
     return []
   }
 
-  const queryTerms = expandBengaliQuery(query, register)
+  const queryTerms = expandBengaliQuery(query, register, vocabulary)
 
   const scored = corpusChunks.map(chunk => {
 
@@ -593,3 +602,9 @@ Speaking style: ${options.character.speakingStyle}
     options.additionalInstructions || ''
   ].filter(Boolean).join('\n\n')
 }
+
+
+// Document learning, JSON persistence and corpus-import APIs.
+export * from './corpusDatabase'
+export * from './documentImport'
+export * from './learning'
