@@ -1,5 +1,5 @@
 /**
- * CARNAL ROULETTE VR — Audio System
+ * CARNAL ROULETTE POV — Audio System
  *
  * Professional procedural audio system with:
  * - Spatial audio via Web Audio API

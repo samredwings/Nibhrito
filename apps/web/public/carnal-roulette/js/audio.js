@@ -1,5 +1,5 @@
 /**
- * CARNAL ROULETTE VR — Spatial Audio System
+ * CARNAL ROULETTE POV — Spatial Audio System
  * Generates procedural audio for immersive feedback
  */
 

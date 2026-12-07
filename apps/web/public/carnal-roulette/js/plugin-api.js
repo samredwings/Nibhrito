@@ -1,5 +1,5 @@
 /**
- * CARNAL ROULETTE VR — Plugin API
+ * CARNAL ROULETTE POV — Plugin API
  *
  * Communicates with the parent roleplay application via postMessage.
  * The parent app sends character definitions, storyline context, and asset references.
@@ -10,7 +10,7 @@
 
 const PluginAPI = {
   PARENT_ORIGIN: '*', // Set to specific origin in production (e.g., 'https://roleplay.app')
-  pluginId: 'carnal-roulette-vr',
+  pluginId: 'carnal-roulette-pov',
   version: '2.0.0',
 
   /**
@@ -97,7 +97,6 @@ const PluginAPI = {
       pluginId: this.pluginId,
       version: this.version,
       capabilities: [
-        'webxr-vr',
         'asset-pipeline',
         'session-recording',
         'procedural-audio',

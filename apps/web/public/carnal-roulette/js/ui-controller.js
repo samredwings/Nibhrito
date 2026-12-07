@@ -1,12 +1,12 @@
 /**
- * CARNAL ROULETTE VR — UI Controller
+ * CARNAL ROULETTE POV — UI Controller
  * Manages all DOM UI transitions and state updates
  */
 
 const UIController = {
   init() {
-    // Hide VR overlay initially
-    document.getElementById('vr-overlay').classList.add('hidden');
+    // Hide POV overlay initially
+    document.getElementById('pov-overlay').classList.add('hidden');
     document.getElementById('recording-bar').classList.add('hidden');
 
     // Listen for game events to update UI
@@ -48,7 +48,7 @@ const UIController = {
   },
 
   showClimaxOverlay() {
-    const overlay = document.getElementById('vr-overlay');
+    const overlay = document.getElementById('pov-overlay');
     const flash = document.createElement('div');
     flash.style.cssText = `
       position: fixed; top:0; left:0; width:100vw; height:100vh;
@@ -78,7 +78,7 @@ const UIController = {
   },
 
   showRoundNotification(round, intensity) {
-    const overlay = document.getElementById('vr-overlay');
+    const overlay = document.getElementById('pov-overlay');
     const notif = document.createElement('div');
     notif.style.cssText = `
       position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);

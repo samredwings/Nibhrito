@@ -1,5 +1,5 @@
 /**
- * CARNAL ROULETTE VR — Plugin Interface
+ * CARNAL ROULETTE POV — Plugin Interface
  *
  * Defines the contract between this module and the parent roleplay app.
  * The parent app loads this module in an iframe or sandboxed container
@@ -175,7 +175,7 @@ const PluginInterface = (() => {
    * Lifecycle: mount this module into the parent app
    */
   const mount = async (config = {}) => {
-    console.log(`[PluginInterface] Mounting Carnal Roulette VR v${API_VERSION}`);
+    console.log(`[PluginInterface] Mounting Carnal Roulette POV v${API_VERSION}`);
 
     parentProxy = createParentProxy();
 
@@ -184,7 +184,7 @@ const PluginInterface = (() => {
       type: 'carnal-roulette-ready',
       version: API_VERSION,
       config: {
-        capabilities: ['vr', 'asset-generation', 'state-sync', 'recording'],
+        capabilities: ['screen-pov', 'asset-generation', 'state-sync', 'recording'],
         maxPartners: 4,
         supportedSceneTypes: ['bedroom', 'dungeon', 'mirror', 'outdoor', 'pool', 'narrative'],
       },

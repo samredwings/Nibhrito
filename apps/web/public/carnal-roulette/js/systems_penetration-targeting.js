@@ -1,5 +1,5 @@
 /**
- * CARNAL ROULETTE VR — Penetration Targeting
+ * CARNAL ROULETTE POV — Penetration Targeting
  *
  * Uses raycasting to detect which hole the player's controller/camera
  * is aimed at. Auto-selects the nearest valid hole entry point.
@@ -105,7 +105,7 @@ class PenetrationTargeting {
     if (typeof THREE === 'undefined') return;
 
     // Only draw if we have a scene reference
-    const scene = window.VRScene?.scene;
+    const scene = window.POVScene?.scene;
     if (!scene) return;
 
     const sphere = new THREE.Mesh(

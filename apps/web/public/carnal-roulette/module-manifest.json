@@ -1,6 +1,6 @@
 {
-  "moduleId": "carnal-roulette-vr",
-  "version": "3.0.0",
+  "moduleId": "carnal-roulette-pov",
+  "version": "3.0.1",
   "type": "first-person-pov-simulation",
   "entry": "index.html",
   "api": {
@@ -35,7 +35,7 @@
     "onStateChange": "carnalRoulette.module.syncState",
     "onNarrativeEvent": "carnalRoulette.module.handleNarrativeEvent"
   },
-  "description": "Intended product: browser-based, screen-only first-person POV simulation. VR/WebXR is out of scope. Legacy XR code remains in the imported runtime and must be disabled/removed before technical absence can be claimed.",
+  "description": "Browser-based, screen-only first-person POV simulation. VR and WebXR implementation have been removed.",
   "presentation": {
     "mode": "screen-only-first-person-pov",
     "input": [
@@ -45,7 +45,7 @@
       "on-screen-controls"
     ],
     "vr": false,
-    "webxr": "out-of-scope; legacy implementation path remains and is not yet disabled",
+    "webxr": false,
     "headset": false,
     "spatialTracking": false,
     "haptics": false
@@ -62,12 +62,7 @@
       "round-state",
       "narrative-state"
     ],
-    "knownLegacyRuntimeCode": [
-      "VRButton adapter",
-      "navigator.xr requestSession path",
-      "legacy vr-scene WebXR handlers",
-      "legacy VR labels and element IDs"
-    ],
-    "webxrCodeDisabled": false
+    "webxrCodeDisabled": true,
+    "runtimeMode": "screen-only-pov"
   }
 }

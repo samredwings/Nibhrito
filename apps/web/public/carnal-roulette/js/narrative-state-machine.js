@@ -1,5 +1,5 @@
 /**
- * CARNAL ROULETTE VR — Narrative State Machine
+ * CARNAL ROULETTE POV — Narrative State Machine
  *
  * Formal FSM managing transitions between:
  *   IDLE → INTRO → BUILDUP → ACTIVE → CLIMAX → AFTERCARE → IDLE

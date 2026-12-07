@@ -1,5 +1,5 @@
 /**
- * CARNAL ROULETTE VR — Character Schema Validator
+ * CARNAL ROULETTE POV — Character Schema Validator
  *
  * Ensures all character data entering the system conforms to
  * the defined schema. Rejects malformed data with clear errors.

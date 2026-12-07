@@ -15,7 +15,7 @@
 <body>
 <div id="cr-consent-gate" role="dialog" aria-modal="true" aria-labelledby="cr-gate-title">
   <section class="cr-gate-card">
-    <p class="cr-gate-kicker">CARNAL ROULETTE VR · PRIVATE RUNTIME</p>
+    <p class="cr-gate-kicker">CARNAL ROULETTE · PRIVATE POV RUNTIME</p>
     <h1 id="cr-gate-title">Before you enter</h1>
     <p>This experience is intended only for adults. Use character images and models only when you have rights to them and the depicted adults have expressly agreed to their use in this private scene.</p>
     <label><input id="cr-gate-adult" type="checkbox"> I am 18 years of age or older.</label>
@@ -26,8 +26,8 @@
 </div>
 
 <!-- Full-screen first-person POV overlay -->
-<div id="vr-overlay" class="vr-overlay hidden">
-  <div class="vr-hud">
+<div id="pov-overlay" class="pov-overlay hidden">
+  <div class="pov-hud">
     <div class="hud-left">
       <span id="hud-round">ROUND 1</span>
       <span id="hud-intensity">INTENSITY: 45%</span>
@@ -37,19 +37,19 @@
     </div>
     <div class="hud-right">
       <span id="hud-timer">--:--</span>
-      <button id="btn-exit-vr" class="hud-btn">EXIT SCENE</button>
+      <button id="btn-exit-scene" class="hud-btn">EXIT SCENE</button>
     </div>
   </div>
 
-  <div id="vr-container"></div>
+  <div id="pov-container"></div>
 
-  <div class="vr-controls-panel">
+  <div class="pov-controls-panel">
     <div class="partner-status" id="partner-status"></div>
     <div class="action-wheel">
-      <button class="vr-action" data-action="thrust">THRUST</button>
-      <button class="vr-action" data-action="tease">TEASE</button>
-      <button class="vr-action" data-action="deep">DEEP</button>
-      <button class="vr-action" data-action="rhythm">RHYTHM</button>
+      <button class="pov-action" data-action="thrust">THRUST</button>
+      <button class="pov-action" data-action="tease">TEASE</button>
+      <button class="pov-action" data-action="deep">DEEP</button>
+      <button class="pov-action" data-action="rhythm">RHYTHM</button>
     </div>
     <div class="climax-meter-container">
       <div class="climax-label">CLIMAX METER</div>
@@ -60,10 +60,10 @@
   </div>
 </div>
 
-<!-- Asset Pipeline Screen (Pre-VR) -->
+<!-- Asset Pipeline Screen -->
 <div id="asset-pipeline" class="pipeline-screen">
   <div class="pipeline-header">
-    <h1>CARNAL ROULETTE <span class="vr-badge">VR</span></h1>
+    <h1>CARNAL ROULETTE </h1>
     <p class="subtitle">ASSET PIPELINE • UPLOAD IMAGES TO GENERATE YOUR SCENE</p>
   </div>
 
@@ -247,8 +247,8 @@
       </div>
 
       <!-- Start first-person POV button (appears after scene generation) -->
-      <button id="btn-enter-vr" class="btn-vr" style="display:none;">
-        START FIRST-PERSON POV
+      <button id="btn-start-pov" class="btn-start-pov" style="display:none;">
+        START POV SIMULATION
       </button>
     </div>
   </div>
@@ -286,7 +286,7 @@
 <script src="js/fluid-system.js"></script>
 <script src="js/recorder.js"></script>
 <script src="js/ui-controller.js"></script>
-<script src="js/vr-scene.js"></script>
+<script src="js/pov-scene.js"></script>
 <script src="js/legacy-runtime-adapter.js"></script>
 <script src="js/app.js"></script>
 <script>

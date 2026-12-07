@@ -1,5 +1,5 @@
 /**
- * CARNAL ROULETTE VR — TABOO ROULETTE CORE
+ * CARNAL ROULETTE POV — TABOO ROULETTE CORE
  * Forces the nastiest incest scenarios
  */
 

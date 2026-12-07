@@ -1,5 +1,5 @@
 /**
- * CARNAL ROULETTE VR — Story Asset Pipeline
+ * CARNAL ROULETTE POV — Story Asset Pipeline
  *
  * Characters are designed by the narrative context first.
  * When a scene begins, character visuals are auto-generated
@@ -66,7 +66,7 @@ const StoryAssetPipeline = (() => {
 
     // Step 4: Configure scene based on narrative context
     const sceneConfig = deriveSceneConfig(context);
-    await VRScene.configureScene(sceneConfig);
+    await POVScene.configureScene(sceneConfig);
 
     AssetPipeline.setGenerationStatus('Scene ready!', 100);
   };

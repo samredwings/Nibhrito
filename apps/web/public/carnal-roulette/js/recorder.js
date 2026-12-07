@@ -1,6 +1,6 @@
 /**
- * CARNAL ROULETTE VR — Session Recorder
- * Captures VR canvas to WebM video using MediaRecorder API
+ * CARNAL ROULETTE POV — Session Recorder
+ * Captures POV canvas to WebM video using MediaRecorder API
  */
 
 const Recorder = {
@@ -24,7 +24,7 @@ const Recorder = {
       return;
     }
 
-    const canvas = VRScene.renderer?.domElement;
+    const canvas = POVScene.renderer?.domElement;
     if (!canvas) {
       console.warn('[Recorder] No canvas available');
       return;

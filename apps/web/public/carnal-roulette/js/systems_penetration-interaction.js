@@ -1,7 +1,7 @@
 /**
- * CARNAL ROULETTE VR — Penetration Interaction Bridge
+ * CARNAL ROULETTE POV — Penetration Interaction Bridge
  *
- * Maps user input (VR controller, keyboard, buttons) to IK penetration commands.
+ * Maps user input (screen input, keyboard, buttons) to IK penetration commands.
  * Handles multi-partner targeting and hole selection.
  */
 

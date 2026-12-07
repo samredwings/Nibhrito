@@ -1,10 +1,10 @@
 /**
- * CARNAL ROULETTE VR — Main Application
+ * CARNAL ROULETTE POV — Main Application
  * Bootstraps all systems
  */
 
 (async function main() {
-  console.log('=== CARNAL ROULETTE VR v2.0 ===');
+  console.log('=== CARNAL ROULETTE POV v2.0 ===');
   console.log('Asset pipeline loading...');
 
   try {
@@ -43,11 +43,11 @@
     // 4. Audio system (ready on first interaction)
     Audio.init();
 
-    // 5. Recorder (ready when VR starts)
+    // 5. Recorder (ready when the POV scene starts)
     Recorder.init();
 
-    // 6. Interaction (binds after VR scene init)
-    // (called inside enterVR flow)
+    // 6. Interaction (binds after POV scene init)
+    // (called when the POV scene starts)
 
     console.log('[App] All systems initialized. Ready for asset upload.');
 

@@ -1,5 +1,5 @@
 /**
- * CARNAL ROULETTE VR — Action Catalog
+ * CARNAL ROULETTE POV — Action Catalog
  *
  * Filters available actions based on:
  *   - Current phase (initiation/escalation/climax/aftercare)
@@ -8,7 +8,7 @@
  *   - Consent boundaries
  *   - Physical position
  *
- * This is what the VR controller / UI wheel displays.
+ * This is what the on-screen action wheel displays.
  * Every action has: name, category, intensity cost, consent level required,
  * dialogue trigger, animation trigger, and fluid emission trigger.
  */

@@ -1,5 +1,5 @@
 /**
- * CARNAL ROULETTE VR — Game Logic Engine
+ * CARNAL ROULETTE POV — Game Logic Engine
  * Handles rounds, acts, climax tracking, roulette rolls
  */
 

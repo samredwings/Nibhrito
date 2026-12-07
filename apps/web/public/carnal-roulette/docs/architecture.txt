@@ -14,15 +14,14 @@ NIBHRITO APP (AUTHORITATIVE HOST)
 | Local asset slots / GLB and image references   |
 | Local game and action state                    |
 | Local dialogue/audio and visual scene systems  |
-| Full-screen first-person screen presentation   |
+| First-person scene rendered to normal screen  |
 | Standard mouse / touch / keyboard input        |
 +------------------------------------------------+
 
 PRODUCT BOUNDARY
-- This is a screen-based POV simulation, not VR.
-- Headset VR, WebXR, XR controllers, spatial tracking and haptics are out of
-  product scope. However, legacy WebXR adapter/handler code is still present
-  and has not yet been disabled or removed; it must not be exposed as a mode.
+- This is a screen-based POV simulation. No VR mode is shipped.
+- WebXR APIs, immersive session requests, XR controller/hand tracking code,
+  VR-specific controls and VR-labelled scene UI have been removed.
 - Nibhrito owns persisted characters, sessions, messages, adult eligibility,
   consent and F-11 scene lifecycle.
 - The embedded runtime still maintains local state. Only intensity currently
@@ -30,3 +29,5 @@ PRODUCT BOUNDARY
   assets and narrative state are not yet fully synchronized or persisted.
 - The browser runtime is a presentation/interaction module, not a second
   authority for consent or server-side eligibility.
+- The original upstream source archive is retained separately for provenance;
+  it is not loaded by or included in the shipped POV runtime.

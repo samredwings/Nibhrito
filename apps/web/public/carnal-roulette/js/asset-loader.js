@@ -1,5 +1,5 @@
 /**
- * CARNAL ROULETTE VR — Asset Loader
+ * CARNAL ROULETTE POV — Asset Loader
  *
  * Handles secure loading of character assets from the parent app.
  * Supports: image textures, 3D models (GLB), audio files.

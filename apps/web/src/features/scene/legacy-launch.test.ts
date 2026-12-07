@@ -52,8 +52,8 @@ describe('imported Carnal Roulette runtime baseline', () => {
     expect(readFileSync('public/carnal-roulette/js/app.js', 'utf8')).toContain("params.get('partnerCount')")
   })
 
-  it('keeps the supplied asset pipeline, body mapping, scene choices, multi-partner settings and VR entry', () => {
-    for (const marker of ['asset-pipeline', 'body-part-panel', 'scene-type', 'partner-count-selector', 'round-duration', 'kink-toggles', 'btn-enter-vr']) expect(html).toContain(marker)
+  it('keeps the supplied asset pipeline, body mapping, scene choices, multi-partner settings and POV entry', () => {
+    for (const marker of ['asset-pipeline', 'body-part-panel', 'scene-type', 'partner-count-selector', 'round-duration', 'kink-toggles', 'btn-start-pov']) expect(html).toContain(marker)
   })
 
   it('requires self-attested adult status and all-adult likeness consent at the standalone runtime gate', () => {
@@ -107,11 +107,12 @@ describe('Nibhrito runtime bridge', () => {
     expect(runtimeApp).toContain('message.intensity > 10')
   })
 
-  it('keeps the compatibility adapter and WebXR launch factory in the shipped runtime', () => {
+  it('keeps the compatibility adapter without any WebXR launch factory', () => {
     expect(html).toContain('js/legacy-runtime-adapter.js')
     expect(html).toContain('js/kink-filter.js')
-    expect(adapter).toContain('window.VRButton')
-    expect(adapter).toContain('requestSession')
+    expect(adapter).not.toContain('window.VRButton')
+    expect(adapter).not.toContain('requestSession')
+    expect(html).not.toContain('xr-spatial-tracking')
   })
 })
 
@@ -154,22 +155,23 @@ describe('explicit opt-in kink filter', () => {
   })
 })
 
-describe('headset-free first-person POV runtime', () => {
+describe('screen-based first-person POV runtime', () => {
   const html = readFileSync('public/carnal-roulette/index.html', 'utf8')
   const adapter = readFileSync('public/carnal-roulette/js/legacy-runtime-adapter.js', 'utf8')
-  const vrScene = readFileSync('public/carnal-roulette/js/vr-scene.js', 'utf8')
+  const povScene = readFileSync('public/carnal-roulette/js/pov-scene.js', 'utf8')
   const desktopControls = readFileSync('public/carnal-roulette/js/systems_interaction-controller.js', 'utf8')
 
   it('mounts the Three.js canvas in the full-screen POV container and exposes a screen-play entry button', () => {
-    expect(adapter).toContain("await VRScene.init('vr-container')")
-    expect(adapter).toContain('VRScene.enterPOV()')
-    expect(html).toContain('START FIRST-PERSON POV')
-    expect(vrScene).toContain('enterPOV()')
-    expect(vrScene).not.toContain('VRButton.createButton(this.renderer)')
+    expect(adapter).toContain("await POVScene.init('pov-container')")
+    expect(adapter).toContain('POVScene.enterPOV()')
+    expect(html).toContain('START POV SIMULATION')
+    expect(povScene).toContain('enterPOV()')
+    expect(povScene).not.toMatch(/renderer\.xr|navigator\.xr|requestSession/)
+    expect(html).not.toMatch(/allow-presentation|xr-spatial-tracking/)
   })
 
   it('updates the first-person controller on every render frame', () => {
-    expect(vrScene).toContain('window.InteractionController?.update(delta)')
+    expect(povScene).toContain('window.InteractionController?.update(delta)')
   })
 
   it('creates fully initialized partner state before enabling gameplay actions', () => {

@@ -1,7 +1,7 @@
 carnal-roulette/                              — browser-based POV simulation
 ├── index.html                                — screen-first entry / iframe UI
-├── module-manifest.json                      — current descriptive host contract
-├── Plugin Manifest.json                      — preserved legacy manifest (historical VR metadata)
+├── module-manifest.json                      — screen-only module metadata
+├── Plugin Manifest.json                     — screen-only plugin metadata
 ├── README.md
 ├── css/
 │   └── main.css
@@ -14,12 +14,12 @@ carnal-roulette/                              — browser-based POV simulation
 │   ├── audio.js                              — audio helpers
 │   ├── systems_audio-system.js               — audio system
 │   ├── character-schema-validator.js         — character data validation
-│   ├── interaction.js                        — legacy interaction helpers
+│   ├── interaction.js                        — screen input and on-screen actions
 │   ├── systems_interaction-controller.js     — desktop first-person input
-│   ├── systems_penetration-physics.js        — legacy scene interaction system
-│   ├── systems_penetration-targeting.js      — legacy scene interaction system
-│   ├── systems_penetration-interaction.js    — legacy scene interaction system
-│   ├── systems_ik-penetration.js             — legacy scene interaction system
+│   ├── systems_penetration-physics.js        — scene interaction system
+│   ├── systems_penetration-targeting.js      — scene interaction system
+│   ├── systems_penetration-interaction.js    — scene interaction system
+│   ├── systems_ik-penetration.js             — scene interaction system
 │   ├── systems_narrative-tone.js             — local narrative tone
 │   ├── systems_dialogue-engine.js            — local dialogue
 │   ├── systems_action-catalog.js             — local action catalogue
@@ -27,7 +27,7 @@ carnal-roulette/                              — browser-based POV simulation
 │   ├── fluid-system.js                       — visual effects
 │   ├── recorder.js                           — optional local recording
 │   ├── ui-controller.js                      — HUD and controls
-│   ├── vr-scene.js                           — legacy filename; screen renderer only
+│   ├── pov-scene.js                           — screen-based first-person renderer
 │   ├── plugin-interface.js                   — legacy, not active host bridge
 │   ├── plugin-api.js                         — legacy, not active host bridge
 │   ├── taboo-roulette.js                     — preserved but not loaded
@@ -37,8 +37,9 @@ carnal-roulette/                              — browser-based POV simulation
 │   ├── data-flow.txt
 │   └── directory-structure.txt
 └── tests/
-    └── automated-test-script.js              — provenance harness; not assertion-grade
+    ├── no-vr-runtime.test.mjs                 — guards against XR code regressions
+    └── automated-test-script.js              — legacy provenance harness
 
-WebXR/headset/controller behavior is out of product scope. Legacy XR adapter and
-handler code remains in the imported runtime and still needs to be disabled or
-removed; the product must not expose it as a supported mode.
+No VR/WebXR implementation, headset entry point, XR controllers or tracked
+hands are shipped in this runtime. The imported upstream snapshot is archived
+separately under integrations/carnal-roulette/source/ for provenance only.

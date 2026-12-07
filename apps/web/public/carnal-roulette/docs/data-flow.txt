@@ -23,8 +23,6 @@ not fully sent back to the host or persisted. F-11 phase transitions and
 history remain API-owned outside the iframe; intensity is the only currently
 synchronized runtime value. A fuller versioned bridge is planned.
 
-WebXR/headset/controller/spatial-tracking/haptics are not part of the product
-data flow. The imported runtime still contains a legacy VRButton adapter and
-navigator.xr.requestSession path, plus WebXR handlers and VR labels. These are
-not intended POV features and must be disabled/removed; until then, do not claim
-that the current code is technically incapable of opening an XR session.
+There is no VR mode in the shipped POV runtime. WebXR APIs, immersive session
+requests, XR controller/hand tracking and VR UI have been removed. The imported
+upstream source archive is kept separately for provenance and is not loaded.

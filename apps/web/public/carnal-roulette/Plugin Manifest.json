@@ -1,8 +1,8 @@
 {
-  "id": "carnal-roulette-vr",
-  "name": "Carnal Roulette VR",
+  "id": "carnal-roulette-pov",
+  "name": "Carnal Roulette POV",
   "version": "2.0.0",
-  "description": "Immersive VR adult scene module for the roleplay app. Generates interactive 3D scenes from storyline characters.",
+  "description": "Screen-based first-person POV simulation. No VR or WebXR support.",
   "type": "experience-plugin",
   "api": {
     "version": "1.0",
@@ -29,25 +29,22 @@
     }
   },
   "capabilities": [
-    "webxr-vr",
     "asset-pipeline",
     "session-recording",
     "procedural-audio",
     "character-customization",
-    "procedural-body-generation"
+    "procedural-body-generation",
+    "screen-based-pov"
   ],
   "sandbox": {
     "iframe": true,
     "required-permissions": [
       "load-character-assets",
-      "access-webxr",
-      "record-session",
-      "access-microphone"
+      "record-session"
     ]
   },
   "requirements": {
     "browser": "Chrome 90+ / Firefox 90+ / Edge 90+",
-    "webxr": "WebXR Device API required for VR",
     "threejs": "r128+",
     "assets": {
       "min-face-image": "512x512px",
@@ -56,7 +53,7 @@
     }
   },
   "performance": {
-    "target-fps": "72fps (VR), 60fps (desktop)",
+    "target-fps": "60fps (standard browser display)",
     "max-polygons": "15000 per character",
     "max-texture-size": "2048x2048",
     "recommended-gpu": "Adreno 650 / Apple A13 / GTX 1060+"
@@ -67,5 +64,6 @@
     "asset-source-validation": true,
     "no-eval": true,
     "content-security-policy": "script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net"
-  }
+  },
+  "pluginId": "carnal-roulette-pov"
 }

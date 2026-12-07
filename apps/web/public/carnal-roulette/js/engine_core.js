@@ -1,5 +1,5 @@
 /**
- * CARNAL ROULETTE VR — ECS Core
+ * CARNAL ROULETTE POV — ECS Core
  *
  * Entity-Component-System architecture.
  * Entities are just IDs. Components are pure data. Systems are logic.

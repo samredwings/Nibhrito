@@ -1,15 +1,13 @@
 /**
- * CARNAL ROULETTE VR — VR Scene Manager
- * Handles Three.js scene, WebXR, stereo rendering, first-person camera
+ * Carnal Roulette — First-Person POV Scene Manager
+ * Renders the first-person scene on a standard browser display
  */
 
-const VRScene = {
+const POVScene = {
   renderer: null,
   scene: null,
   camera: null,
   clock: null,
-  xrManager: null,
-  isVR: false,
   isPOV: false,
 
   characters: [],
@@ -21,7 +19,7 @@ const VRScene = {
 
   async init(containerId) {
     const container = document.getElementById(containerId);
-    if (!container) throw new Error('VR container not found');
+    if (!container) throw new Error('POV container not found');
 
     // === RENDERER ===
     this.renderer = new THREE.WebGLRenderer({
@@ -34,9 +32,6 @@ const VRScene = {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.2;
-    // This is a screen-based first-person scene; immersive WebXR is optional and is not required.
-    if (this.renderer.xr) this.renderer.xr.enabled = false;
-
     container.appendChild(this.renderer.domElement);
     this.renderer.domElement.tabIndex = 0;
     this.renderer.domElement.setAttribute('aria-label', 'First-person 3D scene. Drag to look around.');
@@ -64,18 +59,6 @@ const VRScene = {
     // === CHARACTERS ===
     await this.spawnCharacters();
 
-    // === WEBXR HANDLERS ===
-    this.renderer.xr.addEventListener('sessionstart', () => {
-      this.isVR = true;
-      document.getElementById('recording-bar').classList.remove('hidden');
-      console.log('[VR] Session started');
-    });
-
-    this.renderer.xr.addEventListener('sessionend', () => {
-      this.isVR = false;
-      console.log('[VR] Session ended');
-    });
-
     // === RESIZE ===
     window.addEventListener('resize', () => this.resizeToContainer(container));
 
@@ -83,10 +66,10 @@ const VRScene = {
     this.isRunning = true;
     this.animate();
 
-    console.log('[VRScene] Initialized');
+    console.log('[POVScene] Initialized');
   },
 
-  resizeToContainer(container = document.getElementById('vr-container')) {
+  resizeToContainer(container = document.getElementById('pov-container')) {
     if (!container || !this.renderer) return;
     const width = Math.max(1, container.clientWidth || window.innerWidth);
     const height = Math.max(1, container.clientHeight || window.innerHeight);
@@ -98,9 +81,9 @@ const VRScene = {
   },
 
   enterPOV() {
-    const overlay = document.getElementById('vr-overlay');
+    const overlay = document.getElementById('pov-overlay');
     const pipeline = document.getElementById('asset-pipeline');
-    const container = document.getElementById('vr-container');
+    const container = document.getElementById('pov-container');
     if (!this.renderer || !overlay || !pipeline || !container) return false;
 
     overlay.classList.remove('hidden');
@@ -349,7 +332,7 @@ const VRScene = {
       // Update HUD
       this.updateHUD();
 
-      // Render via WebXR
+      // Render the first-person view to the browser canvas
       this.renderer.render(this.scene, this.camera);
     });
   },
@@ -384,10 +367,8 @@ const VRScene = {
     if (this.animationId) {
       this.renderer.setAnimationLoop(null);
     }
-    if (this.renderer.xr) {
-      this.renderer.xr.removeEventListener('sessionstart');
-      this.renderer.xr.removeEventListener('sessionend');
-    }
     this.renderer.dispose();
   },
 };
+
+window.POVScene = POVScene;

@@ -56,10 +56,10 @@ export function CarnalRouletteStage({
   useEffect(() => { if (runtimeLaunched) syncIntensity() }, [runtimeLaunched, stage.intensity, syncIntensity])
 
   return (
-    <section className="cr-stage" aria-label="Carnal Roulette VR original game module">
+    <section className="cr-stage" aria-label="Carnal Roulette first-person POV simulation">
       <header className="cr-stage-header">
         <div>
-          <span className="cr-eyebrow">CARNAL ROULETTE VR · ORIGINAL MODULE</span>
+          <span className="cr-eyebrow">CARNAL ROULETTE · FIRST-PERSON POV</span>
           <h3>Interactive adult scene</h3>
           <p className="cr-runtime-participants">Nibhrito cast: {participantNames.filter(Boolean).join(' · ') || 'Adult fictional cast'}</p>
           {participantCount > 0 && participantCount <= 4 ? <p className="cr-runtime-party-size">Party size: {participantCount + 1} total — you and {participantCount} character {participantCount === 1 ? 'partner' : 'partners'}</p> : null}
@@ -86,8 +86,8 @@ export function CarnalRouletteStage({
         <div className="cr-original-launch">
           <div className="cr-original-launch-copy">
             <span className="cr-eyebrow">IMPORTED FROM YOUR DROPBOX SOURCE</span>
-            <h4>Launch the original asset pipeline and VR game UI</h4>
-            <p>This loads the supplied scene configurator, player/partner asset slots, body-part mapping, scene presets, partner count, round timer, opt-in kink settings, generation flow, interaction wheel and VR controls—not a replacement avatar preview.</p>
+            <h4>Launch the original asset pipeline and POV simulation</h4>
+            <p>This loads the supplied scene configurator, player/partner asset slots, body-part mapping, scene presets, partner count, round timer, opt-in kink settings, generation flow, and on-screen interaction wheel—not a replacement avatar preview.</p>
           </div>
           {!adultCastEligible ? <p className="scene-warning">The Nibhrito session must verify every cast profile as 18+ before the imported module can be opened.</p> : null}
           {!consentConfirmed ? <p className="scene-warning">The persisted Nibhrito scene consent is missing. Start/confirm the scene in Nibhrito first.</p> : null}
@@ -115,9 +115,9 @@ export function CarnalRouletteStage({
             ref={iframeRef}
             src={runtimeUrl ?? undefined}
             onLoad={syncIntensity}
-            title="Original Carnal Roulette VR adult scene module"
-            sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-orientation-lock allow-presentation allow-downloads"
-            allow="xr-spatial-tracking; fullscreen"
+            title="Original Carnal Roulette first-person POV scene"
+            sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-orientation-lock allow-downloads"
+            allow="fullscreen"
             referrerPolicy="no-referrer"
           />
         </div>,

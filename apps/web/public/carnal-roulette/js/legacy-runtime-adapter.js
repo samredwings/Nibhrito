@@ -206,19 +206,19 @@
         preview?.classList.add('scene-preview-ready');
         preview?.querySelector('.preview-placeholder')?.replaceChildren(document.createTextNode('Local meshes ready · scene configured'));
         this.setGenerationStatus('Initializing the first-person 3D scene…', 80);
-        await VRScene.init('vr-container');
-        window.InteractionController?.init(VRScene.scene, VRScene.camera);
+        await POVScene.init('pov-container');
+        window.InteractionController?.init(POVScene.scene, POVScene.camera);
         Interaction.init();
         GameLogic.start();
-        const enter = document.getElementById('btn-enter-vr');
+        const enter = document.getElementById('btn-start-pov');
         if (enter) {
-          enter.textContent = 'START FIRST-PERSON POV';
+          enter.textContent = 'START POV SIMULATION';
           enter.setAttribute('aria-label', 'Start the first-person scene view');
           enter.disabled = false;
           enter.style.display = 'inline-flex';
-          enter.onclick = () => VRScene.enterPOV();
+          enter.onclick = () => POVScene.enterPOV();
         }
-        this.setGenerationStatus('Scene ready. Start the first-person POV; no VR headset is required.', 100);
+        this.setGenerationStatus('POV simulation ready. Start the scene on this screen.', 100);
       } catch (error) {
         this.setGenerationStatus(`Scene build failed: ${error instanceof Error ? error.message : 'unknown error'}`, 0);
       } finally {
@@ -230,30 +230,5 @@
 
   window.CharacterSystem = CharacterSystem;
   window.AssetPipeline = AssetPipeline;
-  window.VRButton = window.VRButton || {
-    createButton(renderer) {
-      const button = document.createElement('button');
-      button.className = 'cr-webxr-button';
-      button.textContent = 'CHECKING VR SUPPORT…';
-      button.disabled = true;
-      const xr = navigator.xr;
-      if (!xr || !window.isSecureContext) { button.textContent = 'WEBXR REQUIRES A SECURE VR-CAPABLE BROWSER'; return button; }
-      xr.isSessionSupported('immersive-vr').then((supported) => {
-        button.disabled = !supported;
-        button.textContent = supported ? 'ENTER VR EXPERIENCE' : 'VR HEADSET NOT AVAILABLE';
-      }).catch(() => { button.disabled = true; button.textContent = 'VR SUPPORT UNAVAILABLE'; });
-      button.addEventListener('click', async () => {
-        if (button.disabled) return;
-        try {
-          const active = renderer.xr.getSession();
-          if (active) { await active.end(); return; }
-          const session = await xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking'] });
-          await renderer.xr.setSession(session);
-        } catch (error) { button.textContent = `VR FAILED: ${error?.message || 'session rejected'}`; }
-      });
-      renderer.xr.addEventListener('sessionstart', () => { button.textContent = 'EXIT VR EXPERIENCE'; button.disabled = false; });
-      renderer.xr.addEventListener('sessionend', () => { button.textContent = 'ENTER VR EXPERIENCE'; button.disabled = false; });
-      return button;
-    },
-  };
+
 })();

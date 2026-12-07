@@ -1,5 +1,5 @@
 /**
- * CARNAL ROULETTE VR — Penetration Physics
+ * CARNAL ROULETTE POV — Penetration Physics
  *
  * Handles depth limiting based on body colliders, resistance simulation,
  * and realistic "bottoming out" at maximum depth.

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 const runtimeApp = readFileSync('public/carnal-roulette/js/app.js', 'utf8')
 const runtimeAdapter = readFileSync('public/carnal-roulette/js/legacy-runtime-adapter.js', 'utf8')
-const threeScene = readFileSync('public/carnal-roulette/js/vr-scene.js', 'utf8')
+const povScene = readFileSync('public/carnal-roulette/js/pov-scene.js', 'utf8')
 
 function createElement() {
   const listeners = new Map<string, (event?: unknown) => void>()
@@ -80,7 +80,7 @@ async function bootRuntime(characterCount: number) {
     Audio: { init() {} },
     Recorder: { init() {} },
     Interaction: { init() {} },
-    VRScene: { async init() { spawnedPartnerCount = gameLogic.partners.length } },
+    POVScene: { async init() { spawnedPartnerCount = gameLogic.partners.length } },
     window: {
       location: { search: `?partnerCount=${characterCount}` },
       parent: {},
@@ -105,14 +105,14 @@ describe('Nibhrito cast to embedded Three.js partner count', () => {
   it.each([1, 2, 3, 4])('creates and spawns exactly $0 runtime partners for $0 Nibhrito characters', async (characterCount) => {
     const runtime = await bootRuntime(characterCount)
 
-    expect(runtime.generationStatus).toBe('Scene ready. Start the first-person POV; no VR headset is required.')
+    expect(runtime.generationStatus).toBe('POV simulation ready. Start the scene on this screen.')
     expect(runtime.config.partnerCount).toBe(characterCount)
     expect(runtime.partners).toHaveLength(characterCount)
     expect(runtime.spawnedPartnerCount).toBe(characterCount)
     expect(runtime.partners.map((partner) => partner.name)).toEqual(
       Array.from({ length: characterCount }, (_, index) => `Partner ${index + 1}`),
     )
-    expect(threeScene).toContain('i < GameLogic.partners.length')
-    expect(threeScene).toContain('this.characters.push(mesh)')
+    expect(povScene).toContain('i < GameLogic.partners.length')
+    expect(povScene).toContain('this.characters.push(mesh)')
   })
 })

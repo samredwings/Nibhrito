@@ -29,14 +29,15 @@
       "round-state",
       "recording-file"
     ],
-    "presentation": "screen-only POV product scope; legacy WebXR code remains in the imported runtime and must be disabled/removed before claiming technical XR absence",
-    "legacyCode": [
-      "VRButton adapter",
-      "navigator.xr requestSession path",
-      "legacy vr-scene WebXR handlers",
-      "legacy VR labels and element IDs"
-    ],
-    "webxrCodeDisabled": false
+    "presentation": "screen-only POV; WebXR implementation removed from shipped runtime",
+    "legacyCode": [],
+    "webxrCodeDisabled": true,
+    "removedFeatures": [
+      "WebXR session adapter",
+      "immersive session requests",
+      "XR controller and hand tracking",
+      "VR entry/exit controls and VR-labelled scene UI"
+    ]
   },
   "capabilities": [
     "original-asset-pipeline-ui",

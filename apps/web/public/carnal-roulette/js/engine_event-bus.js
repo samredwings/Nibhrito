@@ -1,5 +1,5 @@
 /**
- * CARNAL ROULETTE VR — Event Bus
+ * CARNAL ROULETTE POV — Event Bus
  *
  * Decoupled publish/subscribe system for all inter-system communication.
  * All systems communicate through this bus — no direct references.

@@ -21,7 +21,7 @@ The following remain authoritative and are not changed by the visual layer:
 - The separate likeness-consent check before the imported legacy runtime opens.
 - Chat streaming, context assembly, character identity, memory and lorebook retrieval.
 
-The new preview does not send events to the API, generate narrative text, advance phases, change intensity, or write character/session memory. The imported Carnal Roulette runtime remains a separately consent-gated, screen-based POV iframe and is not replaced by the preview. Its legacy VR/WebXR filenames and source manifests are historical artifacts only; the supported experience is not VR.
+The new preview does not send events to the API, generate narrative text, advance phases, change intensity, or write character/session memory. The imported Carnal Roulette runtime remains a separately consent-gated, screen-based POV iframe and is not replaced by the preview. The shipped runtime has removed its WebXR implementation and VR-labelled controls; the untouched upstream source archive is retained separately for provenance only.
 
 ## Runtime design
 

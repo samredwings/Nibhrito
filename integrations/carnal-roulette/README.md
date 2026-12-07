@@ -2,10 +2,9 @@
 
 Carnal Roulette is a **screen-based first-person POV simulation**, not a VR
 experience. Headsets, WebXR, XR controllers, spatial tracking and haptics are
-out of product scope. Implementation caveat: the imported runtime still has a
-legacy WebXR adapter (`navigator.xr.requestSession()`), scene handlers and VR
-labels; these paths have not yet been disabled/removed and must not be exposed
-as supported product behavior. The imported browser runtime is embedded from
+out of product scope. The shipped browser runtime has had its WebXR adapter,
+immersive session requests, XR controller/hand tracking, and VR-labelled UI
+removed. The imported browser runtime is embedded from
 `apps/web/public/carnal-roulette/` by the Nibhrito scene experience; it is not a
 separate product or a replacement for the Nibhrito API.
 
@@ -44,14 +43,13 @@ models when supplied; image uploads are texture references on a procedural
 mesh. The files do not contain a working image-to-3D identity reconstruction
 model; importing TFJS and face-landmark scripts alone is not such a pipeline.
 
-The original source included WebXR-oriented code, UI labels and manifests. Those
-are outside the product scope, but some code and labels remain in the adapted
-runtime: `legacy-runtime-adapter.js` still defines a `VRButton` with a
-`navigator.xr.requestSession()` path, and `vr-scene.js` retains XR handlers.
-This is technical cleanup still required, not a supported second mode. Remove
-or hard-disable these paths and replace misleading labels before claiming the
-current runtime cannot enter XR. Filenames and CSS IDs such as `vr-scene.js`
-or `vr-overlay` are legacy implementation names only.
+The original source included WebXR-oriented code, UI labels and manifests. The
+shipped runtime has removed the `VRButton` adapter, `navigator.xr` access,
+immersive session requests, renderer XR handlers, XR controllers/hand tracking,
+and VR-labelled entry/exit controls. The active scene file and identifiers are
+now POV-named (`pov-scene.js`, `POVScene`, `pov-overlay`). The original source
+archive remains untouched under `source/` for provenance only and is not loaded
+by the application.
 
 ## Boundary and safety
 
