@@ -35,7 +35,7 @@ describe('realistic scene preview integration', () => {
     expect(preview).toContain('The conversation remains available.')
   })
 
-  it('keeps the legacy runtime available with its supported participant-count guard', () => {
+  it('keeps the legacy runtime free of age and likeness-consent launch gates while retaining its participant-count guard', () => {
     expect(stage).toContain('<RealisticScenePreview manifest={sceneManifest} />')
     expect(stage).toContain('buildLegacyCarnalRouletteUrl')
     expect(stage).toContain('const canLaunch = runtimeUrl !== null')
