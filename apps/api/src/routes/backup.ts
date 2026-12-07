@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { prisma } from '../lib/prisma'
 
-const router = Router()
+const router: Router = Router()
 
 // GET /api/backup/export - Full database dump
 router.get('/export', async (_req, res) => {

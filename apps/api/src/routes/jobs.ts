@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { prisma } from '../lib/prisma'
 import { z } from 'zod'
 
-const router = Router()
+const router: Router = Router()
 
 const JobCreateSchema = z.object({
   type: z.enum(['IMAGE_GENERATION', 'AUDIO_SYNTHESIS', 'SUMMARY_ROLLUP', 'CORPUS_INDEXING']),

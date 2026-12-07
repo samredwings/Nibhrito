@@ -16,7 +16,7 @@ function isScenePhase(value: string): value is ScenePhase {
   return value === 'INTRO' || value === 'BUILD' || value === 'INTIMATE' || value === 'CLIMAX' || value === 'AFTERCARE'
 }
 
-function mapSceneState(scene: { id: string; sessionId: string; location: string | null; timeOfDay: string | null; phase: string; intensity: number; presentIds: string[]; intimateModeEnabled: boolean; consentConfirmed: boolean; situation: string | null } | null): SceneState | null {
+function mapSceneState(scene: { id: string; sessionId: string; location: string | null; timeOfDay: string | null; phase: string; intensity: number; presentIds: string[]; intimateModeEnabled: boolean; situation: string | null } | null): SceneState | null {
   if (!scene) return null
   return { ...scene, phase: isScenePhase(scene.phase) ? scene.phase : 'INTRO' }
 }

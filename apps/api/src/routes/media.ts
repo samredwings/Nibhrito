@@ -4,7 +4,7 @@ import { z } from 'zod'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-const router = Router()
+const router: Router = Router()
 const UPLOAD_DIR = process.env.MEDIA_STORAGE_DIR || path.join(process.cwd(), 'uploads')
 
 const MediaAssetCreateSchema = z.object({
