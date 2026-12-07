@@ -165,6 +165,9 @@ export const api = {
   moveIntimateSceneToAftercare: (id: string) => request<IntimateScenePayload>(`/sessions/${encodeURIComponent(id)}/intimate-scene/aftercare`, { method: 'POST', body: JSON.stringify({}) }),
   completeIntimateScene: (id: string) => request<IntimateScenePayload>(`/sessions/${encodeURIComponent(id)}/intimate-scene/complete`, { method: 'POST', body: JSON.stringify({}) }),
   listCharacters: () => request<CharacterSummary[]>('/characters'),
+  getCharacter: (id: string) => request<CharacterSummary>(`/characters/${encodeURIComponent(id)}`),
+  deleteCharacter: (id: string) => request<void>(`/characters/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  updateCharacter: (id: string, input: Record<string, unknown>) => request<CharacterSummary>(`/characters/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(input) }),
   prepareStoryCast: (input: StoryCastPreviewInput) =>
     request<{ characters: Array<{ name: string; age?: number; gender?: string; personality?: string; backstory?: string; voiceStyle?: string }>; provider: string }>('/stories/cast', { method: 'POST', body: JSON.stringify(input) }),
   createCharacter: (input: { name: string; title?: string; description?: string; age?: number; gender?: string; pronouns?: string; species?: string; occupation?: string; appearance?: string; personality?: string; backstory?: string; scenario?: string; greeting?: string; exampleDialogue?: string; keyMemories?: string; tags?: string[]; portraitUrl?: string; voiceStyle?: string; roleplayInstructions?: string; language?: string }) =>

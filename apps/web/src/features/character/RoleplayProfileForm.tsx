@@ -152,7 +152,7 @@ export function RoleplayProfileForm() {
       setError('Use no more than 12 tags, with each tag 40 characters or fewer.')
       return
     }
-    if (portraitUrl.trim() && !/^https?:\/\//i.test(portraitUrl.trim())) {
+    if (portraitUrl.trim() && !(/^https?:\/\//i.test(portraitUrl.trim()) || /^data:image\/(?:jpeg|png|webp);base64,/i.test(portraitUrl.trim()))) {
       setError('Use a valid HTTPS or HTTP portrait image URL.')
       return
     }

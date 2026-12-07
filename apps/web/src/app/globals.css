@@ -491,3 +491,37 @@ footer { margin: 64px 0 30px; padding-top: 20px; border-top: 1px solid var(--lin
 .provider-settings-state { margin: 12px 0 0; color: var(--muted); font-size: 11px; }
 .provider-settings-note code { color: #c4d4bd; }
 @media (max-width: 520px) { .provider-settings { padding: 15px; } .provider-settings-item { align-items: flex-start; flex-direction: column; } .provider-select-button { width: 100%; } }
+
+/* Private character library */
+.character-library-shell { padding-bottom: 64px; }
+.character-library-hero { padding: 66px 0 30px; }
+.character-library-hero h1 { margin: 8px 0 12px; font-family: var(--display, Georgia, serif); font-size: clamp(38px, 6vw, 62px); font-weight: 500; letter-spacing: -.04em; }
+.character-library-toolbar { display: flex; align-items: center; gap: 16px; margin-top: 28px; }
+.character-search { flex: 1; max-width: 540px; }
+.character-search input { width: 100%; min-height: 44px; padding: 0 14px; border: 1px solid #39443a; border-radius: 9px; background: #111812; color: #edf0e9; font: inherit; font-size: 13px; }
+.character-library-count { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.character-library-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(245px, 1fr)); gap: 18px; }
+.character-library-card { overflow: hidden; border: 1px solid #354137; border-radius: 14px; background: #141b16; }
+.character-library-art { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; overflow: hidden; background: radial-gradient(ellipse at 50% 35%, #354537, #18231b 68%, #111812); color: #9aaa8f; }
+.character-library-art > span:first-child { font-size: 48px; opacity: .7; }
+.character-library-art img { object-fit: cover; }
+.character-library-age { position: absolute; right: 10px; bottom: 10px; padding: 5px 8px; border: 1px solid #ffffff35; border-radius: 5px; background: #101711d9; color: #e1e9dc; font-size: 9px; letter-spacing: .1em; }
+.character-library-copy { padding: 16px; }
+.character-library-copy .eyebrow { margin: 0 0 7px; font-size: 9px; }
+.character-library-copy h2 { margin: 0; font-family: Georgia, serif; font-size: 25px; font-weight: 500; }
+.character-library-description { min-height: 38px; margin: 9px 0 13px; color: #aeb9ad; font-size: 12px; line-height: 1.55; }
+.character-library-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 17px; padding-top: 13px; border-top: 1px solid #303b32; }
+.character-library-edit { color: #d5e3cf; font-size: 11px; text-decoration: none; }
+.character-library-delete { border: 0; background: transparent; color: #bd9189; font: inherit; font-size: 11px; cursor: pointer; }
+.character-library-delete:disabled { opacity: .5; cursor: wait; }
+.character-library-empty { display: grid; justify-items: center; gap: 10px; padding: 70px 20px; border: 1px dashed #455347; border-radius: 15px; text-align: center; }
+.character-library-empty > span { color: #a4b49b; font-size: 34px; }
+.character-library-empty h2 { margin: 0; font-family: Georgia, serif; font-size: 29px; font-weight: 500; }
+.character-library-empty p { max-width: 420px; color: var(--muted); font-size: 13px; }
+.character-library-empty .character-submit { display: inline-flex; align-items: center; margin-top: 8px; padding: 12px 16px; border-radius: 8px; background: #d2dfc8; color: #172019; text-decoration: none; font-size: 12px; }
+@media (max-width: 600px) { .character-library-hero { padding-top: 42px; } .character-library-toolbar { align-items: stretch; flex-direction: column; gap: 9px; } .character-library-grid { grid-template-columns: 1fr; } .character-library-art { aspect-ratio: 16 / 9; } }
+.character-library-pin { display: grid; grid-template-columns: minmax(180px, 300px) auto; align-items: end; justify-content: start; gap: 10px; margin: 18px 0 28px; }
+.character-library-pin label { grid-column: 1 / -1; }
+.character-library-pin input { min-height: 40px; padding: 0 11px; border: 1px solid #39443a; border-radius: 8px; background: #111812; color: #edf0e9; font: inherit; }
+.character-library-pin button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 8px; background: #d2dfc8; color: #172019; font: inherit; font-size: 11px; cursor: pointer; }
+@media (max-width: 520px) { .character-library-pin { grid-template-columns: 1fr; } }
