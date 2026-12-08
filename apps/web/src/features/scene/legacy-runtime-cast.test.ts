@@ -57,7 +57,13 @@ async function bootRuntime(characterCount: number) {
   }
   const gameLogic = {
     config: { partnerCount: 1, roundDuration: 5, intensityLevel: 5, sceneType: 'bedroom', kinks: [] as string[] },
-    partners: [] as Array<{ name: string; holes: Record<string, never> }>,
+    partners: [] as Array<{
+      name: string
+      holes: Record<string, never>
+      sourceCharacterId?: string
+      portraitUrl?: string | null
+      relationship?: { intimacy?: number; trust?: number }
+    }>,
     init(config: Record<string, unknown>) {
       Object.assign(this.config, config)
       this.partners = []
@@ -75,7 +81,7 @@ async function bootRuntime(characterCount: number) {
   const characters = Array.from({ length: characterCount }, (_, index) => ({
     id: `cast-${index + 1}`,
     name: `Nibhrito Character ${index + 1}`,
-    visualProfile: { portraitUrl: null },
+    visualProfile: { portraitUrl: `data:image/png;base64,${index + 1}` },
     appearance: { build: 'athletic', height: 175, skinTone: '#c99b78' },
     relationship: { intimacy: 65, trust: 80 },
   }))
@@ -115,10 +121,19 @@ async function bootRuntime(characterCount: number) {
       sceneContext: { intensity: 6, sceneType: 'bedroom' },
     },
   })
-  const pipeline = context.window.AssetPipeline as { generateAssets: () => Promise<void> }
+  const pipeline = context.window.AssetPipeline as {
+    generateAssets: () => Promise<void>
+    assets: Record<string, { characterData?: { sourceCharacterId?: string; name?: string; assets?: { faceMap?: string } } }>
+  }
   await pipeline.generateAssets()
 
-  return { config: gameLogic.config, partners: gameLogic.partners, spawnedPartnerCount, generationStatus: getElement('gen-status').textContent }
+  return {
+    config: gameLogic.config,
+    partners: gameLogic.partners,
+    spawnedPartnerCount,
+    generationStatus: getElement('gen-status').textContent,
+    assets: pipeline.assets,
+  }
 }
 
 describe('Nibhrito cast to embedded Three.js partner count', () => {
@@ -132,6 +147,13 @@ describe('Nibhrito cast to embedded Three.js partner count', () => {
     expect(runtime.partners.map((partner) => partner.name)).toEqual(
       Array.from({ length: characterCount }, (_, index) => `Nibhrito Character ${index + 1}`),
     )
+    expect(runtime.partners.map((partner) => partner.sourceCharacterId)).toEqual(
+      Array.from({ length: characterCount }, (_, index) => `cast-${index + 1}`),
+    )
+    expect(runtime.partners.map((partner) => partner.relationship?.trust)).toEqual(
+      Array.from({ length: characterCount }, () => 80),
+    )
+    expect(runtime.assets.partner1.characterData?.assets?.faceMap).toBe('data:image/png;base64,1')
     expect(povScene).toContain('i < GameLogic.partners.length')
     expect(povScene).toContain('this.characters.push(mesh)')
   })

@@ -21,6 +21,11 @@ const CLOUD_ADAPTERS = new Set(['HUGGINGFACE', 'OPENROUTER'])
 const HEALTH_CACHE_TTL_MS = 10_000
 const healthCache = new Map<string, { expiresAt: number; result: Awaited<ReturnType<ProviderAdapter['health']>> }>()
 
+/** Clear cached checks after a provider configuration change or between isolated tests. */
+export function clearProviderHealthCache(): void {
+  healthCache.clear()
+}
+
 function adapterName(config: ProviderConfig): string {
   return config.adapter.trim().toUpperCase()
 }

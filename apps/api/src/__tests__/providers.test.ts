@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ProviderAdapter, ProviderConfig } from '@nibhrito/contracts'
-import { chooseProvider, createConfiguredProvider } from '../lib/providers'
+import { chooseProvider, clearProviderHealthCache, createConfiguredProvider } from '../lib/providers'
 
 function provider(id: string, status: 'healthy' | 'unavailable' = 'healthy'): ProviderAdapter {
   return {
@@ -24,6 +24,7 @@ function config(
 }
 
 describe('provider selection', () => {
+  beforeEach(() => clearProviderHealthCache())
   it('uses an explicitly requested enabled provider before the default', async () => {
     const configs = [config('default', true), config('chosen')]
     const result = await chooseProvider(configs, 'chosen', (row) => provider(row.id), () => provider('fake'))
