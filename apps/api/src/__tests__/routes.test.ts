@@ -10,16 +10,25 @@ afterAll(async () => {
 })
 
 describe('API routes', () => {
-  it('reports local authentication as not required in production while parked', async () => {
-    const old = process.env.NODE_ENV
+  it('reports whether local PIN authentication is enabled for this deployment', async () => {
+    const oldNodeEnv = process.env.NODE_ENV
+    const oldPinRequirement = process.env.NIBHRITO_REQUIRE_LOCAL_PIN
     process.env.NODE_ENV = 'production'
     try {
-      const response = await request(app).get('/api/auth/status')
-      expect(response.status).toBe(200)
-      expect(response.body.data.required).toBe(false)
+      delete process.env.NIBHRITO_REQUIRE_LOCAL_PIN
+      const parked = await request(app).get('/api/auth/status')
+      expect(parked.status).toBe(200)
+      expect(parked.body.data.required).toBe(false)
+
+      process.env.NIBHRITO_REQUIRE_LOCAL_PIN = 'true'
+      const protectedDeployment = await request(app).get('/api/auth/status')
+      expect(protectedDeployment.status).toBe(200)
+      expect(protectedDeployment.body.data.required).toBe(true)
     } finally {
-      if (old === undefined) delete process.env.NODE_ENV
-      else process.env.NODE_ENV = old
+      if (oldNodeEnv === undefined) delete process.env.NODE_ENV
+      else process.env.NODE_ENV = oldNodeEnv
+      if (oldPinRequirement === undefined) delete process.env.NIBHRITO_REQUIRE_LOCAL_PIN
+      else process.env.NIBHRITO_REQUIRE_LOCAL_PIN = oldPinRequirement
     }
   })
 

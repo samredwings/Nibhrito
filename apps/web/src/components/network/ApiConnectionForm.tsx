@@ -21,6 +21,7 @@ export default function ApiConnectionForm({ message, onConnected }: ApiConnectio
       const normalized = await verifyApiBaseUrl(serverUrl)
       saveApiBaseUrl(normalized)
       setServerUrl(normalized)
+      window.dispatchEvent(new Event('nibhrito:api-connected'))
       setValidationError(null)
       onConnected()
     } catch (cause) {

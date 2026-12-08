@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import './globals.css'
+import LocalAuthGate from '../components/network/LocalAuthGate'
 
 export const metadata: Metadata = {
   title: 'Nibhrito',
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body><LocalAuthGate>{children}</LocalAuthGate></body>
     </html>
   )
 }

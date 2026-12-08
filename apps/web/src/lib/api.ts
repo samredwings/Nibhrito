@@ -5,9 +5,26 @@ function apiUrl(path: string): string {
   return `${getApiBaseUrl()}${path}`
 }
 
+let localPin: string | null = null
+
+/** The PIN is kept in memory only; a page reload requires re-authentication. */
+export function setLocalPin(pin: string): void {
+  localPin = pin
+}
+
+export function clearLocalPin(): void {
+  localPin = null
+}
+
+/** Use this for the few API calls that intentionally use fetch directly. */
+export function getLocalAuthHeaders(): Record<string, string> {
+  return localPin ? { 'X-Local-PIN': localPin } : {}
+}
+
 function requestHeaders(json = false): Record<string, string> {
   return {
     ...(json ? { 'content-type': 'application/json' } : {}),
+    ...getLocalAuthHeaders(),
   }
 }
 
@@ -149,11 +166,22 @@ function parseFrame(frame: string, handlers: StreamHandlers): boolean {
 }
 
 export const api = {
-  listSessions: () => request<SessionSummary[]>('/sessions'),
+  getLocalAuthStatus: () => request<{ configured: boolean; required: boolean }>('/auth/status'),
+  setupLocalProfile: (pin: string, name?: string) =>
+    request<{ id: string; name: string | null }>('/profile/setup', {
+      method: 'POST',
+      body: JSON.stringify({ pin, ...(name ? { name } : {}) }),
+    }),
+  verifyLocalPin: (pin: string) =>
+    request<void>('/profile/verify', { method: 'POST', headers: { 'X-Local-PIN': pin } }),
+  listSessions: (signal?: AbortSignal) => request<SessionSummary[]>('/sessions', { signal }),
   getSession: (id: string) => request<SessionDetail>(`/sessions/${encodeURIComponent(id)}`),
   async getOlderMessages(sessionId: string, before: string): Promise<{ messages: ChatMessage[]; nextCursor: string | null }> {
     const query = new URLSearchParams({ before, limit: '100' })
-    const response = await fetch(apiUrl(`/sessions/${encodeURIComponent(sessionId)}/messages?${query}`), { cache: 'no-store' })
+    const response = await fetch(apiUrl(`/sessions/${encodeURIComponent(sessionId)}/messages?${query}`), {
+      headers: requestHeaders(),
+      cache: 'no-store',
+    })
     if (!response.ok) {
       const body = await response.json().catch(() => ({})) as { error?: string; message?: string }
       throw new ApiError(response.status, body.error ?? 'UNKNOWN', body.message ?? response.statusText)

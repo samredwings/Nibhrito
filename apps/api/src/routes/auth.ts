@@ -13,7 +13,7 @@ router.get('/status', async (_req, res) => {
     res.json({
       data: {
         configured: Boolean(profile),
-        required: false,
+        required: process.env.NIBHRITO_REQUIRE_LOCAL_PIN === 'true',
       },
     })
   } catch (error) {

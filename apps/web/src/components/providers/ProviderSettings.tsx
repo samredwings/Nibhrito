@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { getLocalAuthHeaders } from '../../lib/api'
 
 type ProviderHealth = {
   status: 'healthy' | 'unavailable'
@@ -42,6 +43,7 @@ export default function ProviderSettings({ apiBaseUrl }: ProviderSettingsProps) 
   const loadProviders = useCallback(async (signal?: AbortSignal) => {
     const response = await fetch(`${apiBaseUrl}/providers`, {
       signal,
+      headers: getLocalAuthHeaders(),
       cache: 'no-store',
     })
     if (!response.ok) {
@@ -74,7 +76,7 @@ export default function ProviderSettings({ apiBaseUrl }: ProviderSettingsProps) 
     try {
       const response = await fetch(`${apiBaseUrl}/providers/${encodeURIComponent(providerId)}/model`, {
         method: 'PATCH', cache: 'no-store',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getLocalAuthHeaders() },
         body: JSON.stringify({ model }),
       })
       if (!response.ok) {
@@ -93,6 +95,7 @@ export default function ProviderSettings({ apiBaseUrl }: ProviderSettingsProps) 
     try {
       const response = await fetch(`${apiBaseUrl}/providers/${encodeURIComponent(providerId)}/default`, {
         method: 'POST',
+        headers: getLocalAuthHeaders(),
         cache: 'no-store',
       })
       if (!response.ok) {

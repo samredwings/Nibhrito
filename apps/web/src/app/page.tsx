@@ -6,6 +6,7 @@ import { Capacitor } from '@capacitor/core'
 import ApiConnectionForm from '../components/network/ApiConnectionForm'
 import ProviderSettings from '../components/providers/ProviderSettings'
 import { getApiBaseUrl, isApiConnectionError } from '../lib/api-config'
+import { api } from '../lib/api'
 
 type Session = {
   id: string
@@ -35,13 +36,8 @@ export default function HomePage() {
 
     async function loadSessions() {
       try {
-        const response = await fetch(`${getApiBaseUrl()}/sessions`, {
-          signal: controller.signal,
-          cache: 'no-store',
-        })
-        if (!response.ok) throw new Error(`API returned ${response.status}`)
-        const payload = await response.json() as { data?: Session[] }
-        setSessions(payload.data ?? [])
+        const data = await api.listSessions(controller.signal)
+        setSessions(data)
         setAccessGranted(true)
         setError(null)
         setConnectionRequired(false)
