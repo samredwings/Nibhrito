@@ -524,11 +524,57 @@ steps are documented in `docs/visual-scenes/README.md`.
 - Resolve manifest `props` and `characters` references through a local/private
   registry; do not introduce arbitrary remote asset URLs.
 
-## Batch 3.3 — Local PIN authentication parked
+## Batch 3.3 — Local PIN authentication parked (historical)
 
 - Unmounted `localAuth` from the global `/api` route chain; API endpoints no longer require a local PIN in production.
 - Removed PIN prompts and PIN headers from the home screen, character library/editor/creator, story builder, session creation/chat, and provider settings.
 - Removed PIN caching and header injection from the shared web API client.
 - `/api/auth/status` reports `required: false`; PIN middleware, hashing/throttling code, and profile setup/verification endpoints remain available for future reactivation.
 - Added production-route regression coverage and updated the database-backed chat-loop test to run without a PIN.
-- Adult-content safeguards remain active: 18+ character/adult-cast eligibility, explicit adult-character confirmation, scene-start consent, and the `intimateModeEnabled` scene lifecycle flag. See `docs/PARKING_LOT.md`.
+- The original report below said adult-content safeguards remained active. That statement was superseded on 2026-12-08: age eligibility, adult confirmation, scene consent, and likeness confirmation are disabled and parked. `intimateModeEnabled` remains only as scene lifecycle state. See `docs/PARKING_LOT.md`.
+
+## Master blueprint progress review (2026-12-08)
+
+Reviewed against the source at `c14abbe`. Status is conservative: a task is
+marked done only where its implementation and acceptance evidence are both
+available. These are task states, not phase approvals; **no phase exit gate is
+recorded as passed**.
+
+| Task | State | Current evidence / next work |
+| --- | --- | --- |
+| T-01 Backup, branch, freeze | Partial | `main` is active and current work is pushed. No `pre-v2`/`v2-main` pair or rehearsed full-repository restore is recorded. |
+| T-02 Build matrix | Partial | Frozen pnpm install, typecheck, production build and production audit passed on 2026-12-08. Tests and clean-checkout Android APK build were not run in this review. |
+| T-03 Feature inventory | Partial | Batch notes exist, but there is no complete feature-by-feature screen → API → DB → response inventory. |
+| T-04 Hygiene and drift | Partial | Workspace uses pnpm 10; frozen install passes and production audit reports no known vulnerabilities. Secret-history scan and migration-drift audit remain unverified. |
+| T-05 Contracts and domain | Partial | Shared contracts are consumed by the app. The `@nibhrito/domain` package exists but has no application imports; domain rules are not yet extracted into the live routes, and duplicate inline schema removal is not complete. |
+| T-06 Context engine | Done | Deterministic context builder and budget/ranking/ordering tests are present; the prior Batch 2.11 verification records the context-engine suite passing. Tests were not rerun in this review. |
+| T-07 Provider gateway | Done | Ollama and compatible adapters, streamed generation, typed errors and provider controls are implemented; prior provider/API verification is recorded in the batch log. |
+| T-08 Send-message pipeline | Partial | Context → provider → persisted reply and provider metadata work. The context audit is not stored on assistant `Message` rows or returned by `GET /messages`, so the blueprint audit acceptance is unmet. |
+| T-09 Memory/lorebook injection and audit | Partial | Retrieval and prompt injection are implemented and response metadata includes retrieved IDs. A persisted block/slot/source/token audit is missing. |
+| T-10 Rolling summary | Partial | `summaryMessageCount` makes compaction incremental and the prior summary is retained as the base. The 200-message budget acceptance and database-level concurrency/restart behavior are not verified by the current test evidence. |
+| T-11 Phase-1 E2E suite | Partial | API integration coverage exists. A complete restart-survival, provider-failure and ownership suite satisfying the blueprint gate is not recorded as passing. |
+| T-12 Corpus ingestion | Partial | PDF/CSV text is extracted and approved entries are stored in app-private IndexedDB. There is no server ingestion job or persisted searchable corpus pipeline. |
+| T-13 Corpus retrieval | Partial | Approved local snippets can be retrieved client-side and injected into context slot 7. Retrieval is client-supplied; server-side ingestion, scope validation and persisted audit are not implemented. |
+| T-14 Bengali guide/evaluation | Partial | Bengali language guidance exists. The fixed 10-scenario owner-scored rubric is not recorded. |
+| T-15 Story-first mode | Partial | Import, character extraction and continuation are implemented with cloud-processing disclosure. Imported beats in a persisted audit and explicit divergence acceptance are not verified. |
+| T-16 Ensemble/knowledge scope | Partial | Multi-character sessions and `ALL`/`SESSION_ONLY` memory filtering exist. The three-character private-fact leak test is not recorded as passing. |
+| T-17 Relationship/learning queue | Planned | Static relationship and trait profile fields exist; progression and a review/reject learning queue are not implemented end to end. |
+| T-18 Voice notes | Partial | Browser STT/TTS drivers exist as package primitives. The full capture → message pipeline → persisted turn → interrupt flow is not integrated. |
+| T-19 Voice call mode | Planned | No continuous-call UI and lifecycle acceptance flow is implemented. |
+| T-20 POV scene and scene engine | Partial | Persisted scene state, phase/intensity transitions and a visual preview exist. Full-screen POV/runtime continuity and its end-to-end acceptance are not verified. |
+| T-21 Image adapter/consistency | Partial | Portrait upload and media helper code exist. A generation adapter and scored same-character consistency set are missing. |
+| T-22 Avatar call | Partial | An audio-reactive avatar helper exists; a stable 60-second call experience is not implemented or verified. |
+| T-23 Job worker | Partial | Job-related schema and route modules exist, but the routes are not mounted and no queue worker executes cancellable/idempotent jobs. |
+| T-24 Full export/import | Partial | Corpus JSON backup exists locally. Full API backup routes are unmounted and a complete fresh-install round-trip is not verified. |
+
+### Blueprint governance gaps
+
+- The tracked master Markdown starts mid-§06 and omits §01–§05; the HTML copy
+  also starts mid-section. Recover these requirements from an authoritative
+  source before treating the blueprint as a complete specification.
+- The blueprint refers to `FEATURES.v2.md`, but that file is not present in the
+  repository. The task status above is therefore the current implementation
+  snapshot, not a replacement feature specification.
+- The review checks passed: frozen install, typecheck, production build,
+  production dependency audit and `git diff --check`. Tests and Android build
+  were not run as part of this review.

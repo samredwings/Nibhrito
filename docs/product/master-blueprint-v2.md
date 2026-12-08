@@ -1,3 +1,38 @@
+# Master Blueprint v2 — Progress review
+
+**Reviewed:** 2026-12-08 · **Repository:** `main` at `c14abbe`
+
+This is an implementation snapshot, not phase sign-off. A phase is complete only
+when its blueprint exit gate has recorded passing evidence. Several slices have
+landed out of phase; no phase exit gate is currently recorded as passed.
+
+| Phase | Progress | Evidence and remaining gate work |
+| --- | --- | --- |
+| 0 · Rescue & freeze | Partial | Frozen install, typecheck, production build and production dependency audit pass. Still missing a rehearsed full-repository restore, complete feature inventory, history secret scan, migration-drift audit, test run and clean-checkout Android build. |
+| 1 · Core loop | In progress | Character/session/chat, provider streaming, context assembly, memory/lorebook retrieval and incremental summary are implemented. The context audit is not persisted on assistant messages; the restart-survival and audit acceptance gate is not yet evidenced. |
+| 2 · Modes & continuity | Partial | Story import/continuation, ensemble sessions, per-participant knowledge scope and local corpus retrieval exist. Server-side corpus ingestion/search jobs, block-level audit, the three-character leak test, relationship/learning queue, branching and full-app backup/restore remain incomplete. |
+| 3 · Language & presence | Partial | Bengali guidance, local PDF/CSV corpus, scene lifecycle and visual scene preview exist; browser speech primitives are available. The scored Bengali rubric, integrated voice-note/call flows and complete POV/runtime bridge are not verified. |
+| 4 · Advanced | Early groundwork | Scene rendering and media helpers exist. No production image-generation adapter, cancellable media worker or stable avatar-call flow meets its exit gate. |
+
+The detailed task-by-task status and next actions are in
+[`docs/STATUS.md`](../STATUS.md). Verification performed for this review:
+frozen-lockfile install, workspace typecheck, production build,
+`pnpm audit --prod` (no known vulnerabilities), and `git diff --check` passed.
+Tests and the Android build were not run for this review.
+
+**Deferred controls:** API PIN authentication and the age, consent and likeness
+checks are parked per the owner's instruction. The API binds to loopback by
+default; a LAN bind has no account/PIN authentication. See
+[`docs/PARKING_LOT.md`](../PARKING_LOT.md).
+
+**Blueprint integrity issue:** this Markdown file currently begins mid-sentence
+in §06; §01–§05 and the beginning of §06 are absent. The HTML copy also begins
+mid-section. The progress review below is grounded in the surviving task list,
+current source and verification log; the missing requirement text has not been
+reconstructed.
+
+---
+
 odel rotation — surfaced in health check |
 | OpenRouter free models | Optional remote text, widest model choice | Free-list rotation, rate limits, routing/data notes per model shown before enabling |
 | Image / TTS / STT adapters | Presence & visual features (P2+) | Free capacity is the bottleneck; every job is queued, cancellable, and failure-honest |
