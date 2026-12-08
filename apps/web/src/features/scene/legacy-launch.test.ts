@@ -85,9 +85,10 @@ describe('Nibhrito runtime bridge', () => {
     expect(stage).not.toContain('createAvatar(')
   })
 
-  it('accepts only the versioned parent intensity message from the exact same origin and parent window', () => {
-    expect(runtimeApp).toContain("event.origin !== window.location.origin")
-    expect(runtimeApp).toContain('event.source !== window.parent')
+  it('accepts only versioned messages from the exact parent window despite the iframe opaque origin', () => {
+    expect(runtimeApp).toContain('if (event.source !== window.parent) return;')
+    expect(runtimeApp).not.toContain("event.origin !== window.location.origin")
+    expect(stage).toContain("event.origin !== 'null'")
     expect(runtimeApp).toContain("message.namespace !== 'nibhrito-carnal-roulette'")
     expect(runtimeApp).toContain('message.intensity > 10')
   })
@@ -161,7 +162,7 @@ describe('screen-based first-person POV runtime', () => {
 
   it('creates fully initialized partner state before enabling gameplay actions', () => {
     expect(adapter).toContain('GameLogic.init({')
-    expect(adapter).toContain('GameLogic.addPartner(`Partner ${GameLogic.partners.length + 1}`)')
+    expect(adapter).toContain('GameLogic.addPartner(character?.name || `Partner ${index + 1}`)')
     expect(adapter).toContain('GameLogic.start()')
     expect(adapter).not.toContain('GameLogic.partners = Array.from({ length: count }, (_, index) => ({ id: `partner-${index + 1}`, name: `Partner ${index + 1}` }))')
   })

@@ -70,6 +70,15 @@ async function bootRuntime(characterCount: number) {
     start() {},
   }
   let spawnedPartnerCount = 0
+  let parentMessageListener: ((event: { source: unknown; data: unknown }) => void) | undefined
+  const parentWindow = { postMessage() {} }
+  const characters = Array.from({ length: characterCount }, (_, index) => ({
+    id: `cast-${index + 1}`,
+    name: `Nibhrito Character ${index + 1}`,
+    visualProfile: { portraitUrl: null },
+    appearance: { build: 'athletic', height: 175, skinTone: '#c99b78' },
+    relationship: { intimacy: 65, trust: 80 },
+  }))
   const context = {
     URLSearchParams,
     location: { search: `?partnerCount=${characterCount}` },
@@ -83,8 +92,10 @@ async function bootRuntime(characterCount: number) {
     POVScene: { async init() { spawnedPartnerCount = gameLogic.partners.length } },
     window: {
       location: { search: `?partnerCount=${characterCount}` },
-      parent: {},
-      addEventListener() {},
+      parent: parentWindow,
+      addEventListener(name: string, listener: (event: { source: unknown; data: unknown }) => void) {
+        if (name === 'message') parentMessageListener = listener
+      },
       AssetLoader: { generateProceduralBody() { return {} } },
     } as Record<string, unknown>,
   }
@@ -95,6 +106,15 @@ async function bootRuntime(characterCount: number) {
   runInNewContext(runtimeApp, context)
   await Promise.resolve()
   await Promise.resolve()
+  parentMessageListener?.({
+    source: parentWindow,
+    data: {
+      type: 'carnal-roulette-init',
+      version: '2.1',
+      characters,
+      sceneContext: { intensity: 6, sceneType: 'bedroom' },
+    },
+  })
   const pipeline = context.window.AssetPipeline as { generateAssets: () => Promise<void> }
   await pipeline.generateAssets()
 
@@ -110,7 +130,7 @@ describe('Nibhrito cast to embedded Three.js partner count', () => {
     expect(runtime.partners).toHaveLength(characterCount)
     expect(runtime.spawnedPartnerCount).toBe(characterCount)
     expect(runtime.partners.map((partner) => partner.name)).toEqual(
-      Array.from({ length: characterCount }, (_, index) => `Partner ${index + 1}`),
+      Array.from({ length: characterCount }, (_, index) => `Nibhrito Character ${index + 1}`),
     )
     expect(povScene).toContain('i < GameLogic.partners.length')
     expect(povScene).toContain('this.characters.push(mesh)')
