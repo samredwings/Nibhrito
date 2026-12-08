@@ -54,12 +54,12 @@ describe('screen-only Carnal Roulette POV runtime', () => {
   it('advances the round clock once per elapsed second and resets each round', () => {
     expect(povScene).toContain('this.tickAccumulator += Math.max(0, delta || 0)')
     expect(povScene).toContain('while (this.tickAccumulator >= 1)')
-    const scheduled = []
+    const scheduled: Array<() => void> = []
     const sandbox = {
       window: {},
       console,
       Math,
-      setTimeout: (callback) => { scheduled.push(callback); return scheduled.length },
+      setTimeout: (callback: () => void) => { scheduled.push(callback); return scheduled.length },
       clearTimeout: () => {},
     }
     runInNewContext(gameLogic, sandbox)
@@ -72,8 +72,8 @@ describe('screen-only Carnal Roulette POV runtime', () => {
     logic.tick()
     expect(logic.current.phase).toBe('climax')
     expect(scheduled).toHaveLength(1)
-    scheduled.shift()()
-    scheduled.shift()()
+    scheduled.shift()?.()
+    scheduled.shift()?.()
     expect(logic.current.round).toBe(2)
     expect(logic.current.timer).toBe(0)
     expect(logic.current.phase).toBe('anticipation')
@@ -94,7 +94,10 @@ describe('screen-only Carnal Roulette POV runtime', () => {
   })
 
   it('fails closed for acts outside the vanilla allowlist or their explicit opt-ins', () => {
-    const sandbox = { window: {}, module: { exports: {} } }
+    const sandbox = {
+      window: {},
+      module: { exports: {} as { filterKinkActs: (actions: string[], enabledKinks?: string[], partnerCount?: number) => string[] } },
+    }
     runInNewContext(filterSource, sandbox)
     const filter = sandbox.module.exports.filterKinkActs
     const actions = [
