@@ -2,6 +2,7 @@ import express, { type Express } from 'express'
 import cors from 'cors'
 import routes from './routes'
 import profile from './routes/profile'
+import { localAuth } from './middleware/auth'
 import { errorHandler } from './middleware/error'
 
 const DEFAULT_ALLOWED_ORIGINS = [
@@ -22,8 +23,6 @@ export function createApp(): Express {
       .filter(Boolean),
   ])
 
-  // CORS alone only hides responses; reject the request itself so an untrusted
-  // website cannot invoke the unauthenticated first-run profile setup route.
   app.use((req, res, next) => {
     const origin = req.get('origin')
     if (origin && !allowedOrigins.has(origin)) {
@@ -46,6 +45,9 @@ export function createApp(): Express {
     res.json({ status: 'ok', version: process.env.APP_VERSION || '0.1.0' })
   })
 
+  // Protect every API route consistently. The middleware deliberately allows
+  // only health/auth-status/first-run setup before a PIN has been configured.
+  app.use('/api', localAuth)
   app.use('/api/profile', profile)
   app.use('/api', routes)
   app.use(errorHandler)
