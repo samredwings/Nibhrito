@@ -174,7 +174,9 @@ const GameLogic = {
     const pleasure = (basePleasure[actionType] || 6) * intensity;
 
     // Update each partner's climax
+    const moodChanges = new Set();
     for (const p of this.partners) {
+      const previousMood = p.mood;
       const reaction = p.climax / 100;
       const mult = 1 + (reaction * 0.5) + (p.sensitivity * 0.3);
       const delta = (pleasure * mult * (this.current.intensity / 100));
@@ -189,6 +191,8 @@ const GameLogic = {
       } else if (p.climax > 50) {
         p.mood = 'Moaning • Taking It Deep';
       }
+
+      if (p.mood !== previousMood) moodChanges.add(p);
 
       // Modify holes
       const holeKeys = Object.keys(p.holes);
@@ -215,9 +219,11 @@ const GameLogic = {
       intensity,
       avgClimax,
       partners: this.partners.map(p => ({
+        sourceCharacterId: p.sourceCharacterId || null,
         name: p.name,
         climax: Math.floor(p.climax),
         mood: p.mood,
+        moodChanged: moodChanges.has(p),
       })),
     });
 
