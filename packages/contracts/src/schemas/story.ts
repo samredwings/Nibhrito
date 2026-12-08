@@ -1,6 +1,9 @@
 import { z } from 'zod'
 
-export const STORY_SOURCE_CHARACTER_LIMIT = 17_000
+// Keep imported material bounded before it is interpolated into an LLM prompt.
+// 8k characters is roughly a 2k-token ceiling for typical prose and leaves
+// room for system instructions and the model's structured response.
+export const STORY_SOURCE_CHARACTER_LIMIT = 8_000
 
 export const StoryCastPreviewSchema = z.discriminatedUnion('mode', [
   z.object({
