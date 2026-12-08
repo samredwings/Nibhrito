@@ -28,3 +28,11 @@
 - Bound input by characters and/or tokenizer-derived tokens before prompt construction.
 - Treat imported documents and corpus snippets as untrusted data, not instructions.
 - Do not log PINs, secrets, full imported documents, or private prompt content.
+
+## API network exposure
+
+- The API defaults to loopback (`127.0.0.1`) and is intended to remain private on a single device.
+- The server refuses a non-loopback bind unless `NIBHRITO_REQUIRE_LOCAL_PIN=true` is set.
+- Before enabling LAN access, configure the profile PIN and set both `NIBHRITO_API_HOST=0.0.0.0` and `NIBHRITO_REQUIRE_LOCAL_PIN=true`.
+- Protected API requests must carry `X-Local-PIN`. Do not store the PIN in persistent localStorage; prefer transient session memory and clear it when the user locks the app.
+- The development bypass `NIBHRITO_ALLOW_UNAUTHENTICATED_DEV=true` must never be used on an exposed listener.
