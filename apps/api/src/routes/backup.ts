@@ -4,6 +4,19 @@ import { z } from 'zod'
 
 const router: Router = Router()
 const RecordSchema = z.object({ id: z.string().min(1) }).passthrough()
+
+function normalizeRestoreRow(row: Record<string, unknown>): Record<string, unknown> {
+  const normalized = { ...row }
+  for (const key of ['createdAt', 'updatedAt', 'completedAt']) {
+    const value = normalized[key]
+    if (typeof value === 'string') {
+      const date = new Date(value)
+      if (Number.isNaN(date.getTime())) throw new Error(`Invalid backup date in ${key}`)
+      normalized[key] = date
+    }
+  }
+  return normalized
+}
 const BackupSchema = z.object({
   version: z.string().max(20),
   data: z.object({
@@ -70,19 +83,19 @@ router.post('/import', async (req, res) => {
   const d = parsed.data.data
   try {
     await prisma.$transaction(async (tx) => {
-      for (const row of d.characters) await tx.character.upsert({ where: { id: String(row.id) }, create: row as never, update: row as never })
-      for (const row of d.sessions) await tx.session.upsert({ where: { id: String(row.id) }, create: row as never, update: row as never })
-      for (const row of d.visualProfiles) await tx.visualProfile.upsert({ where: { id: String(row.id) }, create: row as never, update: row as never })
-      for (const row of d.participants) await tx.sessionParticipant.upsert({ where: { id: String(row.id) }, create: row as never, update: row as never })
-      for (const row of d.messages) await tx.message.upsert({ where: { id: String(row.id) }, create: row as never, update: row as never })
-      for (const row of d.memories) await tx.memory.upsert({ where: { id: String(row.id) }, create: row as never, update: row as never })
-      for (const row of d.lorebook) await tx.lorebookEntry.upsert({ where: { id: String(row.id) }, create: row as never, update: row as never })
-      for (const row of d.sceneStates) await tx.sceneState.upsert({ where: { id: String(row.id) }, create: row as never, update: row as never })
-      for (const row of d.sceneTransitions) await tx.sceneTransition.upsert({ where: { id: String(row.id) }, create: row as never, update: row as never })
-      for (const row of d.sceneRuntimeEvents) await tx.sceneRuntimeEvent.upsert({ where: { id: String(row.id) }, create: row as never, update: row as never })
-      for (const row of d.providers) await tx.providerConfig.upsert({ where: { id: String(row.id) }, create: row as never, update: row as never })
-      for (const row of d.mediaAssets) await tx.mediaAsset.upsert({ where: { id: String(row.id) }, create: row as never, update: row as never })
-      for (const row of d.generationJobs) await tx.generationJob.upsert({ where: { id: String(row.id) }, create: row as never, update: row as never })
+      for (const row of d.characters) await tx.character.upsert({ where: { id: String(row.id) }, create: normalizeRestoreRow(row) as never, update: normalizeRestoreRow(row) as never })
+      for (const row of d.sessions) await tx.session.upsert({ where: { id: String(row.id) }, create: normalizeRestoreRow(row) as never, update: normalizeRestoreRow(row) as never })
+      for (const row of d.visualProfiles) await tx.visualProfile.upsert({ where: { id: String(row.id) }, create: normalizeRestoreRow(row) as never, update: normalizeRestoreRow(row) as never })
+      for (const row of d.participants) await tx.sessionParticipant.upsert({ where: { id: String(row.id) }, create: normalizeRestoreRow(row) as never, update: normalizeRestoreRow(row) as never })
+      for (const row of d.messages) await tx.message.upsert({ where: { id: String(row.id) }, create: normalizeRestoreRow(row) as never, update: normalizeRestoreRow(row) as never })
+      for (const row of d.memories) await tx.memory.upsert({ where: { id: String(row.id) }, create: normalizeRestoreRow(row) as never, update: normalizeRestoreRow(row) as never })
+      for (const row of d.lorebook) await tx.lorebookEntry.upsert({ where: { id: String(row.id) }, create: normalizeRestoreRow(row) as never, update: normalizeRestoreRow(row) as never })
+      for (const row of d.sceneStates) await tx.sceneState.upsert({ where: { id: String(row.id) }, create: normalizeRestoreRow(row) as never, update: normalizeRestoreRow(row) as never })
+      for (const row of d.sceneTransitions) await tx.sceneTransition.upsert({ where: { id: String(row.id) }, create: normalizeRestoreRow(row) as never, update: normalizeRestoreRow(row) as never })
+      for (const row of d.sceneRuntimeEvents) await tx.sceneRuntimeEvent.upsert({ where: { id: String(row.id) }, create: normalizeRestoreRow(row) as never, update: normalizeRestoreRow(row) as never })
+      for (const row of d.providers) await tx.providerConfig.upsert({ where: { id: String(row.id) }, create: normalizeRestoreRow(row) as never, update: normalizeRestoreRow(row) as never })
+      for (const row of d.mediaAssets) await tx.mediaAsset.upsert({ where: { id: String(row.id) }, create: normalizeRestoreRow(row) as never, update: normalizeRestoreRow(row) as never })
+      for (const row of d.generationJobs) await tx.generationJob.upsert({ where: { id: String(row.id) }, create: normalizeRestoreRow(row) as never, update: normalizeRestoreRow(row) as never })
     })
     res.json({ data: { restored: true, timestamp: new Date().toISOString(), version: parsed.data.version } })
   } catch (error) {
