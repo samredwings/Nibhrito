@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['apps/web/**', 'packages/contracts/**', 'pnpm-lock.yaml', '.github/workflows/android.yml']
+    paths: ['apps/web/**', 'packages/contracts/**', 'packages/bengali-corpus/**', 'pnpm-lock.yaml', '.github/workflows/android.yml']
 permissions:
   contents: read
 jobs:
