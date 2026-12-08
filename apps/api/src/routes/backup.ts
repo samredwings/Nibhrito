@@ -3,22 +3,23 @@ import { prisma } from '../lib/prisma'
 import { z } from 'zod'
 
 const router: Router = Router()
+const RecordSchema = z.object({ id: z.string().min(1) }).passthrough()
 const BackupSchema = z.object({
   version: z.string().max(20),
   data: z.object({
-    characters: z.array(z.record(z.string(), z.unknown())).max(10_000).default([]),
-    visualProfiles: z.array(z.record(z.string(), z.unknown())).max(10_000).default([]),
-    sessions: z.array(z.record(z.string(), z.unknown())).max(10_000).default([]),
-    participants: z.array(z.record(z.string(), z.unknown())).max(50_000).default([]),
-    messages: z.array(z.record(z.string(), z.unknown())).max(250_000).default([]),
-    memories: z.array(z.record(z.string(), z.unknown())).max(100_000).default([]),
-    lorebook: z.array(z.record(z.string(), z.unknown())).max(50_000).default([]),
-    sceneStates: z.array(z.record(z.string(), z.unknown())).max(10_000).default([]),
-    sceneTransitions: z.array(z.record(z.string(), z.unknown())).max(100_000).default([]),
-    sceneRuntimeEvents: z.array(z.record(z.string(), z.unknown())).max(100_000).default([]),
-    providers: z.array(z.record(z.string(), z.unknown())).max(1_000).default([]),
-    mediaAssets: z.array(z.record(z.string(), z.unknown())).max(100_000).default([]),
-    generationJobs: z.array(z.record(z.string(), z.unknown())).max(100_000).default([]),
+    characters: z.array(RecordSchema).max(10_000).default([]),
+    visualProfiles: z.array(RecordSchema).max(10_000).default([]),
+    sessions: z.array(RecordSchema).max(10_000).default([]),
+    participants: z.array(RecordSchema).max(50_000).default([]),
+    messages: z.array(RecordSchema).max(250_000).default([]),
+    memories: z.array(RecordSchema).max(100_000).default([]),
+    lorebook: z.array(RecordSchema).max(50_000).default([]),
+    sceneStates: z.array(RecordSchema).max(10_000).default([]),
+    sceneTransitions: z.array(RecordSchema).max(100_000).default([]),
+    sceneRuntimeEvents: z.array(RecordSchema).max(100_000).default([]),
+    providers: z.array(RecordSchema).max(1_000).default([]),
+    mediaAssets: z.array(RecordSchema).max(100_000).default([]),
+    generationJobs: z.array(RecordSchema).max(100_000).default([]),
   }),
 })
 
