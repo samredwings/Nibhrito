@@ -13,10 +13,10 @@
 ## Known gaps / explicit deferrals (Batch 2.2)
 
 - Response streaming is implemented with SSE and delivered over `fetch`; `EventSource` was rejected because it cannot send the PIN header.
-- Corpus retrieval is still an empty list. `@nibhrito/bengali-corpus`, `@nibhrito/domain`, `@nibhrito/media` and `@nibhrito/speech` remain stubs.
+- At Batch 2.2, corpus retrieval was still an empty list. Subsequent work added client-side retrieval of approved local snippets, but server-side ingestion and indexing remain deferred. `@nibhrito/domain`, `@nibhrito/media` and `@nibhrito/speech` still have incomplete application integrations.
 - Provider selection resolves at runtime, but per-provider model choice is still environment-driven rather than stored per profile.
 - PIN auth uses scrypt with in-process throttling. It is adequate for a single local user and is not a hardened multi-user authentication system.
-- Voice, video, image generation, appearance consistency, export/import and the job system remain unimplemented.
+- Voice/video generation, production image-generation adapters, appearance consistency, a queue worker, and full fresh-install backup/restore acceptance remain unimplemented or unverified. Backup, job and media API route modules were subsequently mounted; their presence does not mean a background job worker or full backup recovery flow is complete.
 
 ## Batch 2.2 CI evidence
 
@@ -543,7 +543,7 @@ recorded as passed**.
 | Task | State | Current evidence / next work |
 | --- | --- | --- |
 | T-01 Backup, branch, freeze | Partial | `main` is active and current work is pushed. No `pre-v2`/`v2-main` pair or rehearsed full-repository restore is recorded. |
-| T-02 Build matrix | Partial | Frozen pnpm install, typecheck, production build and production audit passed on 2026-12-08. Tests and clean-checkout Android APK build were not run in this review. |
+| T-02 Build matrix | Partial | On 2026-12-08, Verify run [#48118617969](https://github.com/samredwings/Nibhrito/actions/runs/48118617969) passed frozen install, migrations, seed idempotency, typecheck, production build, full workspace tests, and DB-backed API integration. Android debug APK run [#48116273959](https://github.com/samredwings/Nibhrito/actions/runs/48116273959) passed on the web PIN-gate commit. Production audit, clean Android install on a physical device, and the complete build matrix remain to be recorded. |
 | T-03 Feature inventory | Partial | Batch notes exist, but there is no complete feature-by-feature screen → API → DB → response inventory. |
 | T-04 Hygiene and drift | Partial | Workspace uses pnpm 10; frozen install passes and production audit reports no known vulnerabilities. Secret-history scan and migration-drift audit remain unverified. |
 | T-05 Contracts and domain | Partial | Shared contracts are consumed by the app. The `@nibhrito/domain` package exists but has no application imports; domain rules are not yet extracted into the live routes, and duplicate inline schema removal is not complete. |
@@ -561,11 +561,11 @@ recorded as passed**.
 | T-17 Relationship/learning queue | Planned | Static relationship and trait profile fields exist; progression and a review/reject learning queue are not implemented end to end. |
 | T-18 Voice notes | Partial | Browser STT/TTS drivers exist as package primitives. The full capture → message pipeline → persisted turn → interrupt flow is not integrated. |
 | T-19 Voice call mode | Planned | No continuous-call UI and lifecycle acceptance flow is implemented. |
-| T-20 POV scene and scene engine | Partial | Persisted scene state, phase/intensity transitions and a visual preview exist. Full-screen POV/runtime continuity and its end-to-end acceptance are not verified. |
+| T-20 POV scene and scene engine | Partial | Persisted scene state, phase/intensity transitions, and the standalone Carnal Roulette runtime exist. Nine runtime contract tests cover local Three.js/GLTF loading, parent-window identity, character cast mapping, 1 Hz clock/reset, opt-in action filtering, recording URL cleanup, and script/DOM integrity. Full browser/device visual acceptance, GPU/thermal behavior, and full runtime-to-session persistence are not verified. |
 | T-21 Image adapter/consistency | Partial | Portrait upload and media helper code exist. A generation adapter and scored same-character consistency set are missing. |
 | T-22 Avatar call | Partial | An audio-reactive avatar helper exists; a stable 60-second call experience is not implemented or verified. |
-| T-23 Job worker | Partial | Job-related schema and route modules exist, but the routes are not mounted and no queue worker executes cancellable/idempotent jobs. |
-| T-24 Full export/import | Partial | Corpus JSON backup exists locally. Full API backup routes are unmounted and a complete fresh-install round-trip is not verified. |
+| T-23 Job worker | Partial | Generation-job schema and `/api/jobs` routes are mounted. No queue worker currently executes queued jobs or provides end-to-end cancellable/idempotent processing. |
+| T-24 Full export/import | Partial | Full API backup export/import routes are mounted and validate/transactionally upsert supported records. Automated full fresh-install restore, referential integrity for every relation, and a rehearsal on a clean database are not yet evidenced. |
 
 ### Blueprint governance gaps
 
@@ -578,3 +578,34 @@ recorded as passed**.
 - The review checks passed: frozen install, typecheck, production build,
   production dependency audit and `git diff --check`. Tests and Android build
   were not run as part of this review.
+
+## Security follow-up — local PIN and LAN exposure (2026-12-08)
+
+The former Batch 3.3 PIN-parking decision is superseded. The current code has
+an optional global browser setup/unlock gate tied to
+`NIBHRITO_REQUIRE_LOCAL_PIN=true`. The PIN remains in browser memory only and
+is attached to shared API calls, older-message requests, streamed chat, and
+provider-settings requests. `/api/auth/status` reports the actual deployment
+flag.
+
+The server defaults to loopback. LAN binding is rejected unless PIN
+enforcement is enabled and a local profile PIN already exists. Configure the
+PIN on loopback first, then restart with
+`NIBHRITO_API_HOST=0.0.0.0` and
+`NIBHRITO_REQUIRE_LOCAL_PIN=true`. The development auth bypass is restricted
+to loopback and is rejected for an exposed listener. Five failed PIN attempts
+from one client address trigger a 60-second in-process lockout.
+
+Regression coverage was added for the auth status, browser PIN header
+injection, attempt lockout, host exposure policy, and LAN development-bypass
+rejection. Verify run
+[#48118617969](https://github.com/samredwings/Nibhrito/actions/runs/48118617969)
+passed on `d225a5e`: frozen install, migrations, seed idempotency, typecheck,
+production build, full workspace tests, and the database-backed API loop.
+The web-auth commit `a95b66c` also passed Android debug APK build
+[#48116273959](https://github.com/samredwings/Nibhrito/actions/runs/48116273959).
+
+The limiter is intentionally in-process and suitable only for this
+single-instance local deployment; it is not distributed multi-user rate
+limiting. Multi-user accounts and recovery flows remain out of scope.
+
