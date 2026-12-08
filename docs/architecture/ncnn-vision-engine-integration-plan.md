@@ -2,7 +2,7 @@
 
 **Status:** Proposed; deferred to a later implementation stage  
 **Prepared:** 8 December 2026  
-**Latest code commit reviewed before this plan was committed:** \`a95b66cfd4caf6dd1074177daf7a60ccf4eec857\`  
+**Latest code commit reviewed for this plan update:** `4cc3dc36cc53bd97e8b470efb17db6c19da35776`
 **Implementation status:** Not started. This document does not authorize dependencies, model downloads, API changes or database migrations.
 
 ## Executive recommendation
@@ -31,7 +31,7 @@ The supplied audits at cc047b1 and 8d8ca08 are historical snapshots. The current
 
 ### Security documentation drift found during this review
 
-The latest code commit reviewed before this plan was added is \`a95b66c\` (\`fix(security): complete web PIN authentication flow\`). Current \`apps/api/src/app.ts\` mounts \`localAuth\` on \`/api\` when \`NIBHRITO_REQUIRE_LOCAL_PIN=true\`; \`apps/api/src/routes/auth.ts\` reports that deployment flag; and \`apps/api/src/index.ts\` refuses a non-loopback bind unless the flag is enabled. The web \`LocalAuthGate\` and PIN header flow were also restored in \`a95b66c\`. However, the current \`docs/PARKING_LOT.md\` still says PIN auth is parked/unmounted and that LAN requests have no PIN authentication. That document is stale relative to the current code and must be reconciled during Phase 0. The same parking-lot document still states that scene age eligibility, consent and likeness confirmation gates are disabled; those requirements need an explicit product decision before any portrait is shared, generated, or bound to a scene.
+The latest code commit reviewed for this plan update is `4cc3dc3` (`fix(security): throttle PIN attempts and require LAN enrollment`). Current `apps/api/src/app.ts` mounts `localAuth` on `/api` when `NIBHRITO_REQUIRE_LOCAL_PIN=true`. `apps/api/src/index.ts` checks that flag and verifies an existing `LocalProfile` before allowing a non-loopback bind. `apps/api/src/lib/network-security.ts` owns the startup policy and has tests for loopback, missing PIN enforcement, missing profile enrollment and the allowed LAN configuration. `apps/api/src/middleware/auth.ts` requires `X-Local-PIN` on protected routes and applies `PinAttemptLimiter`: five incorrect attempts from one client address inside a 60-second window trigger a 60-second in-process lockout; successful verification clears that address's failed-attempt state. This limiter is single-process, not distributed rate limiting. `docs/PLUGINS.md` documents the current deployment and PIN behavior. The current `docs/PARKING_LOT.md` remains stale: it still says PIN auth is parked/unmounted and LAN requests have no PIN authentication. Reconcile it during Phase 0. That same parking-lot document still states that scene age eligibility, consent and likeness confirmation gates are disabled; those requirements need an explicit product decision before any portrait is shared, generated, or bound to a scene.
 
 ## ncnn candidates
 
@@ -110,7 +110,7 @@ Before durable saving, decide binary location, stable asset ID, backup/restore b
 
 | Phase | Work | Exit gate |
 |---|---|---|
-| 0 — Re-baseline | Confirm current main SHA; reconcile old audits; run frozen install, typecheck, lint, build, full tests, dependency audit and clean-checkout Android APK build. Verify NIBHRITO_REQUIRE_LOCAL_PIN, the startup non-loopback guard, the web PIN gate and API middleware tests; reconcile stale PIN statements in PARKING_LOT.md; review the current portrait/media path and parked scene consent/likeness requirements. | Existing release gates are green or remaining failures are explicitly resolved/accepted. No ncnn dependency yet. |
+| 0 — Re-baseline | Confirm current main SHA; reconcile old audits; run frozen install, typecheck, lint, build, full tests, dependency audit and clean-checkout Android APK build. Verify NIBHRITO_REQUIRE_LOCAL_PIN, configured-profile LAN enrollment, X-Local-PIN middleware, in-process attempt limiter and their tests; review docs/PLUGINS.md; reconcile stale PIN statements in docs/PARKING_LOT.md; review the current portrait/media path and parked scene consent/likeness requirements. | Existing release gates are green or remaining failures are explicitly resolved/accepted. No ncnn dependency yet. |
 | 1 — Feasibility | Build a disposable prototype; verify model provenance/license; rebuild/validate ncnn + Emscripten; test WASM variants; measure model size, latency and memory | Model card, license record, compatibility matrix, measurements and explicit go/no-go decision. |
 | 2 — Engine foundation | Define browser-safe contracts, worker protocol, adapter, manifest, version pinning, cancellation and cleanup | Worker tests pass; UI remains responsive; failure/fallback works; no image upload occurs. |
 | 3 — Segmentation POC | Add optional file-to-mask workflow in Character Studio; preserve original until approval | Web and Android WebView smoke tests and all acceptance checks pass. |
