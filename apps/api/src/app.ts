@@ -45,9 +45,9 @@ export function createApp(): Express {
     res.json({ status: 'ok', version: process.env.APP_VERSION || '0.1.0' })
   })
 
-  // Protect every API route consistently. The middleware deliberately allows
-  // only health/auth-status/first-run setup before a PIN has been configured.
-  app.use('/api', localAuth)
+  // PIN enforcement is explicitly enabled for trusted LAN deployments. The
+  // server startup guard refuses a non-loopback bind without this protection.
+  if (process.env.NIBHRITO_REQUIRE_LOCAL_PIN === 'true') app.use('/api', localAuth)
   app.use('/api/profile', profile)
   app.use('/api', routes)
   app.use(errorHandler)
