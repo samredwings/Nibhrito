@@ -49,14 +49,14 @@ function CreateConversation() {
     void createConversation()
   }
 
-  function updateCharacter(key: string, field: 'name' | 'age' | 'personality', value: string) {
+  function updateCharacter(key: string, field: 'name' | 'personality', value: string) {
     setCharacters((current) => current.map((character) => character.key === key ? { ...character, [field]: value } : character))
   }
 
   function addCharacter() {
     if (characters.length >= 4) return
     const key = `character-${nextCharacterKey.current++}`
-    setCharacters((current) => [...current, { key, name: '', age: '18', personality: '' }])
+    setCharacters((current) => [...current, { key, name: '', personality: '' }])
   }
 
   function removeCharacter(key: string) {
@@ -83,8 +83,6 @@ function CreateConversation() {
                 {characters.length > 1 ? <button className="remove-character-button" type="button" onClick={() => removeCharacter(character.key)} aria-label={`Remove character ${index + 1}`} disabled={busy}>Remove</button> : null}
                 <label htmlFor={`character-name-${character.key}`}>Name</label>
                 <input id={`character-name-${character.key}`} value={character.name} onChange={(event) => updateCharacter(character.key, 'name', event.target.value)} maxLength={200} required placeholder={index === 0 ? 'e.g. Mira' : 'e.g. Arin'} />
-                <label htmlFor={`character-age-${character.key}`}>Age</label>
-                <input id={`character-age-${character.key}`} type="number" min={0} max={150} step={1} value={character.age} onChange={(event) => updateCharacter(character.key, 'age', event.target.value)} required />
                 <label htmlFor={`character-personality-${character.key}`}>Personality <span>(optional)</span></label>
                 <textarea id={`character-personality-${character.key}`} value={character.personality} onChange={(event) => updateCharacter(character.key, 'personality', event.target.value)} rows={2} placeholder="A few words about who they are…" />
               </fieldset>
@@ -116,13 +114,17 @@ function Conversation({ sessionId }: { sessionId: string }) {
   const [sceneSituation, setSceneSituation] = useState('')
   const [sceneBusy, setSceneBusy] = useState(false)
   const [sceneError, setSceneError] = useState<string | null>(null)
+  const [hasOlderMessages, setHasOlderMessages] = useState(false)
+  const [loadingOlderMessages, setLoadingOlderMessages] = useState(false)
   const transcriptRef = useRef<HTMLDivElement>(null)
+  const previousTranscriptPosition = useRef<{ height: number; top: number } | null>(null)
 
   const load = useCallback(async () => {
     try {
       const detail = await api.getSession(sessionId)
       setSession(detail)
       setMessages(detail.messages ?? [])
+      setHasOlderMessages(Boolean(detail.hasMoreMessages))
       const sceneDetail = await api.getIntimateScene(sessionId)
       setScene(sceneDetail)
       if (sceneDetail.sceneState) setSceneIntensity(sceneDetail.sceneState.intensity)
@@ -133,7 +135,34 @@ function Conversation({ sessionId }: { sessionId: string }) {
   }, [sessionId])
 
   useEffect(() => { void load() }, [load])
-  useEffect(() => { transcriptRef.current?.scrollTo({ top: transcriptRef.current.scrollHeight, behavior: 'smooth' }) }, [messages, streaming])
+  useEffect(() => {
+    const transcript = transcriptRef.current
+    if (!transcript) return
+    if (previousTranscriptPosition.current) {
+      transcript.scrollTop = previousTranscriptPosition.current.top + transcript.scrollHeight - previousTranscriptPosition.current.height
+      previousTranscriptPosition.current = null
+    } else {
+      transcript.scrollTo({ top: transcript.scrollHeight, behavior: 'smooth' })
+    }
+  }, [messages, streaming])
+
+  async function loadOlderMessages() {
+    const firstMessage = messages[0]
+    const transcript = transcriptRef.current
+    if (!firstMessage || !transcript || loadingOlderMessages) return
+    setLoadingOlderMessages(true)
+    previousTranscriptPosition.current = { height: transcript.scrollHeight, top: transcript.scrollTop }
+    try {
+      const page = await api.getOlderMessages(sessionId, firstMessage.id)
+      setMessages((current) => [...page.messages, ...current])
+      setHasOlderMessages(Boolean(page.nextCursor))
+    } catch (cause) {
+      previousTranscriptPosition.current = null
+      setError(cause instanceof Error ? cause.message : 'Could not load earlier messages.')
+    } finally {
+      setLoadingOlderMessages(false)
+    }
+  }
 
 
 
@@ -223,6 +252,7 @@ function Conversation({ sessionId }: { sessionId: string }) {
       </section>
       <div className="chat-scroll-area" ref={transcriptRef}>
         <ol className="chat-transcript" aria-live="polite">
+          {hasOlderMessages ? <li className="chat-history-control"><button type="button" className="story-secondary-button" disabled={loadingOlderMessages} onClick={() => void loadOlderMessages()}>{loadingOlderMessages ? 'Loading earlier messages…' : 'Load earlier messages'}</button></li> : null}
           {messages.map((message) => <li className={`chat-message chat-message-${message.role.toLowerCase()}`} key={message.id}><div className="chat-message-author"><span className="chat-avatar">{message.role === 'USER' ? 'Y' : (session?.participants?.[0]?.displayName?.[0] ?? 'N')}</span><span>{message.role === 'USER' ? 'You' : (session?.participants?.[0]?.displayName ?? 'Nibhrito')}</span></div><div className="chat-bubble"><p>{message.content}</p></div></li>)}
           {streaming ? <li className="chat-message chat-message-assistant"><div className="chat-message-author"><span className="chat-avatar">{session?.participants?.[0]?.displayName?.[0] ?? 'N'}</span><span>{session?.participants?.[0]?.displayName ?? 'Nibhrito'}</span></div><div className="chat-bubble"><p>{streaming}</p></div></li> : null}
           {busy && !streaming ? <li className="chat-generating" aria-label="Generating reply"><span className="chat-dots"><i /><i /><i /></span> Writing…</li> : null}

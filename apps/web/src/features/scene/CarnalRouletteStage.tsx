@@ -50,18 +50,18 @@ export function CarnalRouletteStage({
   useEffect(() => setDraftIntensity(intensity), [intensity])
   const runtimeUrl = buildLegacyCarnalRouletteUrl(launchIntensity, participantCount)
   const canLaunch = runtimeUrl !== null
-  const syncIntensity = useCallback(() => iframeRef.current?.contentWindow?.postMessage({ namespace: 'nibhrito-carnal-roulette', version: 1, type: 'scene-intensity', intensity: stage.intensity }, window.location.origin), [stage.intensity])
+  const syncIntensity = useCallback(() => iframeRef.current?.contentWindow?.postMessage({ namespace: 'nibhrito-carnal-roulette', version: 1, type: 'scene-intensity', intensity: stage.intensity }, '*'), [stage.intensity])
   useEffect(() => { if (runtimeLaunched) syncIntensity() }, [runtimeLaunched, stage.intensity, syncIntensity])
 
   useEffect(() => {
     if (!runtimeLaunched) return
     const frame = iframeRef.current
     if (!frame) return
-    const targetOrigin = window.location.origin
     const profiles = participantProfiles.filter((profile) => profile?.id && profile.name)
-    const send = (message: unknown) => frame.contentWindow?.postMessage(message, targetOrigin)
+    const send = (message: unknown) => frame.contentWindow?.postMessage(message, '*')
     const onMessage = (event: MessageEvent) => {
-      if (event.origin !== targetOrigin || event.source !== frame.contentWindow) return
+      // The iframe intentionally has an opaque origin (sandbox without allow-same-origin).
+      if (event.origin !== 'null' || event.source !== frame.contentWindow) return
       const message = event.data
       if (!message || typeof message !== 'object') return
       if (message.type === 'carnal-roulette-ready' && message.version === '2.1') {
@@ -153,7 +153,7 @@ export function CarnalRouletteStage({
             src={runtimeUrl ?? undefined}
             onLoad={syncIntensity}
             title="Original Carnal Roulette first-person POV scene"
-            sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-orientation-lock allow-downloads"
+            sandbox="allow-scripts allow-pointer-lock allow-orientation-lock allow-downloads"
             allow="fullscreen"
             referrerPolicy="no-referrer"
           />

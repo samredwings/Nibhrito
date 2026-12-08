@@ -72,6 +72,7 @@ model Session {
   participants SessionParticipant[]
   userCharacter Character? @relation("SessionUserCharacter", fields: [userCharacterId], references: [id], onDelete: SetNull)
   messages     Message[]
+  memories     Memory[]
   sceneState   SceneState?
 
 }
@@ -86,6 +87,7 @@ model SessionParticipant {
 
   session   Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  messages  Message[]
 
   @@unique([sessionId, characterId])
   @@index([sessionId, sortOrder])
@@ -103,6 +105,7 @@ model Message {
   createdAt     DateTime @default(now())
 
   session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  participant SessionParticipant? @relation(fields: [participantId], references: [id], onDelete: SetNull)
 
   @@index([sessionId, createdAt, id])
 }
@@ -134,6 +137,7 @@ model Memory {
   updatedAt   DateTime    @updatedAt
 
   character Character? @relation(fields: [characterId], references: [id], onDelete: SetNull)
+  session   Session?   @relation(fields: [sessionId], references: [id], onDelete: SetNull)
 }
 
 model LorebookEntry {

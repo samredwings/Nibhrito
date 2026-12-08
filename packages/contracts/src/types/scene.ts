@@ -10,7 +10,6 @@ export interface SceneState {
   presentIds: string[]
   situation?: string | null
   intimateModeEnabled?: boolean
-  consentConfirmed?: boolean
 }
 
 export interface SceneStateInput {
@@ -21,5 +20,4 @@ export interface SceneStateInput {
   presentIds?: string[]
   situation?: string
   intimateModeEnabled?: boolean
-  consentConfirmed?: boolean
 }

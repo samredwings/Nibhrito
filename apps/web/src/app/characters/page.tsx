@@ -122,7 +122,6 @@ export default function CharacterLibraryPage() {
           <article className="character-library-card" key={character.id}>
             <div className="character-library-art">
               {character.visualProfile?.portraitUrl ? <Image src={character.visualProfile.portraitUrl} alt={`${character.name} portrait`} fill unoptimized sizes="(max-width: 700px) 100vw, 320px" /> : <span aria-hidden="true">✦</span>}
-              <span className="character-library-age">{character.age ? `${character.age}+` : 'CHARACTER'}</span>
               <label className="character-library-select"><input type="checkbox" checked={selectedIds.includes(character.id)} disabled={!selectedIds.includes(character.id) && selectedIds.length >= 4} onChange={() => toggleSelected(character.id)} aria-label={`Select ${character.name} for a story`} /> Select</label>
             </div>
             <div className="character-library-copy">

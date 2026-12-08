@@ -13,7 +13,7 @@ A local-first private narrative companion and continuity engine for Android.
 
 | Layer | Technology |
 |-------|-----------|
-| Frontend | Next.js 14, React 18, TypeScript |
+| Frontend | Next.js 15, React 18, TypeScript |
 | API | Express, TypeScript, Zod |
 | Database | PostgreSQL (required by the current Prisma schema) |
 | ORM | Prisma |
@@ -28,15 +28,14 @@ A local-first private narrative companion and continuity engine for Android.
 ## Quick Start
 
 ```bash
-# Install dependencies
+# Copy apps/api/.env.example to apps/api/.env and set DATABASE_URL.
+# Copy apps/web/.env.example to apps/web/.env.local if you need to change the API URL.
 pnpm install
-
-# Setup database
-cd apps/api && npx prisma migrate dev && npx prisma generate
-
-# Start development
+pnpm --filter @nibhrito/api exec prisma migrate dev --schema=prisma/schema.prisma
 pnpm dev
 ```
+
+The API listens on `127.0.0.1` by default. Set `NIBHRITO_API_HOST=0.0.0.0` in the API environment only when a trusted phone or tablet needs LAN access. PIN authentication is parked; the private app currently has no account or PIN gate.
 
 ## Use your OpenRouter account
 
@@ -50,7 +49,7 @@ OPENROUTER_SITE_URL=https://your-nibhrito-web-origin.example
 OPENROUTER_APP_NAME=Nibhrito
 ```
 
-Choose the model ID from [OpenRouter's model catalogue](https://openrouter.ai/models). Store `OPENROUTER_API_KEY` in your host's secret/environment-variable manager; do not commit it, add it to a browser `NEXT_PUBLIC_*` variable, or place it in a Hugging Face Space's client-side HTML. Then run `pnpm --filter @nibhrito/api db:seed` once to add any missing built-in provider records. Open Nibhrito, enter your local PIN, and select **Make default** beside OpenRouter in **AI Connection**. Its key remains on the API server; chat and story text is sent to OpenRouter when it is selected.
+Choose the model ID from [OpenRouter's model catalogue](https://openrouter.ai/models). Store `OPENROUTER_API_KEY` in your host's secret/environment-variable manager; do not commit it, add it to a browser `NEXT_PUBLIC_*` variable, or place it in a Hugging Face Space's client-side HTML. Then run `pnpm --filter @nibhrito/api db:seed` once to add any missing built-in provider records. Select **Make default** beside OpenRouter in **AI Connection**. Its key remains on the API server; chat and story text is sent to OpenRouter when it is selected. Imported stories show a processing confirmation before analysis.
 
 ## Project Structure
 

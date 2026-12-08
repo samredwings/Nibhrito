@@ -11,6 +11,7 @@ import { openSse, type SseChannel } from '../lib/sse'
 
 const router = asyncRouter({ mergeParams: true })
 const SSE_HEARTBEAT_MS = 15_000
+const GENERATION_TIMEOUT_MS = 120_000
 
 function isScenePhase(value: string): value is ScenePhase {
   return value === 'INTRO' || value === 'BUILD' || value === 'INTIMATE' || value === 'CLIMAX' || value === 'AFTERCARE'
@@ -24,11 +25,30 @@ function mapSceneState(scene: { id: string; sessionId: string; location: string 
 // GET /api/sessions/:sessionId/messages
 router.get('/', async (req, res) => {
   try {
-    const messages = await prisma.message.findMany({
-      where: { sessionId: (req.params as { sessionId: string }).sessionId },
-      orderBy: { createdAt: 'asc' },
+    const sessionId = (req.params as { sessionId: string }).sessionId
+    const limit = Math.min(200, Math.max(1, Number.parseInt(String(req.query.limit ?? '100'), 10) || 100))
+    const beforeId = typeof req.query.before === 'string' ? req.query.before : undefined
+    const before = beforeId
+      ? await prisma.message.findFirst({ where: { id: beforeId, sessionId }, select: { id: true, createdAt: true } })
+      : null
+    if (beforeId && !before) {
+      res.status(400).json({ error: 'INVALID_CURSOR', message: 'The message cursor does not belong to this session.' })
+      return
+    }
+    const rows = await prisma.message.findMany({
+      where: {
+        sessionId,
+        ...(before ? { OR: [
+          { createdAt: { lt: before.createdAt } },
+          { createdAt: before.createdAt, id: { lt: before.id } },
+        ] } : {}),
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
     })
-    res.json({ data: messages })
+    const hasMore = rows.length > limit
+    const page = rows.slice(0, limit)
+    res.json({ data: page.reverse(), nextCursor: hasMore ? page[page.length - 1]?.id ?? null : null })
   } catch (err) {
     console.error('Failed to fetch messages:', err)
     res.status(500).json({ error: 'FETCH_FAILED', message: 'Could not fetch messages' })
@@ -40,6 +60,7 @@ router.post('/', async (req, res) => {
   let channel: SseChannel | null = null
   let heartbeat: NodeJS.Timeout | undefined
   let generationController: AbortController | undefined
+  let generationTimeout: NodeJS.Timeout | undefined
   let listenersAttached = false
 
   const abortIncompleteRequest = () => {
@@ -81,6 +102,10 @@ router.post('/', async (req, res) => {
 
     const character = targetParticipant.character
     const providerResolution = await resolveProvider(input.providerId)
+    if (providerResolution.dataLeftDevice && input.allowExternalProcessing === false) {
+      res.status(428).json({ error: 'EXTERNAL_PROCESSING_CONFIRMATION_REQUIRED', message: 'Confirm that this message may be sent to the configured cloud AI provider, or select a local provider.' })
+      return
+    }
     const provider = providerResolution.provider
 
     // Persist the user's validated turn before generation. A failed or disconnected
@@ -111,11 +136,13 @@ router.post('/', async (req, res) => {
     const memoryCandidates = await prisma.memory.findMany({
       where: {
         isApproved: true,
-        OR: [
-          { scope: 'GLOBAL' },
-          { scope: 'CHARACTER', characterId: character.id },
-          { scope: 'SESSION', sessionId: session.id },
-        ],
+        OR: targetParticipant.knowledgeScope === 'SESSION_ONLY'
+          ? [{ scope: 'SESSION', sessionId: session.id }]
+          : [
+            { scope: 'GLOBAL' },
+            { scope: 'CHARACTER', characterId: character.id },
+            { scope: 'SESSION', sessionId: session.id },
+          ],
       },
     })
 
@@ -131,7 +158,9 @@ router.post('/', async (req, res) => {
       }
     }
 
-    const allLoreEntries = await prisma.lorebookEntry.findMany({ where: { isEnabled: true } })
+    // Only GLOBAL is currently modeled. Never inject unsupported session or
+    // character scopes as if their scope had been enforced.
+    const allLoreEntries = await prisma.lorebookEntry.findMany({ where: { isEnabled: true, scope: 'GLOBAL' } })
     const { triggerLorebook } = await import('@nibhrito/context-engine')
     const triggeredLoreEntries = triggerLorebook(
       allLoreEntries,
@@ -214,10 +243,10 @@ router.post('/', async (req, res) => {
         documentId: chunk.id,
         content: chunk.content,
         index,
-        metadata: { source: 'approved-local-corpus' },
+        metadata: { source: 'client-supplied-local-corpus' },
       })),
       userMessage: input.content,
-      intensity: input.intensity ?? 5,
+      intensity: session.sceneState?.intensity ?? 5,
       tokenBudget: 4000,
     })
 
@@ -227,6 +256,8 @@ router.post('/', async (req, res) => {
       .join('\n\n')
 
     generationController = new AbortController()
+    generationTimeout = setTimeout(() => generationController?.abort(new Error('Generation timed out')), GENERATION_TIMEOUT_MS)
+    generationTimeout.unref?.()
     req.on('close', abortIncompleteRequest)
     res.on('close', abortDisconnectedResponse)
     listenersAttached = true
@@ -240,7 +271,7 @@ router.post('/', async (req, res) => {
     const startedAt = Date.now()
     const stream = provider.generate(
       {
-        model: 'default',
+        model: providerResolution.model,
         systemPrompt,
         messages: [{ role: 'user', content: input.content }],
         temperature: 0.7,
@@ -294,7 +325,7 @@ router.post('/', async (req, res) => {
         role: 'ASSISTANT',
         content: assistantContent,
         provider: provider.id,
-        model: 'default',
+        model: providerResolution.model,
         latencyMs,
       },
     })
@@ -306,7 +337,7 @@ router.post('/', async (req, res) => {
         provider: provider.id,
         providerName: provider.name,
         providerSource: providerResolution.source,
-        model: 'default',
+        model: providerResolution.model,
         latencyMs,
         dataLeftDevice: providerResolution.dataLeftDevice,
         injectedMemoryIds: contextBundle.blocks.find((block) => block.slot === 'MEMORIES')?.sourceIds ?? [],
@@ -345,7 +376,7 @@ router.post('/', async (req, res) => {
       res.status(400).json({
         error: 'VALIDATION_ERROR',
         message: 'Invalid request data',
-        details: err instanceof ZodError ? err.errors : (err as Error & { errors?: unknown[] }).errors ?? [],
+        details: err instanceof ZodError ? err.issues : (err as Error & { errors?: unknown[] }).errors ?? [],
       })
       return
     }
@@ -353,6 +384,7 @@ router.post('/', async (req, res) => {
     res.status(500).json({ error: 'SEND_FAILED', message: 'Could not send message' })
   } finally {
     if (heartbeat) clearInterval(heartbeat)
+    if (generationTimeout) clearTimeout(generationTimeout)
     if (listenersAttached) {
       req.off('close', abortIncompleteRequest)
       res.off('close', abortDisconnectedResponse)

@@ -37,7 +37,6 @@ export interface CharacterSummary {
   id: string
   name: string
   title?: string | null
-  age?: number | null
   gender?: string | null
   personality?: string | null
   backstory?: string | null
@@ -111,6 +110,7 @@ export interface ChatMessage {
 
 interface SessionDetail extends SessionSummary {
   messages: ChatMessage[]
+  hasMoreMessages?: boolean
   sceneState?: IntimateSceneState | null
 }
 
@@ -151,6 +151,16 @@ function parseFrame(frame: string, handlers: StreamHandlers): boolean {
 export const api = {
   listSessions: () => request<SessionSummary[]>('/sessions'),
   getSession: (id: string) => request<SessionDetail>(`/sessions/${encodeURIComponent(id)}`),
+  async getOlderMessages(sessionId: string, before: string): Promise<{ messages: ChatMessage[]; nextCursor: string | null }> {
+    const query = new URLSearchParams({ before, limit: '100' })
+    const response = await fetch(apiUrl(`/sessions/${encodeURIComponent(sessionId)}/messages?${query}`), { cache: 'no-store' })
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({})) as { error?: string; message?: string }
+      throw new ApiError(response.status, body.error ?? 'UNKNOWN', body.message ?? response.statusText)
+    }
+    const payload = await response.json() as { data: ChatMessage[]; nextCursor: string | null }
+    return { messages: payload.data, nextCursor: payload.nextCursor }
+  },
   getIntimateScene: (id: string) => request<IntimateScenePayload>(`/sessions/${encodeURIComponent(id)}/intimate-scene`),
   recordRuntimeEvent: (id: string, eventType: RuntimeNarrativeEvent, data: Record<string, unknown>) => request<{ id: string }>(`/sessions/${encodeURIComponent(id)}/intimate-scene/runtime-events`, { method: 'POST', body: JSON.stringify({ eventType, data }) }),
   startIntimateScene: (id: string, intensity: number, situation: string) => request<IntimateScenePayload>(`/sessions/${encodeURIComponent(id)}/intimate-scene/start`, { method: 'POST', body: JSON.stringify({ intensity, situation }) }),
@@ -163,19 +173,19 @@ export const api = {
   deleteCharacter: (id: string) => request<void>(`/characters/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   updateCharacter: (id: string, input: Record<string, unknown>) => request<CharacterSummary>(`/characters/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(input) }),
   prepareStoryCast: (input: StoryCastPreviewInput) =>
-    request<{ characters: Array<{ name: string; age?: number; gender?: string; personality?: string; backstory?: string; voiceStyle?: string }>; provider: string }>('/stories/cast', { method: 'POST', body: JSON.stringify(input) }),
-  createCharacter: (input: { name: string; title?: string; description?: string; age?: number; gender?: string; pronouns?: string; species?: string; occupation?: string; appearance?: string; personality?: string; backstory?: string; scenario?: string; greeting?: string; exampleDialogue?: string; keyMemories?: string; tags?: string[]; portraitUrl?: string; voiceStyle?: string; roleplayInstructions?: string; language?: string }) =>
+    request<{ characters: Array<{ name: string; gender?: string; personality?: string; backstory?: string; voiceStyle?: string }>; provider: string }>('/stories/cast', { method: 'POST', body: JSON.stringify(input) }),
+  createCharacter: (input: { name: string; title?: string; description?: string; gender?: string; pronouns?: string; species?: string; occupation?: string; appearance?: string; personality?: string; backstory?: string; scenario?: string; greeting?: string; exampleDialogue?: string; keyMemories?: string; tags?: string[]; portraitUrl?: string; voiceStyle?: string; roleplayInstructions?: string; language?: string }) =>
     request<CharacterSummary>('/characters', { method: 'POST', body: JSON.stringify(input) }),
   createSession: (input: { title: string; mode: SessionMode; language: string; characterIds: string[]; characterDisplayNames?: string[]; userCharacterId?: string; userCharacterName?: string }) =>
     request<SessionSummary>('/sessions', { method: 'POST', body: JSON.stringify(input) }),
 
-  async streamReply(sessionId: string, content: string, handlers: StreamHandlers, corpusChunks: CorpusChunk[] = []): Promise<void> {
+  async streamReply(sessionId: string, content: string, handlers: StreamHandlers, corpusChunks: CorpusChunk[] = [], allowExternalProcessing = true): Promise<void> {
     let response: Response
     try {
       response = await fetch(apiUrl(`/sessions/${encodeURIComponent(sessionId)}/messages`), {
         method: 'POST',
         headers: { ...requestHeaders(true), accept: 'text/event-stream' },
-        body: JSON.stringify({ content, corpusChunks }),
+        body: JSON.stringify({ content, corpusChunks, allowExternalProcessing }),
       })
     } catch {
       handlers.onError({ code: 'NETWORK', message: 'Could not reach the Nibhrito server.', retryable: true })

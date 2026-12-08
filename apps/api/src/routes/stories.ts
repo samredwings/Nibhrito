@@ -9,11 +9,18 @@ const router = asyncRouter()
 router.post('/cast', async (req, res) => {
   const input = StoryCastPreviewSchema.safeParse(req.body)
   if (!input.success) {
-    res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Provide a story or generation brief to identify its characters.', details: input.error.errors })
+    res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Provide a story or generation brief to identify its characters.', details: input.error.issues })
     return
   }
 
   const resolution = await resolveProvider()
+  if (input.data.mode === 'IMPORT' && resolution.dataLeftDevice && !input.data.allowExternalProcessing) {
+    res.status(428).json({
+      error: 'EXTERNAL_PROCESSING_CONFIRMATION_REQUIRED',
+      message: 'Confirm that imported story text may be sent to the configured cloud AI provider, or select a local provider.',
+    })
+    return
+  }
   if (resolution.provider.id === 'fake') {
     res.json({ data: { characters: buildDevelopmentStoryCast(input.data), provider: 'development-fallback' } })
     return
@@ -24,7 +31,7 @@ router.post('/cast', async (req, res) => {
   let providerError: { code: string; message: string; retryable: boolean } | null = null
 
   for await (const event of resolution.provider.generate({
-    model: 'default',
+    model: resolution.model,
     systemPrompt: generation.systemPrompt,
     messages: generation.messages,
     temperature: generation.temperature,

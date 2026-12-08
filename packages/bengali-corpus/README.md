@@ -6,7 +6,7 @@ Bengali language engine and review-based corpus learning package.
 
 - Existing Bengali normalization, chunking, writing registers and retrieval.
 - JSON persistence through a host-provided storage adapter.
-- PDF, XLSX, XLS and CSV extraction interfaces.
+- PDF, workbook and CSV extraction interfaces through host-provided adapters.
 - Android document-picker and app-private storage integration points.
 - Candidate extraction from structured spreadsheets and repeated phrases.
 - Normalized-term deduplication and merging of variants, Banglish forms, examples and source provenance.
@@ -18,13 +18,17 @@ This is a reusable workspace library, not a standalone Android screen. The Andro
 
 ## Android host dependencies
 
-Install in the Android application workspace:
+The Nibhrito web app currently imports PDF and CSV locally. It does not ship a
+workbook parser. If another host needs XLS/XLSX, provide a separately reviewed
+adapter; do not add the vulnerable `xlsx@0.18.5` package used by older examples.
 
-    pnpm add react-native-document-picker react-native-fs xlsx
+Install in an Android application workspace only for the picker and PDF bridge:
 
-Use react-native-document-picker to select PDF/XLS/XLSX/CSV. Request a copied cache file and pass fileCopyUri as the document URI.
+    pnpm add react-native-document-picker react-native-fs
 
-For XLS/XLSX, provide the workbook parser adapter using SheetJS. For CSV, provide a UTF-8 reader. For PDF, register the native bridge in the android folder:
+Use react-native-document-picker to select PDF/CSV. Request a copied cache file and pass fileCopyUri as the document URI.
+
+For CSV, provide a UTF-8 reader. For PDF, register the native bridge in the android folder:
 1. Add implementation("com.tom-roush:pdfbox-android:2.0.27.0") to android/app/build.gradle.
 2. Copy BengaliPdfExtractorModule.kt and BengaliPdfExtractorPackage.kt into your Android app source package.
 3. Change the sample package name to the app's package.
@@ -39,7 +43,6 @@ The following is integration code for the Android host. Adapt the picker API to 
 
     import DocumentPicker from 'react-native-document-picker';
     import RNFS from 'react-native-fs';
-    import * as XLSX from 'xlsx';
     import { NativeModules } from 'react-native';
     import {
       JsonCorpusDatabase,
@@ -80,17 +83,6 @@ The following is integration code for the Android host. Adapt the picker API to 
         return bytes;
       },
 
-      parseWorkbook: (bytes) => {
-        const workbook = XLSX.read(bytes, { type: 'array' });
-        return workbook.SheetNames.flatMap(sheetName => {
-          const sheet = workbook.Sheets[sheetName];
-          const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
-            header: 1, raw: false, defval: ''
-          });
-          return rows.map(row => row.map(value => String(value ?? '')));
-        });
-      },
-
       extractPdfText: async (file: ImportableDocument) => {
         if (!NativeModules.BengaliPdfExtractor?.extractText) {
           throw new Error('BengaliPdfExtractor native module is not registered.');
@@ -103,8 +95,6 @@ The following is integration code for the Android host. Adapt the picker API to 
       const picked = await DocumentPicker.pickMultiple({
         type: [
           DocumentPicker.types.pdf,
-          DocumentPicker.types.xlsx,
-          DocumentPicker.types.xls,
           DocumentPicker.types.csv
         ],
         copyTo: 'cachesDirectory'

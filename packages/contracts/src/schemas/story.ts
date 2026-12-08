@@ -8,6 +8,7 @@ export const StoryCastPreviewSchema = z.discriminatedUnion('mode', [
     title: z.string().min(1).max(300),
     storyText: z.string().trim().min(1).max(STORY_SOURCE_CHARACTER_LIMIT),
     language: z.string().max(10).default('en'),
+    allowExternalProcessing: z.boolean().default(false),
   }),
   z.object({
     mode: z.literal('GENERATE'),

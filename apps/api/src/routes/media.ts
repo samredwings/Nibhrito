@@ -43,7 +43,7 @@ router.post('/', async (req, res) => {
     res.status(201).json({ data: asset })
   } catch (error) {
     if (error instanceof z.ZodError) {
-      res.status(400).json({ error: 'VALIDATION_ERROR', details: error.errors })
+      res.status(400).json({ error: 'VALIDATION_ERROR', details: error.issues })
       return
     }
     console.error('Failed to record media asset:', error)

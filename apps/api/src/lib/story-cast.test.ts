@@ -36,18 +36,18 @@ describe('story character extraction', () => {
 
   it('parses and normalizes story characters returned as JSON', () => {
     const characters = parseStoryCastResponse(JSON.stringify({ characters: [
-      { name: ' Mira ', age: 28, gender: 'woman', personality: 'Observant', backstory: 'A dock archivist', voiceStyle: 'Quiet and precise' },
+      { name: ' Mira ', gender: 'woman', personality: 'Observant', backstory: 'A dock archivist', voiceStyle: 'Quiet and precise' },
       { name: 'Rafi', age: 31, personality: 'Loyal', backstory: 'A local cartographer' },
       { name: 'MIRA', personality: 'Duplicate should be ignored' },
     ] }))
 
     expect(characters).toHaveLength(2)
-    expect(characters[0]).toMatchObject({ name: 'Mira', age: 28, gender: 'woman', personality: 'Observant' })
+    expect(characters[0]).toMatchObject({ name: 'Mira', gender: 'woman', personality: 'Observant' })
     expect(characters[0]).not.toHaveProperty('roleplayInstructions')
     expect(characters[1]).toMatchObject({ name: 'Rafi', personality: 'Loyal' })
   })
 
-  it('supports fenced JSON and omits ages that are outside the adult character schema', () => {
+  it('supports fenced JSON without collecting character ages', () => {
     const characters = parseStoryCastResponse('```json\n[{"name":"Tariq","age":17,"backstory":"Lives near the river."}]\n```')
 
     expect(characters).toEqual([{ name: 'Tariq', backstory: 'Lives near the river.' }])

@@ -7,7 +7,7 @@ const router = asyncRouter()
 
 function sendError(res: import('express').Response, err: unknown, operation: string): void {
   if (err instanceof ZodError || (err instanceof Error && err.name === 'ZodError')) {
-    const details = err instanceof ZodError ? err.errors : (err as Error & { errors?: unknown[] }).errors ?? []
+    const details = err instanceof ZodError ? err.issues : (err as Error & { errors?: unknown[] }).errors ?? []
     res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Invalid request data', details })
     return
   }

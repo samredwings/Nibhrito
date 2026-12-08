@@ -8,11 +8,21 @@ export function errorHandler(
   res: Response,
   _next: NextFunction
 ): void {
+  const parserError = err as Error & { type?: string; status?: number }
+  if (parserError.type === 'entity.too.large') {
+    res.status(413).json({ error: 'PAYLOAD_TOO_LARGE', message: 'Request body exceeds the 10 MB limit.' })
+    return
+  }
+  if (parserError.type === 'entity.parse.failed') {
+    res.status(400).json({ error: 'INVALID_JSON', message: 'Request body must contain valid JSON.' })
+    return
+  }
+
   if (err instanceof ZodError) {
     res.status(400).json({
       error: 'VALIDATION_ERROR',
       message: 'Invalid request data',
-      details: err.errors,
+      details: err.issues,
     })
     return
   }

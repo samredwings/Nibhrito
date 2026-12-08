@@ -117,7 +117,7 @@ export default function CorpusManager() {
     try {
       for (const file of selected) {
         const extension = file.name.toLowerCase().split('.').pop();
-        if (!['pdf', 'xlsx', 'xls', 'csv'].includes(extension || '')) {
+        if (!['pdf', 'csv'].includes(extension || '')) {
           reports.push(`${file.name}: skipped (unsupported file type)`);
           continue;
         }
@@ -244,11 +244,11 @@ export default function CorpusManager() {
         <div className="corpus-import-copy">
           <p className="eyebrow">DOCUMENT LEARNING</p>
           <h2 id="corpus-import-heading">Import reference files</h2>
-          <p>PDF, Excel and CSV files are processed locally in this Android app. Your imported text is not uploaded to a server.</p>
+          <p>PDF and CSV files are stored locally during import. Matching approved snippets may be sent with chat and can leave this device when you use a cloud AI provider.</p>
           <small>Selectable-text PDFs supported · Scanned PDF OCR is not included · 35 MB per file</small>
         </div>
         <div className="corpus-import-actions">
-          <input ref={fileInputRef} className="corpus-hidden-input" type="file" multiple accept=".pdf,.xlsx,.xls,.csv,application/pdf,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={handleUpload} />
+          <input ref={fileInputRef} className="corpus-hidden-input" type="file" multiple accept=".pdf,.csv,application/pdf,text/csv" onChange={handleUpload} />
           <button className="corpus-primary-button" type="button" disabled={!ready || busy} onClick={() => fileInputRef.current?.click()}>
             {busy ? 'Processing…' : '＋ Choose documents'}
           </button>
@@ -301,7 +301,7 @@ export default function CorpusManager() {
           ) : null}
 
           {!ready ? <p className="state">Opening local vocabulary database…</p> : null}
-          {ready && allEntries.length === 0 ? <div className="corpus-empty"><strong>No matching vocabulary yet</strong><p>Import a reference PDF, spreadsheet or CSV to create review candidates.</p></div> : null}
+          {ready && allEntries.length === 0 ? <div className="corpus-empty"><strong>No matching vocabulary yet</strong><p>Import a reference PDF or CSV to create review candidates.</p></div> : null}
           <div className="corpus-entry-list">
             {allEntries.map(entry => (
               <article className="corpus-entry-card" key={entry.id}>
@@ -326,7 +326,7 @@ export default function CorpusManager() {
         </section>
       ) : (
         <section className="corpus-library" aria-label="Imported documents">
-          {documents.length === 0 ? <div className="corpus-empty"><strong>No imported documents</strong><p>Import a PDF, XLS/XLSX or CSV reference file to start building your vocabulary.</p></div> : null}
+          {documents.length === 0 ? <div className="corpus-empty"><strong>No imported documents</strong><p>Import a PDF or CSV reference file to start building your vocabulary.</p></div> : null}
           <div className="corpus-document-list">
             {documents.map(document => (
               <article className="corpus-document-card" key={document.id}>

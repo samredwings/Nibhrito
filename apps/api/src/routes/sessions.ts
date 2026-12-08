@@ -51,7 +51,7 @@ router.get('/:id', async (req, res) => {
     where: { id: req.params.id },
     include: {
       ...select,
-      messages: { orderBy: { createdAt: 'asc' } },
+      messages: { orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 101 },
       sceneState: { include: { transitions: { orderBy: { createdAt: 'asc' } }, runtimeEvents: { orderBy: { createdAt: 'asc' } } } },
     },
   })
@@ -59,7 +59,9 @@ router.get('/:id', async (req, res) => {
     res.status(404).json({ error: 'NOT_FOUND', message: 'Session not found' })
     return
   }
-  res.json({ data: session })
+  const hasMoreMessages = session.messages.length > 100
+  const messages = session.messages.slice(0, 100).reverse()
+  res.json({ data: { ...session, messages, hasMoreMessages } })
 })
 
 // POST /api/sessions
@@ -162,7 +164,7 @@ router.post('/', async (req, res) => {
       res.status(400).json({
         error: 'VALIDATION_ERROR',
         message: 'Invalid request data',
-        details: err instanceof ZodError ? err.errors : (err as Error & { errors?: unknown[] }).errors ?? [],
+        details: err instanceof ZodError ? err.issues : (err as Error & { errors?: unknown[] }).errors ?? [],
       })
       return
     }

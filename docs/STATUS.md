@@ -336,11 +336,11 @@ F-11 was marked P2 in the Master Blueprint. It has been elevated as the current 
 Implemented in the current working tree:
 
 - A deterministic phase ladder: intensity 1–3 uses INTRO → BUILD → AFTERCARE; 4–6 adds INTIMATE; 7–10 adds CLIMAX.
-- A user-written scene situation, intensity control, and explicit consent confirmation before activation.
-- Adult-only gate: every session participant must have a character profile age of 18 or older; unknown ages are rejected. The existing character schema already rejects newly-created ages below 18.
-- Persisted scene activation, consent state, completion timestamp, and ordered transition audit records.
+- A user-written scene situation and intensity control before activation. (The consent control described in the original implementation was subsequently disabled; see the current-state note below.)
+- Adult-only gate: every session participant must have a character profile age of 18 or older; unknown ages are rejected. (This was the historical behavior and has since been disabled; age eligibility is parked in `docs/PARKING_LOT.md`.)
+- Persisted scene activation, completion timestamp, and ordered transition audit records. Historical consent state may remain in stored records but is not enforced.
 - API controls for start, intensity changes, next phase, immediate aftercare, completion, and transition-history retrieval. Conditional updates prevent concurrent advance clicks from recording the same phase twice.
-- Conversation UI controls for situation, intensity, consent, progression, aftercare, and completion. Character creation now asks for an age so eligible adult profiles can use the mode.
+- Conversation UI controls for situation, intensity, progression, aftercare, and completion. Age is no longer collected in the active character flow.
 - Active scene state and the user-written situation are passed into the context engine; the model is instructed to follow the persisted phase, respect boundaries, and only advance when the user advances it.
 
 Verification in a fresh disposable PostgreSQL database:
@@ -384,16 +384,16 @@ were required.
 
 The new-conversation flow now starts with two adult character profiles, making a
 three-person cast with the player. Users can add or remove profiles (one to four
-character profiles total); each profile requires a name and an integer age from
-18 to 150. All profiles are created and attached to one session through the
+character profiles total); each profile requires a name. Age entry is removed
+from this active form. All profiles are created and attached to one session through the
 existing multi-character session API. No schema or migration changes were needed.
 
 The F-11 embedded Three.js runtime now receives the Nibhrito character count as
 `partnerCount`. The player is implicit in the imported runtime, so two character
 profiles produce `partnerCount=2` and a three-person scene. The launcher shows
 the total party size and blocks casts outside the runtime's one-to-four partner
-range rather than silently dropping participants. Existing adult eligibility,
-scene-consent, and likeness-consent gates remain required.
+range rather than silently dropping participants. Age eligibility, scene consent,
+and likeness-consent checks are disabled and listed in docs/PARKING_LOT.md.
 
 ### Verification
 

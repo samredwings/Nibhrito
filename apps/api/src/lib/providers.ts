@@ -13,10 +13,13 @@ export interface ProviderResolution {
   provider: ProviderAdapter
   source: ProviderSource
   dataLeftDevice: boolean
+  model: string
 }
 
 const LOCAL_ADAPTERS = new Set(['OLLAMA', 'GGUF'])
 const CLOUD_ADAPTERS = new Set(['HUGGINGFACE', 'OPENROUTER'])
+const HEALTH_CACHE_TTL_MS = 10_000
+const healthCache = new Map<string, { expiresAt: number; result: Awaited<ReturnType<ProviderAdapter['health']>> }>()
 
 function adapterName(config: ProviderConfig): string {
   return config.adapter.trim().toUpperCase()
@@ -62,6 +65,14 @@ function dataLeavesDevice(config: ProviderConfig): boolean {
   const adapter = adapterName(config)
   if (CLOUD_ADAPTERS.has(adapter)) return true
   return !LOCAL_ADAPTERS.has(adapter) || !isLoopbackEndpoint(endpointFor(config))
+}
+
+function selectedModel(config: ProviderConfig, env: NodeJS.ProcessEnv = process.env): string {
+  const adapter = adapterName(config)
+  if (adapter === 'OPENROUTER') return config.model?.trim() || env.OPENROUTER_MODEL?.trim() || 'unconfigured'
+  if (adapter === 'HUGGINGFACE') return env.HUGGINGFACE_MODEL?.trim() || 'unconfigured'
+  if (adapter === 'OLLAMA') return env.OLLAMA_MODEL?.trim() || 'llama3.1'
+  return config.model?.trim() || adapter.toLowerCase()
 }
 
 export type ProviderFactory = (config: ProviderConfig) => ProviderAdapter
@@ -142,10 +153,16 @@ export function createConfiguredProvider(
 }
 
 async function healthOf(provider: ProviderAdapter) {
+  const cached = healthCache.get(provider.id)
+  if (cached && cached.expiresAt > Date.now()) return cached.result
   try {
-    return await provider.health()
+    const result = await provider.health()
+    healthCache.set(provider.id, { expiresAt: Date.now() + HEALTH_CACHE_TTL_MS, result })
+    return result
   } catch {
-    return { status: 'unavailable' as const, reason: 'Provider health check failed.' }
+    const result = { status: 'unavailable' as const, reason: 'Provider health check failed.' }
+    healthCache.set(provider.id, { expiresAt: Date.now() + HEALTH_CACHE_TTL_MS, result })
+    return result
   }
 }
 
@@ -169,6 +186,7 @@ export async function chooseProvider(
         provider: factory(requested),
         source: 'requested',
         dataLeftDevice: dataLeavesDevice(requested),
+        model: selectedModel(requested),
       }
     }
   }
@@ -181,6 +199,7 @@ export async function chooseProvider(
         provider: defaultProvider,
         source: 'default',
         dataLeftDevice: dataLeavesDevice(defaultConfig),
+        model: selectedModel(defaultConfig),
       }
     }
   }
@@ -189,11 +208,11 @@ export async function chooseProvider(
     if (config.id === defaultConfig?.id || !isLocalFallback(config)) continue
     const provider = factory(config)
     if ((await healthOf(provider)).status === 'healthy') {
-      return { provider, source: 'healthy', dataLeftDevice: false }
+      return { provider, source: 'healthy', dataLeftDevice: false, model: selectedModel(config) }
     }
   }
 
-  return { provider: fakeFactory(), source: 'fake', dataLeftDevice: false }
+  return { provider: fakeFactory(), source: 'fake', dataLeftDevice: false, model: 'development-fallback' }
 }
 
 export async function resolveProvider(requestedProviderId?: string): Promise<ProviderResolution> {

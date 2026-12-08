@@ -9,6 +9,12 @@
 
 ## Scene controls
 
-- `age` remains character profile data and does not restrict scene access.
-- The scene-level consent confirmation gate has been removed from the API, web launch flow, and standalone runtime.
-- `intimateModeEnabled` remains persisted scene lifecycle state and controls phase transitions and completion.
+- Age eligibility checks are disabled; character age remains profile/story data only.
+- Scene consent and likeness/participant confirmation gates are disabled in the API, web launch flow, and standalone runtime.
+- `intimateModeEnabled` remains persisted scene lifecycle state and controls phase transitions and completion; it is not an eligibility or consent gate.
+
+## API access control
+
+- PIN authentication remains parked and is not mounted on API routes.
+- The API binds to `127.0.0.1` by default. Set `NIBHRITO_API_HOST=0.0.0.0` only for a trusted LAN setup; requests then have no account/PIN authentication.
+- Revisit network authentication before exposing the API beyond a private device or trusted network.

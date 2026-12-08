@@ -248,7 +248,7 @@ export function RoleplayProfileForm() {
         <div className="character-template-copy">
           <p className="eyebrow">STARTER DATASET · HUGGING FACE</p>
           <h2>Gym &amp; fitness character</h2>
-          <p>Fill in a randomized name, appearance, personality, training setting, and opening line. Every field stays editable. Age and adult confirmation are intentionally left for you to set.</p>
+          <p>Fill in a randomized name, appearance, personality, training setting, and opening line. Every field stays editable. Age eligibility and adult confirmation controls are parked outside the active flow.</p>
           <p className="character-template-source">Adapted from the <a href={GYM_CHARACTER_DATASET_SOURCE.url} target="_blank" rel="noreferrer">DeepSite Project on Hugging Face</a>.</p>
         </div>
         <button className="character-template-button" type="button" onClick={applyGymCharacterStarter}>

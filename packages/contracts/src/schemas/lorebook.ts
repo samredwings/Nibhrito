@@ -4,7 +4,7 @@ export const LorebookEntryCreateSchema = z.object({
   keywords: z.string().min(1).max(2000),
   content: z.string().min(1).max(20000),
   priority: z.number().int().min(0).max(10).default(5),
-  scope: z.string().min(1).max(100).default('GLOBAL'),
+  scope: z.literal('GLOBAL').default('GLOBAL'),
   isEnabled: z.boolean().default(true),
 })
 

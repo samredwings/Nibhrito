@@ -89,12 +89,12 @@ export async function extractDocument(
   }
   if (extension === 'xlsx' || extension === 'xls' ||
       mimeType.includes('spreadsheet') || mimeType === 'application/vnd.ms-excel') {
-    if (!adapters.parseWorkbook) throw new Error('Workbook parser is missing. Provide a SheetJS XLS/XLSX adapter.');
+    if (!adapters.parseWorkbook) throw new Error('Workbook parser is unavailable. Provide a reviewed XLS/XLSX adapter to enable workbook import.');
     const rows = await adapters.parseWorkbook(await getBytes(file, adapters), file);
     const normalizedRows = rows.map(row => row.map(cell => String(cell ?? '').trim()));
     return { name: file.name, mimeType, text: rowsToText(normalizedRows), rows: normalizedRows, warnings };
   }
-  throw new Error('Unsupported document type: ' + file.name + '. Supported formats: PDF, XLSX, XLS and CSV.');
+  throw new Error('Unsupported document type: ' + file.name + '. Supported formats: PDF and CSV (plus XLS/XLSX when a workbook adapter is configured).');
 }
 
 export function createImportedDocumentRecord(

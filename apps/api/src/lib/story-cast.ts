@@ -1,6 +1,5 @@
 export interface StoryCharacterDraft {
   name: string
-  age?: number
   gender?: string
   personality?: string
   backstory?: string
@@ -26,7 +25,7 @@ function optionalText(value: unknown, maxLength: number): string | undefined {
 
 export function buildStoryCastExtractionInput(source: StoryCastSource): StoryCastExtractionInput {
   const systemPrompt = [
-    'You extract a cast list of story characters for a fictional story. Return only valid JSON in this shape: {"characters":[{"name":"...","age":28,"gender":"...","personality":"...","backstory":"...","voiceStyle":"..."}]}.',
+    'You extract a cast list of story characters for a fictional story. Return only valid JSON in this shape: {"characters":[{"name":"...","gender":"...","personality":"...","backstory":"...","voiceStyle":"..."}]}.',
     'Identify distinct named characters who are central to the story, including the protagonist when identifiable. Return between one and eight characters in their order of importance.',
     'Keep each profile concise and useful for story continuity. Do not invent facts; use only details supported by the source, and leave unknown fields out. Do not include the user as a character unless the source clearly identifies a player-controlled protagonist.',
   ].join('\n')
@@ -76,12 +75,8 @@ export function parseStoryCastResponse(raw: string): StoryCharacterDraft[] {
     if (!name || seen.has(name.toLocaleLowerCase())) continue
     seen.add(name.toLocaleLowerCase())
 
-    const ageValue = typeof item.age === 'number' && Number.isInteger(item.age) && item.age >= 18 && item.age <= 150
-      ? item.age
-      : undefined
     result.push({
       name,
-      ...(ageValue ? { age: ageValue } : {}),
       ...(optionalText(item.gender, 50) ? { gender: optionalText(item.gender, 50) } : {}),
       ...(optionalText(item.personality, 1000) ? { personality: optionalText(item.personality, 1000) } : {}),
       ...(optionalText(item.backstory, 3000) ? { backstory: optionalText(item.backstory, 3000) } : {}),

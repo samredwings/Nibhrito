@@ -63,7 +63,6 @@ describe('assembleContext — canonical structure', () => {
         intensity: 6,
         presentIds: ['char-1', 'char-user'],
         intimateModeEnabled: true,
-        consentConfirmed: true,
         situation: 'Sitting together as the rain begins.',
       },
       memories: [

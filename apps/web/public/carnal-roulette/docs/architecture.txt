@@ -1,12 +1,12 @@
 NIBHRITO APP (AUTHORITATIVE HOST)
         |
-        +-- Character profiles and adult eligibility (API)
+        +-- Character profiles (API)
         +-- Sessions and messages (API)
-        +-- Scene phase, intensity, consent and transition history (F-11 API)
+        +-- Scene phase, intensity and transition history (F-11 API)
         +-- React scene host: CarnalRouletteStage.tsx
                  |
                  | validated, versioned postMessage bridge
-                 | current scope: intensity synchronization only
+                 | profile/context handshake and intensity synchronization
                  v
 +------------------------------------------------+
 | CARNAL ROULETTE BROWSER POV RUNTIME            |
@@ -22,12 +22,11 @@ PRODUCT BOUNDARY
 - This is a screen-based POV simulation. No VR mode is shipped.
 - WebXR APIs, immersive session requests, XR controller/hand tracking code,
   VR-specific controls and VR-labelled scene UI have been removed.
-- Nibhrito owns persisted characters, sessions, messages, adult eligibility,
-  consent and F-11 scene lifecycle.
-- The embedded runtime still maintains local state. Only intensity currently
-  crosses the host/runtime bridge; action events, round state, local character
-  assets and narrative state are not yet fully synchronized or persisted.
-- The browser runtime is a presentation/interaction module, not a second
-  authority for consent or server-side eligibility.
+- Nibhrito owns persisted characters, sessions, messages and F-11 scene lifecycle.
+- Age eligibility and scene-consent safeguards are disabled and tracked in
+  docs/PARKING_LOT.md; the scene lifecycle does not enforce them.
+- The embedded runtime keeps round and asset state locally. The host now sends
+  character profiles and scene context and syncs intensity; round state and
+  local character assets are not yet persisted to the API.
 - The original upstream source archive is retained separately for provenance;
   it is not loaded by or included in the shipped POV runtime.

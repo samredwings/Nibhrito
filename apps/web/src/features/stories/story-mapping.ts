@@ -2,7 +2,6 @@ export const CREATE_FROM_STORY = '__create_from_story__'
 
 export interface StoryCharacterDraft {
   name: string
-  age?: number
   gender?: string
   personality?: string
   backstory?: string

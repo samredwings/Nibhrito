@@ -154,7 +154,7 @@ const CharacterSchemaValidator = (() => {
       const value = validateField(profile[key], schema, key, errors);
       if (value !== undefined) normalized[key] = value;
     }
-    if (Number(normalized.age) < 1 || Number(normalized.age) > 150) errors.push('age must be between 18 and 150');
+    if (Number(normalized.age) < 1 || Number(normalized.age) > 150) errors.push('age must be between 1 and 150');
     return { valid: errors.length === 0, errors, data: normalized };
   };
 

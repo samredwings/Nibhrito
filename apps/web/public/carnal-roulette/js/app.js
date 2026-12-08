@@ -66,6 +66,7 @@
 
     // Update partner slots based on default count
     AssetPipeline.updateAssetSlots(partnerCount);
+    window.parent.postMessage({ type: 'carnal-roulette-ready', version: '2.1' }, '*');
 
   } catch (err) {
     console.error('[App] Initialization error:', err);
@@ -79,8 +80,18 @@
 })();
 
 window.addEventListener('message', (event) => {
-  if (event.origin !== window.location.origin || event.source !== window.parent) return;
+  if (event.source !== window.parent || event.origin !== window.location.origin) return;
   const message = event.data;
+  if (message?.type === 'carnal-roulette-init' && message.version === '2.1') {
+    window.__nibhritoCharacters = Array.isArray(message.characters) ? message.characters : [];
+    window.__nibhritoSceneContext = message.sceneContext && typeof message.sceneContext === 'object' ? message.sceneContext : null;
+    const level = window.__nibhritoSceneContext?.intensity;
+    if (Number.isInteger(level) && level >= 1 && level <= 10) {
+      if (typeof GameLogic !== 'undefined' && GameLogic.config) GameLogic.config.intensityLevel = level;
+      window.__nibhritoPendingIntensity = level;
+    }
+    return;
+  }
   if (!message || message.namespace !== 'nibhrito-carnal-roulette' || message.version !== 1 || message.type !== 'scene-intensity') return;
   if (!Number.isInteger(message.intensity) || message.intensity < 1 || message.intensity > 10) return;
   if (typeof GameLogic !== 'undefined' && GameLogic.config) {

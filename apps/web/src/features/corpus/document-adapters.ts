@@ -1,4 +1,3 @@
-import * as XLSX from 'xlsx';
 import { type DocumentImportAdapters, type ImportableDocument } from '@nibhrito/bengali-corpus';
 
 function bytesFrom(document: ImportableDocument): Uint8Array {
@@ -48,23 +47,6 @@ export const browserDocumentAdapters: DocumentImportAdapters = {
   },
   readBytes: async document => bytesFrom(document),
   extractPdfText,
-  parseWorkbook: async bytes => {
-    const workbook = XLSX.read(bytes, { type: 'array', cellDates: false });
-    const result: string[][] = [];
-    for (const sheetName of workbook.SheetNames) {
-      const sheet = workbook.Sheets[sheetName];
-      if (!sheet) continue;
-      const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
-        header: 1,
-        raw: false,
-        defval: ''
-      });
-      for (const row of rows) {
-        result.push(row.map(value => String(value ?? '').trim()));
-      }
-    }
-    return result;
-  }
 };
 
 export async function readFileForImport(file: File): Promise<ImportableDocument> {
@@ -85,7 +67,5 @@ function mimeFromExtension(name: string): string {
   const extension = name.toLowerCase().split('.').pop();
   if (extension === 'pdf') return 'application/pdf';
   if (extension === 'csv') return 'text/csv';
-  if (extension === 'xlsx') return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-  if (extension === 'xls') return 'application/vnd.ms-excel';
   return 'application/octet-stream';
 }

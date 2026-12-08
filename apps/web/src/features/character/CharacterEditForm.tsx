@@ -13,7 +13,6 @@ export function CharacterEditForm({ characterId }: { characterId: string }) {
   const [name, setName] = useState('')
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
-  const [age, setAge] = useState('')
   const [gender, setGender] = useState('')
   const [species, setSpecies] = useState('')
   const [occupation, setOccupation] = useState('')
@@ -35,7 +34,7 @@ export function CharacterEditForm({ characterId }: { characterId: string }) {
     api.getCharacter(characterId).then((item) => {
       if (!active) return
       setCharacter(item); setName(item.name); setTitle(item.title ?? ''); setDescription(item.description ?? '')
-      setAge(String(item.age ?? '')); setGender(item.gender ?? ''); setSpecies(item.species ?? '')
+      setGender(item.gender ?? ''); setSpecies(item.species ?? '')
       setOccupation(item.occupation ?? ''); setAppearance(item.appearance ?? ''); setPersonality(item.personality ?? '')
       setBackstory(item.backstory ?? ''); setScenario(item.scenario ?? ''); setGreeting(item.greeting ?? '')
       setExampleDialogue(item.exampleDialogue ?? ''); setKeyMemories(item.keyMemories ?? '')
@@ -47,14 +46,13 @@ export function CharacterEditForm({ characterId }: { characterId: string }) {
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setError(null)
-    if (!Number.isInteger(Number(age)) || Number(age) < 0 || Number(age) > 150) { setError('Character age must be a whole number from 0 to 150.'); return }
     const parsedTags = [...new Set(tags.split(/[\n,]+/).map((tag) => tag.trim().replace(/^#+/, '')).filter(Boolean))]
     if (parsedTags.length > 12 || parsedTags.some((tag) => tag.length > 40)) { setError('Use up to 12 tags, each no longer than 40 characters.'); return }
     setBusy(true)
     try {
       await api.updateCharacter(characterId, {
         name: name.trim(), title: title.trim() || null, description: description.trim() || null,
-        age: Number(age), gender: gender.trim() || null, species: species.trim() || null,
+        gender: gender.trim() || null, species: species.trim() || null,
         occupation: occupation.trim() || null, appearance: appearance.trim() || null,
         personality: personality.trim() || null, backstory: backstory.trim() || null,
         scenario: scenario.trim() || null, greeting: greeting.trim() || null,
@@ -82,7 +80,6 @@ export function CharacterEditForm({ characterId }: { characterId: string }) {
         <div className="character-grid">
           <label className="character-field"><span>Name</span><input value={name} onChange={(e) => setName(e.target.value)} required maxLength={200}/></label>
           <label className="character-field"><span>Title</span><input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120}/></label>
-          <label className="character-field"><span>Age</span><input type="number" min={0} max={150} value={age} onChange={(e) => setAge(e.target.value)} required/></label>
           <label className="character-field"><span>Gender / identity</span><input value={gender} onChange={(e) => setGender(e.target.value)} maxLength={50}/></label>
           <label className="character-field"><span>Species</span><input value={species} onChange={(e) => setSpecies(e.target.value)} maxLength={80}/></label>
           <label className="character-field"><span>Occupation</span><input value={occupation} onChange={(e) => setOccupation(e.target.value)} maxLength={120}/></label>

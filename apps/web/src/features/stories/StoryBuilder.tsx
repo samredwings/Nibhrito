@@ -36,6 +36,7 @@ export default function StoryBuilder({ initialCharacterIds = [], initialMode }: 
   const [language, setLanguage] = useState('en')
   const [importedText, setImportedText] = useState('')
   const [importedFileName, setImportedFileName] = useState('')
+  const [storyDataSharingConfirmed, setStoryDataSharingConfirmed] = useState(false)
   const [storyCharacters, setStoryCharacters] = useState<StoryCharacterDraft[]>([])
   const [characterChoices, setCharacterChoices] = useState<Record<number, string>>({})
   const [busy, setBusy] = useState(false)
@@ -87,7 +88,7 @@ export default function StoryBuilder({ initialCharacterIds = [], initialMode }: 
     const storyTitle = title.trim() || 'A new story'
     if (method === 'import') {
       if (!importedText.trim()) throw new Error('Upload or paste a story before finding its characters.')
-      return { mode: 'IMPORT' as const, title: storyTitle, storyText: importedText, language }
+      return { mode: 'IMPORT' as const, title: storyTitle, storyText: importedText, language, allowExternalProcessing: storyDataSharingConfirmed }
     }
     return {
       mode: 'GENERATE' as const,
@@ -104,6 +105,10 @@ export default function StoryBuilder({ initialCharacterIds = [], initialMode }: 
   async function analyzeStory(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault()
     if (!charactersLoaded || busy) return
+    if (method === 'import' && !storyDataSharingConfirmed) {
+      setError('Confirm how imported story text is processed before continuing, or choose a local AI provider.')
+      return
+    }
     setBusy(true)
     setError(null)
     setStatus('Finding the characters in your story…')
@@ -150,6 +155,7 @@ export default function StoryBuilder({ initialCharacterIds = [], initialMode }: 
       if (text.length > MAX_STORY_SOURCE_CHARACTERS) throw new Error(`The imported story must be ${MAX_STORY_SOURCE_CHARACTERS.toLocaleString('en-US')} characters or fewer.`)
       setImportedText(text)
       setImportedFileName(file.name)
+      setStoryDataSharingConfirmed(false)
       if (title.trim() === 'A new story' || !title.trim()) setTitle(file.name.replace(/\.(txt|md)$/i, ''))
       setStoryCharacters([])
       setStage('details')
@@ -161,6 +167,10 @@ export default function StoryBuilder({ initialCharacterIds = [], initialMode }: 
   async function startStory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy || !charactersLoaded || storyCharacters.length === 0) return
+    if (method === 'import' && !storyDataSharingConfirmed) {
+      setError('Confirm how imported story text is processed before continuing, or choose a local AI provider.')
+      return
+    }
     setBusy(true)
     setError(null)
     setStatus('Preparing the character cast…')
@@ -191,7 +201,6 @@ export default function StoryBuilder({ initialCharacterIds = [], initialMode }: 
           : [premise, setting].filter(Boolean).join(' — ').slice(0, 1400)
         const created = await api.createCharacter({
           name: storyCharacter.name,
-          ...(storyCharacter.age ? { age: storyCharacter.age } : {}),
           ...(storyCharacter.gender ? { gender: storyCharacter.gender } : {}),
           personality: storyCharacter.personality || `A character in ${title.trim() || 'this story'}. Their personality should stay consistent with their actions and dialogue in the story.`,
           backstory: storyCharacter.backstory || `Story context for ${storyCharacter.name}: ${storyContext || title}.`,
@@ -243,7 +252,7 @@ export default function StoryBuilder({ initialCharacterIds = [], initialMode }: 
           onToken() { setStatus('Writing the opening scene…') },
           onDone() { resolve({ ok: true }) },
           onError(failure) { resolve({ ok: false, message: failure.message }) },
-        })
+        }, [], method !== 'import' || storyDataSharingConfirmed)
       })
 
       if (outcome.ok) {
@@ -290,7 +299,7 @@ export default function StoryBuilder({ initialCharacterIds = [], initialMode }: 
       <section className="story-builder-panel story-method-panel" aria-label="Choose story creation method">
         <div className="story-method-tabs">
           <button type="button" className={method === 'generate' ? 'is-active' : ''} aria-pressed={method === 'generate'} onClick={() => { setMethod('generate'); setStage('details'); setStoryCharacters([]); setError(null) }}><span>✦</span><strong>Generate a story</strong><small>Start with an idea</small></button>
-          <button type="button" className={method === 'import' ? 'is-active' : ''} aria-pressed={method === 'import'} onClick={() => { setMethod('import'); setStage('details'); setStoryCharacters([]); setError(null) }}><span>↥</span><strong>Import a story</strong><small>Continue existing writing</small></button>
+          <button type="button" className={method === 'import' ? 'is-active' : ''} aria-pressed={method === 'import'} onClick={() => { setMethod('import'); setStage('details'); setStoryCharacters([]); setStoryDataSharingConfirmed(false); setError(null) }}><span>↥</span><strong>Import a story</strong><small>Continue existing writing</small></button>
         </div>
 
         {stage === 'details' ? (
@@ -317,8 +326,10 @@ export default function StoryBuilder({ initialCharacterIds = [], initialMode }: 
                 <input id="story-file" className="story-file-input" type="file" accept=".txt,.md,text/plain,text/markdown" onChange={(event) => void readStoryFile(event)} />
                 {importedFileName ? <p className="story-file-name">Loaded: {importedFileName}</p> : null}
                 <label htmlFor="imported-story">Or paste your story</label>
-                <textarea id="imported-story" value={importedText} onChange={(event) => { setImportedText(event.target.value); setStoryCharacters([]) }} rows={12} maxLength={MAX_STORY_SOURCE_CHARACTERS} placeholder="Paste the story whose characters you want to assign…" />
+                <textarea id="imported-story" value={importedText} onChange={(event) => { setImportedText(event.target.value); setStoryCharacters([]); setStoryDataSharingConfirmed(false) }} rows={12} maxLength={MAX_STORY_SOURCE_CHARACTERS} placeholder="Paste the story whose characters you want to assign…" />
                 <p className="story-character-limit">{importedText.length.toLocaleString('en-US')} / {MAX_STORY_SOURCE_CHARACTERS.toLocaleString('en-US')} characters.</p>
+                <p className="story-privacy-note">Character extraction and story continuation send this text to the selected AI provider. A cloud provider processes it outside this device; choose a local provider to keep it local.</p>
+                <label className="story-privacy-confirm"><input type="checkbox" checked={storyDataSharingConfirmed} onChange={(event) => setStoryDataSharingConfirmed(event.target.checked)} /> I understand how imported story text is processed.</label>
               </>
             )}
 
@@ -359,7 +370,7 @@ export default function StoryBuilder({ initialCharacterIds = [], initialMode }: 
                   <article className="story-mapping-card" key={`${storyCharacter.name}-${index}`}>
                     <div className="story-mapping-heading">
                       <span className="story-character-initial">{storyCharacter.name.trim().slice(0, 1).toLocaleUpperCase()}</span>
-                      <div><strong>{storyCharacter.name}</strong><small>{storyCharacter.age ? `Age ${storyCharacter.age}` : 'Age not stated'}{storyCharacter.gender ? ` · ${storyCharacter.gender}` : ''}</small></div>
+                      <div><strong>{storyCharacter.name}</strong>{storyCharacter.gender ? <small>{storyCharacter.gender}</small> : null}</div>
                       <span className="story-mapping-number">CHARACTER {index + 1}</span>
                     </div>
                     {storyCharacter.personality ? <p className="story-mapping-detail"><strong>Personality:</strong> {storyCharacter.personality}</p> : null}

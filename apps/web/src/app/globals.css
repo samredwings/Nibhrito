@@ -375,6 +375,9 @@ footer { margin: 64px 0 30px; padding-top: 20px; border-top: 1px solid var(--lin
 .story-file-input { padding: 9px !important; color: var(--muted) !important; font-size: 11px !important; }
 .story-file-input::file-selector-button { margin-right: 10px; padding: 7px 10px; border: 1px solid #53644e; border-radius: 6px; background: #202a20; color: var(--text); font: inherit; cursor: pointer; }
 .story-file-name, .story-character-limit { margin: -3px 0 2px; color: var(--muted); font-size: 10px; }
+.story-privacy-note { margin: 2px 0 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+.story-form > .story-privacy-confirm { display: flex; align-items: flex-start; gap: 9px; color: var(--text); font-size: 11px; font-weight: 500; }
+.story-form > .story-privacy-confirm input[type="checkbox"] { width: auto; margin: 2px 0 0; accent-color: var(--accent); }
 .story-form-footer { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; margin-top: 3px; }
 .story-form-footer > div { width: min(220px, 50%); }
 .story-form-footer > span { padding-bottom: 12px; color: var(--muted); font-size: 10px; text-align: right; }
@@ -505,7 +508,6 @@ footer { margin: 64px 0 30px; padding-top: 20px; border-top: 1px solid var(--lin
 .character-library-art { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; overflow: hidden; background: radial-gradient(ellipse at 50% 35%, #354537, #18231b 68%, #111812); color: #9aaa8f; }
 .character-library-art > span:first-child { font-size: 48px; opacity: .7; }
 .character-library-art img { object-fit: cover; }
-.character-library-age { position: absolute; right: 10px; bottom: 10px; padding: 5px 8px; border: 1px solid #ffffff35; border-radius: 5px; background: #101711d9; color: #e1e9dc; font-size: 9px; letter-spacing: .1em; }
 .character-library-copy { padding: 16px; }
 .character-library-copy .eyebrow { margin: 0 0 7px; font-size: 9px; }
 .character-library-copy h2 { margin: 0; font-family: Georgia, serif; font-size: 25px; font-weight: 500; }
