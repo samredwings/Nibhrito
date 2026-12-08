@@ -25,7 +25,7 @@ function filterKinkActs(actions, enabledKinks = [], partnerCount = 1) {
     if (action.includes('ANAL') || action.includes('ASS TO MOUTH') || action.includes('GAPING') || action.includes('PEGGING') || action.includes('RIMMING')) needs.push('anal');
     if (action.includes('ASS TO MOUTH')) needs.push('cum-play');
     if (action.includes('GANG BANG') && partnerCount < 2) return false;
-    if (action.includes('FISTING')) needs.push('bdsm');
+    if (action.includes('FISTING')) { needs.push('anal'); needs.push('bdsm'); }
     if (action.includes('DOUBLE PENETRATION') || action.includes('DP ANAL') || action.includes('GANG BANG')) needs.push('group-play');
     if (action.includes('WATERSPORT') || action.includes('GOLDEN SHOWER')) needs.push('watersports');
     if (action.includes('CREampie'.toUpperCase()) || action.includes('BREED') || action.includes('CUM')) needs.push('cum-play');

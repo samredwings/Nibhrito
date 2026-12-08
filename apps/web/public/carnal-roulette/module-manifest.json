@@ -9,7 +9,7 @@
   },
   "capabilities": [
     "screen-based-first-person-pov",
-    "story-to-asset-scene-setup",
+    "nibhrito-cast-to-local-scene-setup",
     "local-character-asset-import",
     "limited-host-state-synchronization",
     "optional-local-session-recording",
@@ -19,22 +19,19 @@
     "threejs": "0.128.0 (vendored)",
     "tensorflowjs": ">=4.0.0",
     "parent-app": {
-      "minimumApiVersion": "2.0",
-      "requiredEndpoints": [
-        "character.getProfile",
-        "character.getRelationshipState",
-        "narrative.getCurrentContext",
-        "scene.trigger",
-        "assets.getCharacterMedia"
+      "minimumApiVersion": "2.1",
+      "requiredMessages": [
+        "carnal-roulette-init@2.1",
+        "scene-intensity@1"
       ]
     },
     "gltfLoader": "0.128.0 classic (vendored)"
   },
   "lifecycle": {
-    "onMount": "carnalRoulette.module.mount",
-    "onUnmount": "carnalRoulette.module.unmount",
-    "onStateChange": "carnalRoulette.module.syncState",
-    "onNarrativeEvent": "carnalRoulette.module.handleNarrativeEvent"
+    "onMount": "carnal-roulette-ready postMessage v2.1",
+    "onUnmount": "host removes the sandboxed iframe",
+    "onStateChange": "scene-intensity postMessage v1",
+    "onNarrativeEvent": "not implemented in the screen-only POV runtime"
   },
   "description": "Browser-based, screen-only first-person POV simulation. VR and WebXR implementation have been removed.",
   "presentation": {

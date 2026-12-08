@@ -114,6 +114,8 @@ describe('screen-only Carnal Roulette POV runtime', () => {
     expect(bondageOnly).not.toContain('WATERSPORTS • GOLDEN SHOWER')
     expect(bondageOnly).not.toContain('UNREVIEWED NEW ACT')
     expect(filter(actions, ['anal'], 1)).toContain('RIMMING • ASS TONGUE DRILL')
+    expect(filter(['FISTING • FIST DEEP INSIDE'], ['bdsm'], 1)).toEqual([])
+    expect(filter(['FISTING • FIST DEEP INSIDE'], ['anal', 'bdsm'], 1)).toContain('FISTING • FIST DEEP INSIDE')
   })
 
   it('delays recording URL revocation and does not report an unconfirmed save', () => {
@@ -126,6 +128,7 @@ describe('screen-only Carnal Roulette POV runtime', () => {
     const scriptSources = [...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)].map((match) => match[1])
     expect(scriptSources.every((src) => !/^https?:\/\//i.test(src))).toBe(true)
     expect(existsSync(runtimeRoot + '/tests/automated-test-script.js')).toBe(false)
+    expect(existsSync(runtimeRoot + '/js/story-asset-pipeline.js')).toBe(false)
     const ids = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map((match) => match[1]))
     const references = [...runtimeJavaScript.matchAll(/getElementById\(\s*["']([^"']+)["']\s*\)/g)].map((match) => match[1])
     const missing = [...new Set(references.filter((id) => !ids.has(id)))].sort()
