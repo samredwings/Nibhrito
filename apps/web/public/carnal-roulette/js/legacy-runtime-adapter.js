@@ -8,8 +8,26 @@
   const sceneTypes = new Set(['bedroom', 'dungeon', 'mirror', 'outdoor', 'pool']);
 
   const ensureGamePartners = (count) => {
+    const cast = Array.isArray(window.__nibhritoCharacters) ? window.__nibhritoCharacters : [];
     GameLogic.partners = GameLogic.partners.filter((partner) => partner && partner.holes && typeof partner.holes === 'object').slice(0, count);
-    while (GameLogic.partners.length < count) GameLogic.addPartner(`Partner ${GameLogic.partners.length + 1}`);
+    while (GameLogic.partners.length < count) {
+      const index = GameLogic.partners.length;
+      const character = cast[index];
+      const partner = GameLogic.addPartner(character?.name || `Partner ${index + 1}`);
+      if (character) {
+        partner.sourceCharacterId = character.id;
+        partner.portraitUrl = character.visualProfile?.portraitUrl || null;
+        partner.relationship = character.relationship || {};
+      }
+    }
+    GameLogic.partners.forEach((partner, index) => {
+      const character = cast[index];
+      if (!character) return;
+      partner.name = character.name;
+      partner.sourceCharacterId = character.id;
+      partner.portraitUrl = character.visualProfile?.portraitUrl || null;
+      partner.relationship = character.relationship || {};
+    });
   };
 
   const CharacterSystem = {
@@ -47,7 +65,7 @@
         const head = mesh.children.find((child) => child.geometry?.type === 'SphereGeometry');
         if (head?.material) {
           const texture = window.AssetLoader.textureLoader.load(faceSource);
-          texture.colorSpace = THREE.SRGBColorSpace;
+          texture.encoding = THREE.sRGBEncoding;
           head.material = new THREE.MeshStandardMaterial({ map: texture, color: 0xffffff, roughness: 0.62 });
         }
       }
@@ -55,14 +73,14 @@
         const torso = mesh.children.find((child) => child.geometry?.type === 'CylinderGeometry' && !child.userData.bodyPart);
         if (torso?.material) {
           const texture = window.AssetLoader.textureLoader.load(torsoSource);
-          texture.colorSpace = THREE.SRGBColorSpace;
+          texture.encoding = THREE.sRGBEncoding;
           torso.material = new THREE.MeshStandardMaterial({ map: texture, color: 0xffffff, roughness: 0.7 });
         }
       }
       for (const [part, source] of [['genital', genitalSource], ['hand', handSource]]) {
         if (!source) continue;
         const texture = window.AssetLoader.textureLoader.load(source);
-        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.encoding = THREE.sRGBEncoding;
         mesh.children.filter((child) => child.userData.bodyPart === part).forEach((child) => {
           child.material = new THREE.MeshStandardMaterial({ map: texture, color: 0xffffff, roughness: 0.65 });
         });
@@ -118,6 +136,16 @@
       this.updateAssetSlots(Number(new URLSearchParams(location.search).get('partnerCount')) || 1);
       this.syncKinks();
       return Promise.resolve();
+    },
+    applyNibhritoCharacters(characters) {
+      const cast = Array.isArray(characters) ? characters.slice(0, 4) : [];
+      if (!cast.length) return;
+      window.__nibhritoCharacters = cast;
+      const count = Math.min(4, Math.max(Number(GameLogic.config.partnerCount) || 1, cast.length));
+      GameLogic.config.partnerCount = count;
+      GameLogic.partners = [];
+      ensureGamePartners(count);
+      this.updateAssetSlots(count);
     },
     syncKinks() {
       GameLogic.config.kinks = [...document.querySelectorAll('[data-kink]:checked')].map((input) => input.dataset.kink);
@@ -177,7 +205,22 @@
         for (let index = 1; index <= count; index += 1) {
           const key = `partner${index}`;
           const selected = slots.get(key);
-          const profile = { id: key, name: `Partner ${index}`, appearance: { bodyType: 'average', height: 1.7 }, assets: {} };
+          const sourceCharacter = window.__nibhritoCharacters?.[index - 1] || null;
+          const runtimePartner = GameLogic.partners[index - 1];
+          const appearance = sourceCharacter?.appearance || {};
+          const portraitUrl = sourceCharacter?.visualProfile?.portraitUrl || runtimePartner?.portraitUrl || null;
+          const profile = {
+            id: key,
+            sourceCharacterId: sourceCharacter?.id || runtimePartner?.sourceCharacterId || null,
+            name: runtimePartner?.name || sourceCharacter?.name || `Partner ${index}`,
+            appearance: {
+              bodyType: appearance.bodyType || appearance.build || 'average',
+              height: Number(appearance.height) > 2.2 ? Number(appearance.height) / 100 : Number(appearance.height) || 1.7,
+              skinTone: appearance.skinTone || '#e8c4a0',
+            },
+            assets: {},
+          };
+          if (portraitUrl) profile.assets.faceMap = portraitUrl;
           if (selected?.kind === 'model') {
             const gltf = await window.AssetLoader.loadGLB(selected.url);
             CharacterSystem.characters = CharacterSystem.characters.filter((item) => item.id !== key).concat({ ...profile, model: gltf });

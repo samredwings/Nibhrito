@@ -32,7 +32,6 @@ const GameLogic = {
       'DEEP THROAT GAG REFLEX',
       'CUNNILINGUS • TONGUE FUCK',
       'FACE FUCK • TEARS & SLOP',
-      'RIMMING • ASS TONGUE DRILL',
       'TITFUCK • COCK BETWEEN TITS',
       '69 • SIMULTANEOUS ORAL',
     ],
@@ -45,6 +44,7 @@ const GameLogic = {
       'SCISSORING • CLIT GRIND',
     ],
     anal: [
+      'RIMMING • ASS TONGUE DRILL',
       'ANAL BREEDING • TIGHT HOLE',
       'GAPING • ASSHOLE STRETCH',
       'DP ANAL + VAGINAL',
@@ -118,15 +118,38 @@ const GameLogic = {
   },
 
   rollAct(category = null) {
-    const enabledKinks = this.config.kinks || [];
-    const kinkPool = window.CarnalRouletteKinkFilter
-      ? window.CarnalRouletteKinkFilter(this.acts.kink, enabledKinks, this.config.partnerCount)
+    const filterPool = (actions) => window.CarnalRouletteKinkFilter
+      ? window.CarnalRouletteKinkFilter(actions, this.config.kinks || [], this.config.partnerCount)
       : [];
+    // Every category passes through the same fail-closed catalogue filter.
+    const pools = {
+      oral: filterPool(this.acts.oral),
+      vaginal: filterPool(this.acts.vaginal),
+      anal: filterPool(this.acts.anal),
+      kink: filterPool(this.acts.kink),
+    };
     let pool = [];
     if (category && this.acts[category]) {
-      if (category === 'anal') pool = window.CarnalRouletteKinkFilter ? window.CarnalRouletteKinkFilter(this.acts.anal, enabledKinks, this.config.partnerCount) : [];
-      else pool = category === 'kink' ? kinkPool : this.acts[category];
+      pool = pools[category] || [];
       if (!pool.length) return null;
+    } else {
+      const weights = [
+        ...(pools.oral.length ? [{ cat: 'oral', weight: 30 }] : []),
+        ...(pools.vaginal.length ? [{ cat: 'vaginal', weight: 30 }] : []),
+        ...(pools.anal.length ? [{ cat: 'anal', weight: 20 + Math.floor(this.current.intensity / 5) }] : []),
+        ...(pools.kink.length ? [{ cat: 'kink', weight: 10 + Math.floor(this.current.intensity / 3) }] : []),
+      ];
+      if (!weights.length) return null;
+      const totalWeight = weights.reduce((sum, item) => sum + item.weight, 0);
+      let roll = Math.random() * totalWeight;
+      let chosen = weights[0].cat;
+      for (const item of weights) {
+        roll -= item.weight;
+        if (roll <= 0) { chosen = item.cat; break; }
+      }
+      pool = pools[chosen] || [];
+    }
+    if (!pool.length) return null;
     } else {
       // Kink/anal categories enter the roulette only after their matching
       // preference was explicitly enabled; otherwise choose a vanilla pool.
@@ -245,6 +268,7 @@ const GameLogic = {
     this.current.round++;
     this.current.phase = 'anticipation';
     this.current.climaxMeter = 0;
+    this.current.timer = 0;
     this.current.intensity = Math.min(100, this.current.intensity + 8);
 
     // Reset partners partially

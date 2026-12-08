@@ -15,6 +15,7 @@ const POVScene = {
   lighting: null,
 
   animationId: null,
+  tickAccumulator: 0,
   isRunning: false,
 
   async init(containerId) {
@@ -49,6 +50,7 @@ const POVScene = {
 
     // === CLOCK ===
     this.clock = new THREE.Clock();
+    this.tickAccumulator = 0;
 
     // === LIGHTING ===
     this.setupLighting();
@@ -311,8 +313,13 @@ const POVScene = {
       const delta = this.clock.getDelta();
       const elapsed = this.clock.getElapsedTime();
 
+      // Keep simulation time independent from render frame rate (one game tick per second).
+      this.tickAccumulator += Math.max(0, delta || 0);
+      while (this.tickAccumulator >= 1) {
+        this.tickAccumulator -= 1;
+        GameLogic.tick();
+      }
       // Tick game logic and the screen-based first-person camera/input controller.
-      GameLogic.tick();
       window.InteractionController?.update(delta);
 
       // Animate characters (subtle breathing)
@@ -350,20 +357,33 @@ const POVScene = {
 
     document.getElementById('climax-fill').style.width = `${state.climaxMeter}%`;
 
-    // Partner status badges
+    // Partner status badges: use text nodes so profile names cannot become markup.
     const container = document.getElementById('partner-status');
-    container.innerHTML = GameLogic.partners.map(p => `
-      <div class="partner-badge">
-        <span class="name">${p.name}</span>
-        <span class="mood">${p.mood}</span>
-        <div style="font-size:10px; color:#ff6699;">${Math.floor(p.climax)}%</div>
-      </div>
-    `).join('');
+    if (container) {
+      const badges = GameLogic.partners.map((partner) => {
+        const badge = document.createElement('div');
+        badge.className = 'partner-badge';
+        const name = document.createElement('span');
+        name.className = 'name';
+        name.textContent = String(partner.name || 'Partner');
+        const mood = document.createElement('span');
+        mood.className = 'mood';
+        mood.textContent = String(partner.mood || 'Ready');
+        const meter = document.createElement('div');
+        meter.style.fontSize = '10px';
+        meter.style.color = '#ff6699';
+        meter.textContent = `${Math.floor(Number(partner.climax) || 0)}%`;
+        badge.append(name, mood, meter);
+        return badge;
+      });
+      container.replaceChildren(...badges);
+    }
   },
 
   destroy() {
     this.isRunning = false;
     this.isPOV = false;
+    this.tickAccumulator = 0;
     if (this.animationId) {
       this.renderer.setAnimationLoop(null);
     }

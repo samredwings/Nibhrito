@@ -105,17 +105,15 @@ class AssetLoader {
    * Load a GLB model
    */
   async loadGLB(url) {
-    if (!this.gltfLoader) {
-      const { GLTFLoader } = await import(
-        'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/jsm/loaders/GLTFLoader.js'
-      );
-      this.gltfLoader = new GLTFLoader();
-    }
-
     if (!this.isValidSource(url)) {
       throw new Error('Invalid model source');
     }
-
+    if (!window.THREE?.GLTFLoader) {
+      throw new Error('Local GLTFLoader is not available');
+    }
+    if (!this.gltfLoader) {
+      this.gltfLoader = new THREE.GLTFLoader();
+    }
     return new Promise((resolve, reject) => {
       this.gltfLoader.load(url, resolve, undefined, reject);
     });

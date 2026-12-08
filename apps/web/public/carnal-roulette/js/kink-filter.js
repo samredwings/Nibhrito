@@ -1,4 +1,17 @@
 /* Explicit opt-in filter for the source runtime's randomized kink catalogue. */
+const DEFAULT_ALLOWED_ACTS = new Set([
+  'DEEP THROAT GAG REFLEX',
+  'CUNNILINGUS • TONGUE FUCK',
+  'FACE FUCK • TEARS & SLOP',
+  'TITFUCK • COCK BETWEEN TITS',
+  '69 • SIMULTANEOUS ORAL',
+  'MISSIONARY • EYE CONTACT',
+  'DOGGY STYLE • DEEP PENETRATION',
+  'COWGIRL • RIDING BOUNCE',
+  'REVERSE COWGIRL • ASS VIEW',
+  'PRONE BONE • FACE DOWN ASS UP',
+  'SCISSORING • CLIT GRIND',
+]);
 function filterKinkActs(actions, enabledKinks = [], partnerCount = 1) {
   const enabled = new Set(Array.isArray(enabledKinks) ? enabledKinks : []);
   return actions.filter((raw) => {
@@ -9,7 +22,7 @@ function filterKinkActs(actions, enabledKinks = [], partnerCount = 1) {
     if (action.includes('BONDAGE')) alternatives.push(['bondage', 'bdsm']);
     if (action.includes('CHOKING') || action.includes('BREATH PLAY')) alternatives.push(['breath-play', 'bdsm']);
     if (action.includes('FACIAL')) { needs.push('facials'); needs.push('cum-play'); }
-    if (action.includes('ANAL') || action.includes('ASS TO MOUTH') || action.includes('GAPING') || action.includes('PEGGING')) needs.push('anal');
+    if (action.includes('ANAL') || action.includes('ASS TO MOUTH') || action.includes('GAPING') || action.includes('PEGGING') || action.includes('RIMMING')) needs.push('anal');
     if (action.includes('ASS TO MOUTH')) needs.push('cum-play');
     if (action.includes('GANG BANG') && partnerCount < 2) return false;
     if (action.includes('FISTING')) needs.push('bdsm');
@@ -20,7 +33,7 @@ function filterKinkActs(actions, enabledKinks = [], partnerCount = 1) {
     if (action.includes('PUBLIC PLAY') || action.includes('EXPOSURE')) needs.push('exhibitionism');
     if (action.includes('EDGING') || action.includes('RUINED ORGASM')) needs.push('bdsm');
     // Every catalogue entry must be covered by a consent option; unknown entries default off.
-    if (!needs.length && !alternatives.length) return false;
+    if (!needs.length && !alternatives.length) return DEFAULT_ALLOWED_ACTS.has(action);
     if (needs.some((kink) => !enabled.has(kink))) return false;
     if (alternatives.some((options) => !options.some((kink) => enabled.has(kink)))) return false;
     return true;

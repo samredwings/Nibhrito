@@ -121,9 +121,10 @@ const Recorder = {
     document.body.removeChild(a);
 
     // Cleanup
-    URL.revokeObjectURL(url);
+    // Keep the URL alive long enough for slower mobile browsers to start the download.
+    setTimeout(() => URL.revokeObjectURL(url), 30_000);
 
-    document.getElementById('rec-status').textContent = `✅ Saved: ${filename}`;
+    document.getElementById('rec-status').textContent = `Download requested: ${filename}`;
     document.getElementById('rec-status').style.color = '#00ff88';
 
     // Release stream tracks

@@ -8,7 +8,6 @@
   console.log('Asset pipeline loading...');
 
   try {
-    if (window.carnalRoulette?.module) await window.carnalRoulette.module.mount();
     // Optional Nibhrito seed values; validate against the original module's supported selectors/ranges.
     const params = new URLSearchParams(window.location.search);
     const intensity = Math.min(10, Math.max(1, Number.parseInt(params.get('intensity') || '5', 10) || 5));
@@ -80,11 +79,29 @@
 })();
 
 window.addEventListener('message', (event) => {
-  if (event.source !== window.parent || event.origin !== window.location.origin) return;
+  if (event.source !== window.parent) return;
   const message = event.data;
-  if (message?.type === 'carnal-roulette-init' && message.version === '2.1') {
-    window.__nibhritoCharacters = Array.isArray(message.characters) ? message.characters : [];
+  if (!message || typeof message !== 'object') return;
+  if (message.type === 'carnal-roulette-init' && message.version === '2.1') {
+    const incomingCharacters = Array.isArray(message.characters) ? message.characters : [];
+    window.__nibhritoCharacters = incomingCharacters
+      .filter((character) => character && typeof character.id === 'string' && character.id.trim() && typeof character.name === 'string' && character.name.trim())
+      .slice(0, 4)
+      .map((character) => {
+        const portraitUrl = character.visualProfile?.portraitUrl;
+        const safePortrait = typeof portraitUrl === 'string' && portraitUrl.length <= 50 * 1024 * 1024 && /^(data:image\/|blob:|https?:\/\/)/i.test(portraitUrl)
+          ? portraitUrl
+          : null;
+        return {
+          id: character.id.slice(0, 128),
+          name: character.name.trim().slice(0, 80),
+          visualProfile: { portraitUrl: safePortrait },
+          appearance: character.appearance && typeof character.appearance === 'object' ? character.appearance : {},
+          relationship: character.relationship && typeof character.relationship === 'object' ? character.relationship : {},
+        };
+      });
     window.__nibhritoSceneContext = message.sceneContext && typeof message.sceneContext === 'object' ? message.sceneContext : null;
+    window.AssetPipeline?.applyNibhritoCharacters?.(window.__nibhritoCharacters);
     const level = window.__nibhritoSceneContext?.intensity;
     if (Number.isInteger(level) && level >= 1 && level <= 10) {
       if (typeof GameLogic !== 'undefined' && GameLogic.config) GameLogic.config.intensityLevel = level;
