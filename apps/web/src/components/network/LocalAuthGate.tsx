@@ -1,7 +1,7 @@
 'use client'
 
 import { FormEvent, useCallback, useEffect, useState } from 'react'
-import { api, setLocalPin } from '../../lib/api'
+import { api, clearLocalPin, setLocalPin } from '../../lib/api'
 
 type GateMode = 'checking' | 'ready' | 'setup' | 'login'
 
@@ -27,7 +27,11 @@ export default function LocalAuthGate({ children }: { children: React.ReactNode 
 
   useEffect(() => {
     void refreshStatus()
-    const handleApiConnected = () => { void refreshStatus() }
+    const handleApiConnected = () => {
+      // Never send a PIN cached for the previous API server to a new host.
+      clearLocalPin()
+      void refreshStatus()
+    }
     window.addEventListener('nibhrito:api-connected', handleApiConnected)
     return () => window.removeEventListener('nibhrito:api-connected', handleApiConnected)
   }, [refreshStatus])
