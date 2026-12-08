@@ -223,28 +223,82 @@ describe('API routes', () => {
     expect(response.body.error).toBe('VALIDATION_ERROR')
   })
 
-  it('exports and restores a complete database backup bundle', async () => {
+  it('exports, deletes, and restores a linked record from every backup collection', async () => {
+    const suffix = `backup-roundtrip-${Date.now()}-${Math.random().toString(36).slice(2)}`
+    const character = await prisma.character.create({ data: { name: `${suffix} character` } })
+    const visualProfile = await prisma.visualProfile.create({
+      data: { characterId: character.id, referenceUrl: 'local://backup-reference', portraitUrl: 'local://backup-portrait' },
+    })
+    const session = await prisma.session.create({
+      data: { title: `${suffix} session`, mode: 'ROLEPLAY', userCharacterId: character.id },
+    })
+    const participant = await prisma.sessionParticipant.create({
+      data: { sessionId: session.id, characterId: character.id, displayName: character.name },
+    })
+    const message = await prisma.message.create({
+      data: { sessionId: session.id, participantId: participant.id, role: 'assistant', content: `${suffix} message` },
+    })
+    const memory = await prisma.memory.create({
+      data: { characterId: character.id, sessionId: session.id, type: 'FACT', content: `${suffix} memory` },
+    })
+    const lorebook = await prisma.lorebookEntry.create({
+      data: { keywords: suffix, content: `${suffix} lore entry` },
+    })
+    const sceneState = await prisma.sceneState.create({
+      data: { sessionId: session.id, phase: 'BUILD', intensity: 6, situation: `${suffix} scene` },
+    })
+    const sceneTransition = await prisma.sceneTransition.create({
+      data: { sceneStateId: sceneState.id, action: 'advance', fromPhase: 'INTRO', toPhase: 'BUILD', intensity: 6 },
+    })
+    const runtimeEvent = await prisma.sceneRuntimeEvent.create({
+      data: { sceneStateId: sceneState.id, eventType: 'character-mood-change', data: { suffix, mood: 'focused' } },
+    })
+    const provider = await prisma.providerConfig.create({
+      data: { name: suffix, adapter: 'ollama', endpoint: 'http://127.0.0.1:11434', model: 'test-model' },
+    })
+    const mediaAsset = await prisma.mediaAsset.create({
+      data: { filename: `${suffix}.png`, mimeType: 'image/png', size: 12, url: 'local://backup-test' },
+    })
+    const generationJob = await prisma.generationJob.create({
+      data: { type: 'image-generation', status: 'QUEUED' },
+    })
+
     const exported = await request(app).get('/api/backup/export')
     expect(exported.status).toBe(200)
     expect(exported.headers['content-type']).toContain('application/json')
     expect(exported.body).toMatchObject({
       version: '3.0.0',
       data: {
-        characters: expect.any(Array),
-        visualProfiles: expect.any(Array),
-        sessions: expect.any(Array),
-        participants: expect.any(Array),
-        messages: expect.any(Array),
-        memories: expect.any(Array),
-        lorebook: expect.any(Array),
-        sceneStates: expect.any(Array),
-        sceneTransitions: expect.any(Array),
-        sceneRuntimeEvents: expect.any(Array),
-        providers: expect.any(Array),
-        mediaAssets: expect.any(Array),
-        generationJobs: expect.any(Array),
+        characters: expect.arrayContaining([expect.objectContaining({ id: character.id })]),
+        visualProfiles: expect.arrayContaining([expect.objectContaining({ id: visualProfile.id })]),
+        sessions: expect.arrayContaining([expect.objectContaining({ id: session.id })]),
+        participants: expect.arrayContaining([expect.objectContaining({ id: participant.id })]),
+        messages: expect.arrayContaining([expect.objectContaining({ id: message.id })]),
+        memories: expect.arrayContaining([expect.objectContaining({ id: memory.id })]),
+        lorebook: expect.arrayContaining([expect.objectContaining({ id: lorebook.id })]),
+        sceneStates: expect.arrayContaining([expect.objectContaining({ id: sceneState.id })]),
+        sceneTransitions: expect.arrayContaining([expect.objectContaining({ id: sceneTransition.id })]),
+        sceneRuntimeEvents: expect.arrayContaining([expect.objectContaining({ id: runtimeEvent.id })]),
+        providers: expect.arrayContaining([expect.objectContaining({ id: provider.id })]),
+        mediaAssets: expect.arrayContaining([expect.objectContaining({ id: mediaAsset.id })]),
+        generationJobs: expect.arrayContaining([expect.objectContaining({ id: generationJob.id })]),
       },
     })
+
+    // Remove the fixture in dependency order to prove that import recreates it.
+    await prisma.sceneRuntimeEvent.deleteMany({ where: { id: runtimeEvent.id } })
+    await prisma.sceneTransition.deleteMany({ where: { id: sceneTransition.id } })
+    await prisma.sceneState.deleteMany({ where: { id: sceneState.id } })
+    await prisma.message.deleteMany({ where: { id: message.id } })
+    await prisma.sessionParticipant.deleteMany({ where: { id: participant.id } })
+    await prisma.memory.deleteMany({ where: { id: memory.id } })
+    await prisma.session.deleteMany({ where: { id: session.id } })
+    await prisma.visualProfile.deleteMany({ where: { id: visualProfile.id } })
+    await prisma.lorebookEntry.deleteMany({ where: { id: lorebook.id } })
+    await prisma.providerConfig.deleteMany({ where: { id: provider.id } })
+    await prisma.mediaAsset.deleteMany({ where: { id: mediaAsset.id } })
+    await prisma.generationJob.deleteMany({ where: { id: generationJob.id } })
+    await prisma.character.deleteMany({ where: { id: character.id } })
 
     const restored = await request(app).post('/api/backup/import').send(exported.body)
     expect(restored.status).toBe(200)
@@ -252,8 +306,23 @@ describe('API routes', () => {
 
     const afterRestore = await request(app).get('/api/backup/export')
     expect(afterRestore.status).toBe(200)
-    for (const collection of Object.keys(exported.body.data) as Array<keyof typeof exported.body.data>) {
-      expect(afterRestore.body.data[collection]).toHaveLength(exported.body.data[collection].length)
+    const restoredIds = [
+      ['characters', character.id],
+      ['visualProfiles', visualProfile.id],
+      ['sessions', session.id],
+      ['participants', participant.id],
+      ['messages', message.id],
+      ['memories', memory.id],
+      ['lorebook', lorebook.id],
+      ['sceneStates', sceneState.id],
+      ['sceneTransitions', sceneTransition.id],
+      ['sceneRuntimeEvents', runtimeEvent.id],
+      ['providers', provider.id],
+      ['mediaAssets', mediaAsset.id],
+      ['generationJobs', generationJob.id],
+    ] as const
+    for (const [collection, id] of restoredIds) {
+      expect(afterRestore.body.data[collection].some((row: { id: string }) => row.id === id)).toBe(true)
     }
   })
 
