@@ -55,10 +55,14 @@ describe('imported Carnal Roulette runtime baseline', () => {
     expect(html).toContain('data-kink="exhibitionism"')
   })
 
-  it('does not load the legacy wildcard adapters or taboo module into the embedded runtime', () => {
-    expect(html).not.toContain('js/plugin-interface.js')
+  it('loads the source-authenticated v2.1 Nibhrito bridge without legacy adapters', () => {
+    const bridge = readFileSync('public/carnal-roulette/js/plugin-interface.js', 'utf8')
+    expect(html).toContain('js/plugin-interface.js')
     expect(html).not.toContain('js/plugin-api.js')
     expect(html).not.toContain('js/taboo-roulette.js')
+    expect(bridge).toContain('event.source !== window.parent')
+    expect(bridge).not.toContain('event.origin')
+    expect(bridge).toContain("type: 'carnal-roulette-rpc'")
   })
 
   it('requires a separate participant-recording opt-in before canvas capture', () => {

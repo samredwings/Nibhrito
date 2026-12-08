@@ -33,20 +33,21 @@
       sceneType,
     });
 
-    // Persist real Nibhrito cast mood changes through the parent RPC bridge.
-    GameLogic.on('action-applied', (event) => {
-      if (!window.PluginInterface?.triggerNarrativeEvent) return;
-      for (const partner of event.partners || []) {
-        if (!partner.moodChanged || typeof partner.sourceCharacterId !== 'string') continue;
-        void window.PluginInterface.triggerNarrativeEvent('character-mood-change', {
-          characterId: partner.sourceCharacterId,
-          mood: partner.mood,
-          actionType: event.actionType,
-          intensity: event.intensity,
-          round: GameLogic.current.round,
-        }).catch((error) => console.warn('[Nibhrito] Could not persist runtime mood event:', error));
-      }
-    });
+    // Persist mapped cast mood changes when the runtime event bus is available.
+    if (typeof GameLogic.on === 'function' && window.PluginInterface?.triggerNarrativeEvent) {
+      GameLogic.on('action-applied', (event) => {
+        for (const partner of event.partners || []) {
+          if (!partner.moodChanged || typeof partner.sourceCharacterId !== 'string') continue;
+          void window.PluginInterface.triggerNarrativeEvent('character-mood-change', {
+            characterId: partner.sourceCharacterId,
+            mood: partner.mood,
+            actionType: event.actionType,
+            intensity: event.intensity,
+            round: GameLogic.current.round,
+          }).catch((error) => console.warn('[Nibhrito] Could not persist runtime mood event:', error));
+        }
+      });
+    }
     const parentSceneContext = window.__nibhritoSceneContext;
     if (Number.isInteger(parentSceneContext?.intensity) && parentSceneContext.intensity >= 1 && parentSceneContext.intensity <= 10) {
       GameLogic.config.intensityLevel = parentSceneContext.intensity;
