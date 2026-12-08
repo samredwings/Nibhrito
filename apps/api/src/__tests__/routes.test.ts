@@ -223,6 +223,40 @@ describe('API routes', () => {
     expect(response.body.error).toBe('VALIDATION_ERROR')
   })
 
+  it('exports and restores a complete database backup bundle', async () => {
+    const exported = await request(app).get('/api/backup/export')
+    expect(exported.status).toBe(200)
+    expect(exported.headers['content-type']).toContain('application/json')
+    expect(exported.body).toMatchObject({
+      version: '3.0.0',
+      data: {
+        characters: expect.any(Array),
+        visualProfiles: expect.any(Array),
+        sessions: expect.any(Array),
+        participants: expect.any(Array),
+        messages: expect.any(Array),
+        memories: expect.any(Array),
+        lorebook: expect.any(Array),
+        sceneStates: expect.any(Array),
+        sceneTransitions: expect.any(Array),
+        sceneRuntimeEvents: expect.any(Array),
+        providers: expect.any(Array),
+        mediaAssets: expect.any(Array),
+        generationJobs: expect.any(Array),
+      },
+    })
+
+    const restored = await request(app).post('/api/backup/import').send(exported.body)
+    expect(restored.status).toBe(200)
+    expect(restored.body.data).toMatchObject({ restored: true, version: '3.0.0' })
+
+    const afterRestore = await request(app).get('/api/backup/export')
+    expect(afterRestore.status).toBe(200)
+    for (const collection of Object.keys(exported.body.data) as Array<keyof typeof exported.body.data>) {
+      expect(afterRestore.body.data[collection]).toHaveLength(exported.body.data[collection].length)
+    }
+  })
+
   it('validates lorebook payload', async () => {
     const response = await request(app).post('/api/lorebook').send({ keywords: '', content: '' })
     expect(response.status).toBe(400)
