@@ -34,5 +34,7 @@
 - The API defaults to loopback (`127.0.0.1`) and is intended to remain private on a single device.
 - The server refuses a non-loopback bind unless `NIBHRITO_REQUIRE_LOCAL_PIN=true` is set.
 - Before enabling LAN access, configure the profile PIN and set both `NIBHRITO_API_HOST=0.0.0.0` and `NIBHRITO_REQUIRE_LOCAL_PIN=true`.
-- Protected API requests must carry `X-Local-PIN`. Do not store the PIN in persistent localStorage; prefer transient session memory and clear it when the user locks the app.
+- Protected API requests must carry `X-Local-PIN`. The web client keeps it in memory only; a page reload requires re-authentication. Never persist it in localStorage.
+- Five incorrect PIN attempts from one client address within the attempt window trigger a 60-second in-process lockout. A successful verification clears that address's failed-attempt state. This is a single-instance local-use safeguard, not distributed rate limiting.
+- A non-loopback API bind requires `NIBHRITO_REQUIRE_LOCAL_PIN=true` **and** an already-configured profile PIN. Start on loopback first, configure the PIN, then restart with LAN access enabled.
 - The development bypass `NIBHRITO_ALLOW_UNAUTHENTICATED_DEV=true` must never be used on an exposed listener.

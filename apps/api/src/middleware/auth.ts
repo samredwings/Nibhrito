@@ -1,6 +1,8 @@
 import type { Request, Response, NextFunction } from 'express'
-import { verifyPin } from '../lib/pin'
+import { PinAttemptLimiter, verifyPin } from '../lib/pin'
 import { prisma } from '../lib/prisma'
+
+const pinAttempts = new PinAttemptLimiter(5, 60_000, 60_000)
 
 const PUBLIC_PATHS = new Set([
   '/health',
@@ -33,6 +35,14 @@ export async function localAuth(req: Request, res: Response, next: NextFunction)
     return
   }
 
+  const clientKey = req.ip || req.socket.remoteAddress || 'unknown'
+  const retryAfterMs = pinAttempts.getRetryAfterMs(clientKey)
+  if (retryAfterMs > 0) {
+    res.setHeader('Retry-After', String(Math.ceil(retryAfterMs / 1000)))
+    res.status(429).json({ error: 'RATE_LIMITED', message: 'Too many incorrect PIN attempts. Try again later.' })
+    return
+  }
+
   try {
     const profile = await prisma.localProfile.findFirst({ orderBy: { createdAt: 'asc' } })
     if (!profile) {
@@ -44,9 +54,11 @@ export async function localAuth(req: Request, res: Response, next: NextFunction)
     }
 
     if (!verifyPin(pinHeader, profile.pinHash)) {
+      pinAttempts.recordFailure(clientKey)
       res.status(403).json({ error: 'FORBIDDEN', message: 'Invalid local PIN' })
       return
     }
+    pinAttempts.reset(clientKey)
     next()
   } catch (error) {
     console.error('Local auth middleware error:', error)

@@ -57,3 +57,63 @@ export function verifyPin(pin: string, stored: string): boolean {
 // Backward-compatible names used by the existing host-side PIN setup script.
 export const hashLocalPin = hashPin
 export const verifyLocalPin = verifyPin
+
+
+type PinAttemptWindow = {
+  failures: number
+  windowStartedAt: number
+  blockedUntil: number
+}
+
+/** Bounded per-client PIN limiter for the single-user local deployment. */
+export class PinAttemptLimiter {
+  private readonly attempts = new Map<string, PinAttemptWindow>()
+
+  constructor(
+    private readonly maxFailures = 5,
+    private readonly windowMs = 60_000,
+    private readonly lockoutMs = 60_000,
+    private readonly maxTrackedClients = 10_000,
+  ) {}
+
+  getRetryAfterMs(clientKey: string, now = Date.now()): number {
+    const current = this.attempts.get(clientKey)
+    if (!current) return 0
+    if (current.blockedUntil > now) return current.blockedUntil - now
+    // A completed lockout starts a clean attempt window.
+    if (current.blockedUntil > 0 || now - current.windowStartedAt >= this.windowMs) {
+      this.attempts.delete(clientKey)
+    }
+    return 0
+  }
+
+  recordFailure(clientKey: string, now = Date.now()): number {
+    let current = this.attempts.get(clientKey)
+    // Also recover correctly if a caller records the first attempt after expiry
+    // without first checking getRetryAfterMs().
+    if (current?.blockedUntil && current.blockedUntil <= now) current = undefined
+    if (!current || now - current.windowStartedAt >= this.windowMs) {
+      current = { failures: 0, windowStartedAt: now, blockedUntil: 0 }
+    }
+    if (current.blockedUntil > now) return current.blockedUntil - now
+
+    current.failures += 1
+    if (current.failures >= this.maxFailures) current.blockedUntil = now + this.lockoutMs
+
+    this.attempts.delete(clientKey)
+    this.attempts.set(clientKey, current)
+    for (const [key, entry] of this.attempts) {
+      if (now - entry.windowStartedAt >= this.windowMs && entry.blockedUntil <= now) this.attempts.delete(key)
+    }
+    while (this.attempts.size > this.maxTrackedClients) {
+      const oldest = this.attempts.keys().next().value
+      if (oldest === undefined) break
+      this.attempts.delete(oldest)
+    }
+    return Math.max(0, current.blockedUntil - now)
+  }
+
+  reset(clientKey: string): void {
+    this.attempts.delete(clientKey)
+  }
+}
