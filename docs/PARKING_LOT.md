@@ -2,10 +2,14 @@
 
 ## Local PIN authentication
 
-- [x] Park the global PIN requirement for the current development phase.
-- [x] Remove PIN prompts and PIN headers from active web flows and the shared API client.
-- [x] Keep the PIN middleware, hashing/throttling implementation, and profile setup/verification routes available for future reactivation.
-- [ ] Re-enable only after product requirements, deployment exposure, and an end-to-end unlock flow are agreed. Add production API and browser tests before mounting `localAuth` globally again.
+The earlier PIN parking decision is historical and was superseded on 2026-12-08.
+
+- [x] Re-enable the global web PIN setup/unlock gate when API PIN enforcement is configured.
+- [x] Attach the in-memory PIN to shared API requests, paginated reads, streaming chat, and provider settings.
+- [x] Verify PINs against the stored scrypt hash instead of trusting a non-empty header.
+- [x] Throttle repeated incorrect PIN attempts per client address (five failures, then a 60-second lockout).
+- [x] Refuse non-loopback API startup unless PIN enforcement is enabled and a profile PIN already exists.
+- [ ] Multi-user accounts, distributed rate limiting, password recovery, and remote identity federation remain out of scope.
 
 ## Scene controls
 
@@ -15,6 +19,6 @@
 
 ## API access control
 
-- PIN authentication remains parked and is not mounted on API routes.
-- The API binds to `127.0.0.1` by default. Set `NIBHRITO_API_HOST=0.0.0.0` only for a trusted LAN setup; requests then have no account/PIN authentication.
-- Revisit network authentication before exposing the API beyond a private device or trusted network.
+- Loopback remains the default (`127.0.0.1`) and does not require PIN enforcement.
+- Before enabling LAN access, start on loopback, configure a local profile PIN, then restart with `NIBHRITO_API_HOST=0.0.0.0` and `NIBHRITO_REQUIRE_LOCAL_PIN=true`.
+- Configure `NIBHRITO_CORS_ORIGINS` for the exact trusted web app origins. Do not use the development auth bypass on any exposed listener.

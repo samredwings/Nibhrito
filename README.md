@@ -35,7 +35,7 @@ pnpm --filter @nibhrito/api exec prisma migrate dev --schema=prisma/schema.prism
 pnpm dev
 ```
 
-The API listens on `127.0.0.1` by default. Set `NIBHRITO_API_HOST=0.0.0.0` in the API environment only when a trusted phone or tablet needs LAN access. PIN authentication is parked; the private app currently has no account or PIN gate.
+The API listens on `127.0.0.1` by default and does not require a PIN on loopback. To enable trusted LAN access, first start the API on loopback and create the local PIN from the web app. Then restart the API with both `NIBHRITO_API_HOST=0.0.0.0` and `NIBHRITO_REQUIRE_LOCAL_PIN=true`. The API refuses a non-loopback bind unless PIN enforcement is enabled and a profile PIN already exists. Configure `NIBHRITO_CORS_ORIGINS` with the exact web app origin(s) used by your browser/device. The web app prompts for first-time PIN setup or unlock and sends `X-Local-PIN` only from in-memory state; reloading the page requires unlocking again. Five incorrect attempts from one client address cause a 60-second lockout.
 
 ## Use your OpenRouter account
 
