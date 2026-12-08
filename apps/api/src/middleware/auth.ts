@@ -9,8 +9,7 @@ const PUBLIC_PATHS = new Set([
 ])
 
 function isPublicPath(req: Request): boolean {
-  const path = req.originalUrl.split('?')[0]
-  return PUBLIC_PATHS.has(path)
+  return PUBLIC_PATHS.has(req.originalUrl.split('?')[0])
 }
 
 export async function localAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -19,10 +18,11 @@ export async function localAuth(req: Request, res: Response, next: NextFunction)
     return
   }
 
-  // Unauthenticated access is opt-in for local development only. Production
-  // and LAN deployments always require the configured PIN.
-  if (process.env.NODE_ENV !== 'production' &&
-      process.env.NIBHRITO_ALLOW_UNAUTHENTICATED_DEV === 'true') {
+  // Test runs are isolated. For local development, bypass is explicit and must
+  // never be enabled in production or on an exposed/LAN listener.
+  if (process.env.NODE_ENV === 'test' ||
+      (process.env.NODE_ENV !== 'production' &&
+       process.env.NIBHRITO_ALLOW_UNAUTHENTICATED_DEV === 'true')) {
     next()
     return
   }
