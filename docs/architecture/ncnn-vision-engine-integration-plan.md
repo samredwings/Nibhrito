@@ -25,7 +25,7 @@ The current repository already contains relevant pieces:
 | Media API | POST /api/media registers metadata and a URL | The inspected endpoint is not a binary upload implementation. Do not assume it stores image bytes. |
 | Scene layer | CarnalRouletteStage uses RealisticScenePreview; scene manifest uses stable identifiers, not arbitrary URLs | Keep preprocessing separate from Three.js. GLB/scene usage comes later through an approved asset registry. |
 | Blueprint status | T-21 image adapter/consistency is partial; portrait upload and media helpers exist, but generation adapter and scored consistency set remain incomplete | This proposal covers preprocessing only; it does not close T-21. |
-| Security/consent | Current code makes PIN enforcement deployment-configurable; non-loopback binding is refused unless NIBHRITO_REQUIRE_LOCAL_PIN=true. The web PIN gate and API PIN header flow were completed in a95b66c. PARKING_LOT.md has not been reconciled and still describes PIN auth as parked/unmounted. Scene age/consent/likeness controls remain listed as parked. | Treat current code and tests as authoritative for PIN behavior; reconcile stale parking-lot documentation in Phase 0. Keep inference local and do not add image uploads to a LAN API until access-control and consent/likeness requirements are re-verified. |
+| Security/consent | Current code requires NIBHRITO_REQUIRE_LOCAL_PIN=true and an already configured profile PIN before a non-loopback bind. localAuth protects API routes; five bad attempts per client address in a 60-second window trigger a 60-second in-process lockout. docs/PLUGINS.md records this policy. PARKING_LOT.md is stale and still says PIN auth is parked/unmounted. Scene age/consent/likeness controls remain listed as parked. | Treat current code and tests as authoritative; reconcile the stale parking-lot documentation in Phase 0. Keep inference local and do not add image uploads to a LAN API until access-control and consent/likeness requirements are re-verified. |
 
 The supplied audits at cc047b1 and 8d8ca08 are historical snapshots. The current main branch has advanced beyond them. Re-read the live STATUS, PARKING_LOT, media routes, media package and current scene runtime before implementation. The 8 December master-blueprint review records no phase exit gate as passed; it records frozen install, typecheck, production build, production dependency audit and diff check as passed in that review, while tests and a clean-checkout Android APK build were not rerun in that specific review. Re-run the complete current gate before new runtime work.
 
@@ -190,7 +190,12 @@ Nibhrito:
 - Media API route — https://github.com/samredwings/Nibhrito/blob/main/apps/api/src/routes/media.ts
 - Prisma schema — https://github.com/samredwings/Nibhrito/blob/main/apps/api/prisma/schema.prisma
 - Current API bind guard — https://github.com/samredwings/Nibhrito/blob/main/apps/api/src/index.ts
-- PIN middleware and web gate — https://github.com/samredwings/Nibhrito/commit/a95b66cfd4caf6dd1074177daf7a60ccf4eec857
+- LAN enrollment policy — https://github.com/samredwings/Nibhrito/blob/main/apps/api/src/lib/network-security.ts
+- PIN middleware / attempt limiter — https://github.com/samredwings/Nibhrito/blob/main/apps/api/src/middleware/auth.ts
+- Current security deployment guidance — https://github.com/samredwings/Nibhrito/blob/main/docs/PLUGINS.md
+- PIN hashing and limiter — https://github.com/samredwings/Nibhrito/blob/main/apps/api/src/lib/pin.ts
+- PIN setup / web gate — https://github.com/samredwings/Nibhrito/commit/a95b66cfd4caf6dd1074177daf7a60ccf4eec857
+- LAN enrollment and throttling — https://github.com/samredwings/Nibhrito/commit/4cc3dc36cc53bd97e8b470efb17db6c19da35776
 
 ncnn:
 - awesome-ncnn — https://github.com/zchrissirhcz/awesome-ncnn
