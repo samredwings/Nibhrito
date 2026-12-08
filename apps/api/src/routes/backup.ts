@@ -1,12 +1,32 @@
 import { Router } from 'express'
 import { prisma } from '../lib/prisma'
+import { z } from 'zod'
 
 const router: Router = Router()
+const BackupSchema = z.object({
+  version: z.string().max(20),
+  data: z.object({
+    characters: z.array(z.record(z.string(), z.unknown())).max(10_000).default([]),
+    visualProfiles: z.array(z.record(z.string(), z.unknown())).max(10_000).default([]),
+    sessions: z.array(z.record(z.string(), z.unknown())).max(10_000).default([]),
+    participants: z.array(z.record(z.string(), z.unknown())).max(50_000).default([]),
+    messages: z.array(z.record(z.string(), z.unknown())).max(250_000).default([]),
+    memories: z.array(z.record(z.string(), z.unknown())).max(100_000).default([]),
+    lorebook: z.array(z.record(z.string(), z.unknown())).max(50_000).default([]),
+    sceneStates: z.array(z.record(z.string(), z.unknown())).max(10_000).default([]),
+    sceneTransitions: z.array(z.record(z.string(), z.unknown())).max(100_000).default([]),
+    sceneRuntimeEvents: z.array(z.record(z.string(), z.unknown())).max(100_000).default([]),
+    providers: z.array(z.record(z.string(), z.unknown())).max(1_000).default([]),
+    mediaAssets: z.array(z.record(z.string(), z.unknown())).max(100_000).default([]),
+    generationJobs: z.array(z.record(z.string(), z.unknown())).max(100_000).default([]),
+  }),
+})
 
-// GET /api/backup/export - Full database dump
+// GET /api/backup/export - Full application data export.
 router.get('/export', async (_req, res) => {
   try {
-    const [characters, visualProfiles, sessions, participants, messages, memories, lorebook, sceneStates, providers] =
+    const [characters, visualProfiles, sessions, participants, messages, memories, lorebook,
+      sceneStates, sceneTransitions, sceneRuntimeEvents, providers, mediaAssets, generationJobs] =
       await Promise.all([
         prisma.character.findMany(),
         prisma.visualProfile.findMany(),
@@ -16,96 +36,57 @@ router.get('/export', async (_req, res) => {
         prisma.memory.findMany(),
         prisma.lorebookEntry.findMany(),
         prisma.sceneState.findMany(),
+        prisma.sceneTransition.findMany(),
+        prisma.sceneRuntimeEvent.findMany(),
         prisma.providerConfig.findMany(),
+        prisma.mediaAsset.findMany(),
+        prisma.generationJob.findMany(),
       ])
 
     const backupBundle = {
-      version: '2.0.0',
+      version: '3.0.0',
       exportedAt: new Date().toISOString(),
-      data: {
-        characters,
-        visualProfiles,
-        sessions,
-        participants,
-        messages,
-        memories,
-        lorebook,
-        sceneStates,
-        providers,
-      },
+      data: { characters, visualProfiles, sessions, participants, messages, memories, lorebook,
+        sceneStates, sceneTransitions, sceneRuntimeEvents, providers, mediaAssets, generationJobs },
     }
-
     res.setHeader('Content-Type', 'application/json')
     res.setHeader('Content-Disposition', `attachment; filename="nibhrito-backup-${Date.now()}.json"`)
-    res.send(JSON.stringify(backupBundle, null, 2))
+    res.send(JSON.stringify(backupBundle))
   } catch (error) {
     console.error('Export failed:', error)
     res.status(500).json({ error: 'EXPORT_FAILED', message: 'Database backup export failed' })
   }
 })
 
-// POST /api/backup/import - Full restore
+// POST /api/backup/import - Merge/restore validated records transactionally.
+// Existing IDs are updated; omitted records are not deleted.
 router.post('/import', async (req, res) => {
-  const bundle = req.body
-  if (!bundle || !bundle.data || typeof bundle.data !== 'object') {
-    res.status(400).json({ error: 'INVALID_BACKUP_BUNDLE', message: 'Supplied file is not a valid Nibhrito backup' })
+  const parsed = BackupSchema.safeParse(req.body)
+  if (!parsed.success) {
+    res.status(400).json({ error: 'INVALID_BACKUP_BUNDLE', message: 'Backup shape or collection limits are invalid.' })
     return
   }
-
-  const { characters = [], visualProfiles = [], sessions = [], participants = [], memories = [], lorebook = [] } = bundle.data
-
+  const d = parsed.data.data
   try {
     await prisma.$transaction(async (tx) => {
-      // Upsert characters
-      for (const char of characters) {
-        await tx.character.upsert({
-          where: { id: char.id },
-          create: char,
-          update: char,
-        })
-      }
-
-      // Upsert visual profiles
-      for (const vp of visualProfiles) {
-        await tx.visualProfile.upsert({
-          where: { id: vp.id },
-          create: vp,
-          update: vp,
-        })
-      }
-
-      // Upsert sessions
-      for (const s of sessions) {
-        await tx.session.upsert({
-          where: { id: s.id },
-          create: s,
-          update: s,
-        })
-      }
-
-      // Upsert memories
-      for (const m of memories) {
-        await tx.memory.upsert({
-          where: { id: m.id },
-          create: m,
-          update: m,
-        })
-      }
-
-      // Upsert lorebook
-      for (const l of lorebook) {
-        await tx.lorebookEntry.upsert({
-          where: { id: l.id },
-          create: l,
-          update: l,
-        })
-      }
+      for (const row of d.characters) await tx.character.upsert({ where: { id: String(row.id) }, create: row as never, update: row as never })
+      for (const row of d.sessions) await tx.session.upsert({ where: { id: String(row.id) }, create: row as never, update: row as never })
+      for (const row of d.visualProfiles) await tx.visualProfile.upsert({ where: { id: String(row.id) }, create: row as never, update: row as never })
+      for (const row of d.participants) await tx.sessionParticipant.upsert({ where: { id: String(row.id) }, create: row as never, update: row as never })
+      for (const row of d.messages) await tx.message.upsert({ where: { id: String(row.id) }, create: row as never, update: row as never })
+      for (const row of d.memories) await tx.memory.upsert({ where: { id: String(row.id) }, create: row as never, update: row as never })
+      for (const row of d.lorebook) await tx.lorebookEntry.upsert({ where: { id: String(row.id) }, create: row as never, update: row as never })
+      for (const row of d.sceneStates) await tx.sceneState.upsert({ where: { id: String(row.id) }, create: row as never, update: row as never })
+      for (const row of d.sceneTransitions) await tx.sceneTransition.upsert({ where: { id: String(row.id) }, create: row as never, update: row as never })
+      for (const row of d.sceneRuntimeEvents) await tx.sceneRuntimeEvent.upsert({ where: { id: String(row.id) }, create: row as never, update: row as never })
+      for (const row of d.providers) await tx.providerConfig.upsert({ where: { id: String(row.id) }, create: row as never, update: row as never })
+      for (const row of d.mediaAssets) await tx.mediaAsset.upsert({ where: { id: String(row.id) }, create: row as never, update: row as never })
+      for (const row of d.generationJobs) await tx.generationJob.upsert({ where: { id: String(row.id) }, create: row as never, update: row as never })
     })
-
-    res.json({ data: { restored: true, timestamp: new Date().toISOString() } })
+    res.json({ data: { restored: true, timestamp: new Date().toISOString(), version: parsed.data.version } })
   } catch (error) {
     console.error('Import restore failed:', error)
-    res.status(500).json({ error: 'IMPORT_FAILED', message: 'Failed to restore database from backup bundle' })
+    res.status(400).json({ error: 'IMPORT_FAILED', message: 'Backup records could not be restored; transaction rolled back.' })
   }
 })
 
