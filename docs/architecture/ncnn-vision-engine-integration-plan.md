@@ -2,7 +2,7 @@
 
 **Status:** Proposed; deferred to a later implementation stage  
 **Prepared:** 8 December 2026  
-**Repository baseline reviewed:** main at 5030cdcfd287f91337fa34e7349e9dcfe881e94d  
+**Latest code commit reviewed before this plan was committed:** \`a95b66cfd4caf6dd1074177daf7a60ccf4eec857\`  
 **Implementation status:** Not started. This document does not authorize dependencies, model downloads, API changes or database migrations.
 
 ## Executive recommendation
@@ -25,9 +25,13 @@ The current repository already contains relevant pieces:
 | Media API | POST /api/media registers metadata and a URL | The inspected endpoint is not a binary upload implementation. Do not assume it stores image bytes. |
 | Scene layer | CarnalRouletteStage uses RealisticScenePreview; scene manifest uses stable identifiers, not arbitrary URLs | Keep preprocessing separate from Three.js. GLB/scene usage comes later through an approved asset registry. |
 | Blueprint status | T-21 image adapter/consistency is partial; portrait upload and media helpers exist, but generation adapter and scored consistency set remain incomplete | This proposal covers preprocessing only; it does not close T-21. |
-| Security/consent | PARKING_LOT.md says PIN/network and scene/likeness controls are parked | Keep the POC local-only. Re-verify current LAN guard and consent requirements before adding network persistence. |
+| Security/consent | Current code makes PIN enforcement deployment-configurable; non-loopback binding is refused unless NIBHRITO_REQUIRE_LOCAL_PIN=true. The web PIN gate and API PIN header flow were completed in a95b66c. PARKING_LOT.md has not been reconciled and still describes PIN auth as parked/unmounted. Scene age/consent/likeness controls remain listed as parked. | Treat current code and tests as authoritative for PIN behavior; reconcile stale parking-lot documentation in Phase 0. Keep inference local and do not add image uploads to a LAN API until access-control and consent/likeness requirements are re-verified. |
 
 The supplied audits at cc047b1 and 8d8ca08 are historical snapshots. The current main branch has advanced beyond them. Re-read the live STATUS, PARKING_LOT, media routes, media package and current scene runtime before implementation. The 8 December master-blueprint review records no phase exit gate as passed; it records frozen install, typecheck, production build, production dependency audit and diff check as passed in that review, while tests and a clean-checkout Android APK build were not rerun in that specific review. Re-run the complete current gate before new runtime work.
+
+### Security documentation drift found during this review
+
+The latest code commit reviewed before this plan was added is \`a95b66c\` (\`fix(security): complete web PIN authentication flow\`). Current \`apps/api/src/app.ts\` mounts \`localAuth\` on \`/api\` when \`NIBHRITO_REQUIRE_LOCAL_PIN=true\`; \`apps/api/src/routes/auth.ts\` reports that deployment flag; and \`apps/api/src/index.ts\` refuses a non-loopback bind unless the flag is enabled. The web \`LocalAuthGate\` and PIN header flow were also restored in \`a95b66c\`. However, the current \`docs/PARKING_LOT.md\` still says PIN auth is parked/unmounted and that LAN requests have no PIN authentication. That document is stale relative to the current code and must be reconciled during Phase 0. The same parking-lot document still states that scene age eligibility, consent and likeness confirmation gates are disabled; those requirements need an explicit product decision before any portrait is shared, generated, or bound to a scene.
 
 ## ncnn candidates
 
@@ -100,16 +104,16 @@ VisualProfile has referenceUrl and portraitUrl. MediaAsset and a media API route
 
 For the POC, keep input/output in memory or temporary browser-local objects while previewing. Never store a blob URL as a durable database reference; it is session-scoped. Do not store large base64 data URLs in PostgreSQL as a substitute for file storage. Do not POST image bytes to /api/media until binary storage and API access controls are reviewed.
 
-Before durable saving, decide binary location, stable asset ID, backup/restore behavior, deletion/replacement/orphan cleanup, owner scope, LAN access controls and consent/likeness representation. PARKING_LOT.md currently says relevant controls are parked; do not assume they are active. A processed 2D portrait is not an approved 3D model or face texture. Later scene use must resolve stable asset IDs through a private registry, never arbitrary remote URLs.
+Before durable saving, decide binary location, stable asset ID, backup/restore behavior, deletion/replacement/orphan cleanup, owner scope, LAN access controls and consent/likeness representation. The PIN behavior must be based on the current environment flag and tested middleware/startup guard, not the stale parking-lot text. Scene age/consent/likeness controls are still recorded as parked; do not assume they are active. A processed 2D portrait is not an approved 3D model or face texture. Later scene use must resolve stable asset IDs through a private registry, never arbitrary remote URLs.
 
 ## Phases and exit gates
 
 | Phase | Work | Exit gate |
 |---|---|---|
-| 0 — Re-baseline | Confirm current main SHA; reconcile old audits; run frozen install, typecheck, lint, build, full tests, dependency audit and clean-checkout Android APK build; review media and LAN/security behavior | Existing release gates are green or remaining failures are explicitly resolved/accepted. No ncnn dependency yet. |
+| 0 — Re-baseline | Confirm current main SHA; reconcile old audits; run frozen install, typecheck, lint, build, full tests, dependency audit and clean-checkout Android APK build. Verify NIBHRITO_REQUIRE_LOCAL_PIN, the startup non-loopback guard, the web PIN gate and API middleware tests; reconcile stale PIN statements in PARKING_LOT.md; review the current portrait/media path and parked scene consent/likeness requirements. | Existing release gates are green or remaining failures are explicitly resolved/accepted. No ncnn dependency yet. |
 | 1 — Feasibility | Build a disposable prototype; verify model provenance/license; rebuild/validate ncnn + Emscripten; test WASM variants; measure model size, latency and memory | Model card, license record, compatibility matrix, measurements and explicit go/no-go decision. |
 | 2 — Engine foundation | Define browser-safe contracts, worker protocol, adapter, manifest, version pinning, cancellation and cleanup | Worker tests pass; UI remains responsive; failure/fallback works; no image upload occurs. |
-| 3 — Segmentation POC | Add optional file-to-mask workflow in Character Studio; preserve original until approval | Web and Android WebView smoke tests and all §8 acceptance checks pass. |
+| 3 — Segmentation POC | Add optional file-to-mask workflow in Character Studio; preserve original until approval | Web and Android WebView smoke tests and all acceptance checks pass. |
 | 4 — Face detection | Evaluate SCRFD as a separate opt-in crop-assistance task | Quality/latency measured; no identity matching; independent release gate. |
 | 5 — Durable asset integration | Define storage/ID/backup contract, route protection and consent/likeness rules; connect approved output to VisualProfile/MediaAsset | Restart/backup/restore/delete tests pass; no transient blob URL persisted; access controls reviewed. |
 | 6 — Native/advanced media | Only if WASM misses agreed device targets, evaluate native Capacitor ncnn plugin; assess RealSR, waifu2x and clothing transfer separately | Benchmarks show material gain; fallback is maintained; every model has independent license/release review. |
@@ -155,8 +159,8 @@ No calendar estimates are assigned. Phase exits depend on evidence, not merely c
 | Large model/offline cold start | Package only the selected model; measure APK/static payload and test offline after install. |
 | Model/code redistribution not permitted | Model-card and provenance/license approval before packaging weights. |
 | Media API mistaken for file storage | Verify binary behavior and define storage before persistence. |
-| LAN API exposure | Keep POC local; no image transfer until current guard is tested/documented. |
-| Likeness/consent requirements assumed active | Confirm parked controls and define explicit requirements before shared or scene-bound portrait use. |
+| Stale security documentation or misconfigured LAN deployment | Verify the current NIBHRITO_REQUIRE_LOCAL_PIN middleware/startup guard and tests; reconcile PARKING_LOT.md; keep the POC entirely local and do not transfer image bytes over the API. |
+| Likeness/consent requirements assumed active | Confirm the current state of parked scene age/consent/likeness controls and define explicit requirements before shared, generated or scene-bound portrait use. |
 | 2D portrait confused with 3D character | Keep the pipelines separate and resolve future scene assets by stable ID. |
 | Scope expands | Keep segmentation bounded; every additional model gets independent evidence and approval. |
 
@@ -185,6 +189,8 @@ Nibhrito:
 - Media helpers — https://github.com/samredwings/Nibhrito/blob/main/packages/media/src/index.ts
 - Media API route — https://github.com/samredwings/Nibhrito/blob/main/apps/api/src/routes/media.ts
 - Prisma schema — https://github.com/samredwings/Nibhrito/blob/main/apps/api/prisma/schema.prisma
+- Current API bind guard — https://github.com/samredwings/Nibhrito/blob/main/apps/api/src/index.ts
+- PIN middleware and web gate — https://github.com/samredwings/Nibhrito/commit/a95b66cfd4caf6dd1074177daf7a60ccf4eec857
 
 ncnn:
 - awesome-ncnn — https://github.com/zchrissirhcz/awesome-ncnn
