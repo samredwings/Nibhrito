@@ -2,21 +2,29 @@ import type { Request, Response, NextFunction } from 'express'
 import { verifyPin } from '../lib/pin'
 import { prisma } from '../lib/prisma'
 
-const PUBLIC_PATHS = [
+const PUBLIC_PATHS = new Set([
   '/health',
   '/api/auth/status',
   '/api/profile/setup',
-]
+])
+
+function isPublicPath(req: Request): boolean {
+  const path = req.originalUrl.split('?')[0]
+  return PUBLIC_PATHS.has(path)
+}
 
 export async function localAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
-  // Allow whitelisted public endpoints without PIN
-  if (PUBLIC_PATHS.some((path) => req.path === path || req.originalUrl.split('?')[0] === path)) {
-    return next()
+  if (isPublicPath(req)) {
+    next()
+    return
   }
 
-  // Bypass authentication when running tests or development unless strict PIN enforcement is set
-  if (process.env.NODE_ENV !== 'production' && !process.env.ENFORCE_LOCAL_PIN) {
-    return next()
+  // Unauthenticated access is opt-in for local development only. Production
+  // and LAN deployments always require the configured PIN.
+  if (process.env.NODE_ENV !== 'production' &&
+      process.env.NIBHRITO_ALLOW_UNAUTHENTICATED_DEV === 'true') {
+    next()
+    return
   }
 
   const pinHeader = req.headers['x-local-pin']
@@ -26,20 +34,19 @@ export async function localAuth(req: Request, res: Response, next: NextFunction)
   }
 
   try {
-    const profile = await prisma.localProfile.findFirst({
-      orderBy: { createdAt: 'asc' },
-    })
-
+    const profile = await prisma.localProfile.findFirst({ orderBy: { createdAt: 'asc' } })
     if (!profile) {
-      // If no profile exists yet, allow initial configuration
-      return next()
+      res.status(428).json({
+        error: 'PROFILE_NOT_CONFIGURED',
+        message: 'Configure a local PIN before using protected API endpoints.',
+      })
+      return
     }
 
     if (!verifyPin(pinHeader, profile.pinHash)) {
       res.status(403).json({ error: 'FORBIDDEN', message: 'Invalid local PIN' })
       return
     }
-
     next()
   } catch (error) {
     console.error('Local auth middleware error:', error)
