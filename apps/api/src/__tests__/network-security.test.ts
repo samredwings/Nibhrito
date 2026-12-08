@@ -21,4 +21,9 @@ describe('API network exposure policy', () => {
   it('allows LAN exposure only after PIN enforcement and profile setup', () => {
     expect(() => assertSafeApiExposure('0.0.0.0', true, true)).not.toThrow()
   })
+
+  it('rejects the development auth bypass on an exposed listener', () => {
+    expect(() => assertSafeApiExposure('0.0.0.0', true, true, true)).toThrow(/development authentication bypass/)
+    expect(() => assertSafeApiExposure('127.0.0.1', false, false, true)).not.toThrow()
+  })
 })

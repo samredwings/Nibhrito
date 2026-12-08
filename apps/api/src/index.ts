@@ -17,7 +17,10 @@ async function startServer(): Promise<void> {
     profileConfigured = Boolean(profile)
   }
 
-  assertSafeApiExposure(HOST, pinEnforcementEnabled, profileConfigured)
+  const developmentBypassEnabled =
+    process.env.NODE_ENV !== 'production' &&
+    process.env.NIBHRITO_ALLOW_UNAUTHENTICATED_DEV === 'true'
+  assertSafeApiExposure(HOST, pinEnforcementEnabled, profileConfigured, developmentBypassEnabled)
 
   app.listen(PORT, HOST, () => {
     console.log(`Nibhrito API server running at http://${HOST}:${PORT}`)

@@ -7,8 +7,12 @@ export function assertSafeApiExposure(
   host: string,
   pinEnforcementEnabled: boolean,
   profileConfigured: boolean,
+  developmentBypassEnabled = false,
 ): void {
   if (isLoopbackHost(host)) return
+  if (developmentBypassEnabled) {
+    throw new Error('Refusing to expose the Nibhrito API while the development authentication bypass is enabled.')
+  }
   if (!pinEnforcementEnabled) {
     throw new Error(
       'Refusing to bind the Nibhrito API to a non-loopback interface without PIN enforcement. ' +

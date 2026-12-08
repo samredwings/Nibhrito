@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from 'express'
 import { PinAttemptLimiter, verifyPin } from '../lib/pin'
 import { prisma } from '../lib/prisma'
+import { isLoopbackHost } from '../lib/network-security'
 
 const pinAttempts = new PinAttemptLimiter(5, 60_000, 60_000)
 
@@ -22,9 +23,11 @@ export async function localAuth(req: Request, res: Response, next: NextFunction)
 
   // Test runs are isolated. For local development, bypass is explicit and must
   // never be enabled in production or on an exposed/LAN listener.
-  if (process.env.NODE_ENV === 'test' ||
-      (process.env.NODE_ENV !== 'production' &&
-       process.env.NIBHRITO_ALLOW_UNAUTHENTICATED_DEV === 'true')) {
+  const devBypassAllowed =
+    process.env.NODE_ENV !== 'production' &&
+    process.env.NIBHRITO_ALLOW_UNAUTHENTICATED_DEV === 'true' &&
+    isLoopbackHost(process.env.NIBHRITO_API_HOST || '127.0.0.1')
+  if (process.env.NODE_ENV === 'test' || devBypassAllowed) {
     next()
     return
   }
