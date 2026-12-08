@@ -43,6 +43,7 @@ describe('screen-only Carnal Roulette POV runtime', () => {
     const scriptSources = [...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)].map((match) => match[1])
     expect(scriptSources).toContain('vendor/three.min.js')
     expect(scriptSources).toContain('vendor/GLTFLoader.js')
+    expect(existsSync(runtimeRoot + '/vendor/THREEJS-LICENSE.txt')).toBe(true)
     expect(scriptSources.every((src) => !/^https?:\/\//i.test(src))).toBe(true)
     expect(html).not.toContain('js/story-asset-pipeline.js')
     expect(assetLoader).toContain('new THREE.GLTFLoader()')
