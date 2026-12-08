@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import {
   BENGALI_VOCABULARY,
   JsonCorpusDatabase,
@@ -227,9 +228,9 @@ export default function CorpusManager() {
   return (
     <main className="shell corpus-shell">
       <header className="topbar corpus-topbar">
-        <a className="brand" href="/">Nibhrito</a>
+        <Link className="brand" href="/">Nibhrito</Link>
         <nav className="workspace-nav" aria-label="Corpus navigation">
-          <a className="character-create-link" href="/">Workspace</a>
+          <Link className="character-create-link" href="/">Workspace</Link>
           <span className="local-label">LOCAL KNOWLEDGE BASE</span>
         </nav>
       </header>
