@@ -1,8 +1,8 @@
-# Carnal Roulette — first-person POV simulation
+# Carnal Roulette — screen-based POV runtime
 
-Carnal Roulette is a browser-based, screen-only first-person POV simulation. It runs on an ordinary desktop or mobile display using mouse, touch, keyboard and on-screen controls. **There is no VR mode, WebXR session, headset integration, XR controller or hand tracking.** The WebXR implementation, entry points and VR-specific UI have been removed from the shipped runtime.
+Carnal Roulette is a browser-based, screen-only first-person POV simulation for ordinary desktop and mobile displays. It uses mouse, touch, keyboard and on-screen controls. **It does not implement VR, WebXR, headset integration, tracked controllers or hand tracking.**
 
-The runtime is shipped under `apps/web/public/carnal-roulette/` and can be embedded by the Nibhrito web app. It contains a Three.js scene/game runtime and local interaction state. Nibhrito's React scene experience and API remain authoritative for persisted characters, sessions, messages, scene phase, intensity and transition history. The current iframe bridge is deliberately narrow (validated intensity synchronization); it is not yet a complete character, narrative, event or state RPC integration.
+The Nibhrito React host and API remain authoritative for saved characters, sessions, messages and F-11 scene lifecycle. The iframe uses a sandbox without `allow-same-origin`; host and runtime authenticate messages by the exact `Window` reference rather than trusting an origin string.
 
 ## Run locally
 
@@ -14,40 +14,55 @@ npx serve apps/web/public/carnal-roulette
 python3 -m http.server 8080 --directory apps/web/public/carnal-roulette
 ```
 
-Open the served URL in a normal desktop or mobile browser. No headset or XR permission is requested.
+Open the served URL in a normal browser. No headset or XR permission is requested.
 
-## Layout
+## Runtime layout
 
 ```text
 carnal-roulette/
-├── index.html              # Browser entry and first-person POV UI
-├── module-manifest.json    # Screen-only module metadata
-├── Plugin Manifest.json    # Screen-only plugin metadata
+├── index.html
+├── module-manifest.json
+├── Plugin Manifest.json
 ├── css/main.css
-├── js/                     # Runtime scripts (load order in index.html)
-├── docs/                   # Architecture and data-flow notes
-└── tests/                  # POV runtime regression tests and source harness
+├── vendor/
+│   ├── three.min.js
+│   ├── GLTFLoader.js
+│   └── THREEJS-LICENSE.txt
+├── js/                 # Classic scripts loaded in index.html order
+└── docs/
+    ├── architecture.txt
+    ├── data-flow.txt
+    └── directory-structure.txt
 ```
 
-## Runtime groups
+Runtime regression tests live in `apps/web/src/features/scene/`, outside the shipped public asset directory. The upstream source archive is retained separately for provenance and is not loaded by this runtime.
 
-| Group | Files | Role |
-|---|---|---|
-| Engine | `engine_core.js`, `engine_event-bus.js` | ECS and events |
-| Game / assets | `game-logic.js`, `asset-loader.js`, `story-asset-pipeline.js` | Local rounds, uploads and context-to-scene setup |
-| Audio | `audio.js`, `systems_audio-system.js` | Procedural audio |
-| Input | `interaction.js`, `systems_interaction-controller.js` | Standard desktop/touch first-person input |
-| Narrative | `systems_narrative-tone.js`, `systems_dialogue-engine.js`, `systems_action-catalog.js`, `narrative-state-machine.js` | Local tone, dialogue and action state |
-| Scene / UI | `fluid-system.js`, `recorder.js`, `ui-controller.js`, `pov-scene.js` | Screen-rendered scene, local capture and HUD |
-| Plugin | `plugin-interface.js`, `plugin-api.js`, `taboo-roulette.js` | Preserved integration scripts; not the active Nibhrito bridge |
-| Boot | `app.js` | Runtime initialization |
+## Nibhrito integration
 
-## Nibhrito integration boundary
+`apps/web/src/features/scene/CarnalRouletteStage.tsx` is the host integration point. When the iframe is ready, Nibhrito sends a v2.1 initialization message containing the selected character profiles, scene phase, intensity, situation and environment. The runtime maps those profiles to its local partner slots and uses available portrait URLs as local texture references. The host also sends validated intensity updates while the scene is open.
 
-`apps/web/src/features/scene/CarnalRouletteStage.tsx` is the Nibhrito scene integration point. Nibhrito's F-11 API and React host own the persisted scene lifecycle. The embedded browser runtime currently receives a limited, validated intensity update; local action-wheel and round events, local character selections and other runtime state are not fully synchronized or persisted through Nibhrito APIs. Character profiles are not automatically loaded into the runtime's asset slots.
+The runtime can return a limited persisted event: when an action changes the mood of a mapped Nibhrito character, it sends a `character-mood-change` RPC event. The host validates the iframe window and event type, then writes the event through the active F-11 scene API. Events are rejected when the scene is not active.
 
-The intended direction is a screen-based POV presentation connected through a versioned parent/iframe adapter. Nibhrito remains authoritative for persisted scene state. Full character/context delivery, event return, narrative integration and bidirectional state restoration remain future integration work.
+### Bridge protocol
 
-## Removed VR implementation
+- Runtime → host: `carnal-roulette-ready@2.1`.
+- Host → runtime: `carnal-roulette-init@2.1` with cast and scene context.
+- Host → runtime: `scene-intensity@1` updates.
+- Runtime → host: `carnal-roulette-rpc@2.1` narrative events.
+- Host → runtime: `carnal-roulette-rpc-response@2.1`.
 
-The shipped runtime no longer includes a `VRButton`, `navigator.xr` access, `requestSession()`, renderer XR session handlers, XR controllers, tracked hands, VR entry/exit controls, or VR-labelled scene elements. The scene manager is `pov-scene.js`, the host scene object is `POVScene`, and the UI uses POV-specific identifiers. The imported upstream snapshot under `integrations/carnal-roulette/source/` is retained as provenance only; it is not shipped or loaded by this browser runtime.
+The runtime client is `js/plugin-interface.js`. It accepts RPC responses only when `event.source === window.parent`; the host similarly checks the iframe `Window` and the sandbox's opaque `null` origin. The bridge does not add `allow-same-origin` to the iframe sandbox.
+
+## Deliberate integration limits
+
+The API-backed host remains authoritative. The embedded runtime still keeps its action history, round clock, round state, interaction state and locally uploaded image/GLB assets in the browser. It does not send a full action transcript, round-state snapshots, local asset files, or dialogue output back to Nibhrito. Character mood-change events are the only runtime game-state events currently persisted by this bridge. This is not a full bidirectional session-state synchronization layer.
+
+User-selected assets are local to the browser tab; this runtime does not upload them to a remote generation service. Recording remains off unless the user separately checks the recording-consent control and explicitly starts recording.
+
+## Security and presentation
+
+- Three.js and the matching classic GLTF loader are vendored locally with the license file.
+- Script dependencies loaded by `index.html` are local; the runtime does not require a remote script CDN.
+- The iframe sandbox does not grant same-origin access or XR presentation/tracking permissions.
+- Kink/action pools fail closed unless the corresponding options are explicitly enabled.
+- The shipped scene is screen-only. WebXR APIs, immersive session requests, XR controllers and VR UI are not part of this runtime.

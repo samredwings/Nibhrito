@@ -1,45 +1,45 @@
-carnal-roulette/                              — browser-based POV simulation
-├── index.html                                — screen-first entry / iframe UI
-├── module-manifest.json                      — screen-only module metadata
-├── Plugin Manifest.json                     — screen-only plugin metadata
-├── README.md
+carnal-roulette/                              — screen-based POV simulation
+├── index.html                                — browser entry and script load order
+├── module-manifest.json                      — module capabilities and v2.1 bridge status
+├── Plugin Manifest.json                     — plugin protocol, security and limitations
+├── README.md                                 — local run and integration documentation
 ├── css/
-│   └── main.css
+│   └── main.css                              — runtime UI and POV styles
+├── vendor/
+│   ├── three.min.js                          — vendored Three.js 0.128.0
+│   ├── GLTFLoader.js                          — matching classic GLTF loader
+│   └── THREEJS-LICENSE.txt                   — Three.js license
 ├── js/
-│   ├── engine_core.js                        — ECS core
-│   ├── engine_event-bus.js                   — event bus
-│   ├── game-logic.js                         — local round / intensity state
-│   ├── asset-loader.js                       — local asset loading
-│   ├── story-asset-pipeline.js                — local scene asset setup
-│   ├── audio.js                              — audio helpers
-│   ├── systems_audio-system.js               — audio system
-│   ├── character-schema-validator.js         — character data validation
-│   ├── interaction.js                        — screen input and on-screen actions
-│   ├── systems_interaction-controller.js     — desktop first-person input
-│   ├── systems_penetration-physics.js        — scene interaction system
-│   ├── systems_penetration-targeting.js      — scene interaction system
-│   ├── systems_penetration-interaction.js    — scene interaction system
-│   ├── systems_ik-penetration.js             — scene interaction system
-│   ├── systems_narrative-tone.js             — local narrative tone
-│   ├── systems_dialogue-engine.js            — local dialogue
-│   ├── systems_action-catalog.js             — local action catalogue
-│   ├── narrative-state-machine.js            — local narrative state
-│   ├── fluid-system.js                       — visual effects
-│   ├── recorder.js                           — optional local recording
-│   ├── ui-controller.js                      — HUD and controls
-│   ├── pov-scene.js                           — screen-based first-person renderer
-│   ├── plugin-interface.js                   — legacy, not active host bridge
-│   ├── plugin-api.js                         — legacy, not active host bridge
-│   ├── taboo-roulette.js                     — preserved but not loaded
-│   └── app.js                                — bootstrap
-├── docs/
-│   ├── architecture.txt
-│   ├── data-flow.txt
-│   └── directory-structure.txt
-└── tests/
-    ├── no-vr-runtime.test.mjs                 — guards against XR code regressions
-    └── automated-test-script.js              — legacy provenance harness
+│   ├── engine_core.js                         — ECS core
+│   ├── engine_event-bus.js                    — local event bus
+│   ├── game-logic.js                          — local game and round state
+│   ├── asset-loader.js                        — local GLB and procedural mesh loading
+│   ├── audio.js                               — audio helpers
+│   ├── systems_audio-system.js                — procedural audio system
+│   ├── character-schema-validator.js          — character profile validation
+│   ├── interaction.js                         — screen interaction helpers
+│   ├── systems_interaction-controller.js      — desktop/touch first-person input
+│   ├── systems_penetration-physics.js         — local interaction physics
+│   ├── systems_penetration-targeting.js       — local interaction targeting
+│   ├── systems_penetration-interaction.js     — local interaction handling
+│   ├── systems_ik-penetration.js              — local IK helper
+│   ├── systems_narrative-tone.js              — local narrative tone
+│   ├── systems_dialogue-engine.js             — local dialogue/reaction engine
+│   ├── systems_action-catalog.js              — action catalogue
+│   ├── narrative-state-machine.js             — local narrative state
+│   ├── kink-filter.js                         — explicit opt-in action filtering
+│   ├── fluid-system.js                        — visual effects
+│   ├── recorder.js                            — optional local recording
+│   ├── ui-controller.js                       — HUD and runtime controls
+│   ├── pov-scene.js                           — screen-based Three.js renderer
+│   ├── legacy-runtime-adapter.js              — compatibility and local asset glue
+│   ├── plugin-interface.js                    — active Nibhrito v2.1 RPC client
+│   └── app.js                                 — runtime bootstrap
+└── docs/
+    ├── architecture.txt                       — component boundaries
+    ├── data-flow.txt                          — host/runtime data flow
+    └── directory-structure.txt                — this file
 
-No VR/WebXR implementation, headset entry point, XR controllers or tracked
-hands are shipped in this runtime. The imported upstream snapshot is archived
-separately under integrations/carnal-roulette/source/ for provenance only.
+Tests are maintained in apps/web/src/features/scene/ and are not shipped
+inside this public runtime directory. The legacy plugin-api.js and
+taboo-roulette.js are not loaded by index.html.

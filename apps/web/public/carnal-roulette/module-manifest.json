@@ -1,39 +1,68 @@
 {
   "moduleId": "carnal-roulette-pov",
-  "version": "3.0.1",
+  "version": "3.1.0",
   "type": "first-person-pov-simulation",
   "entry": "index.html",
   "api": {
     "version": "2.1",
-    "namespace": "carnalRoulette"
+    "client": "js/plugin-interface.js"
   },
   "capabilities": [
     "screen-based-first-person-pov",
-    "nibhrito-cast-to-local-scene-setup",
+    "nibhrito-character-cast-and-scene-context",
+    "character-portrait-texture-reference",
+    "validated-intensity-synchronization",
+    "persisted-character-mood-change-events",
     "local-character-asset-import",
-    "limited-host-state-synchronization",
     "optional-local-session-recording",
     "multi-partner-scenes"
   ],
   "dependencies": {
     "threejs": "0.128.0 (vendored)",
-    "tensorflowjs": ">=4.0.0",
+    "gltfLoader": "0.128.0 classic (vendored)",
     "parent-app": {
       "minimumApiVersion": "2.1",
-      "requiredMessages": [
-        "carnal-roulette-init@2.1",
-        "scene-intensity@1"
-      ]
-    },
-    "gltfLoader": "0.128.0 classic (vendored)"
+      "messages": {
+        "runtimeToHost": [
+          "carnal-roulette-ready@2.1",
+          "carnal-roulette-rpc@2.1"
+        ],
+        "hostToRuntime": [
+          "carnal-roulette-init@2.1",
+          "scene-intensity@1",
+          "carnal-roulette-rpc-response@2.1"
+        ]
+      }
+    }
   },
   "lifecycle": {
-    "onMount": "carnal-roulette-ready postMessage v2.1",
-    "onUnmount": "host removes the sandboxed iframe",
-    "onStateChange": "scene-intensity postMessage v1",
-    "onNarrativeEvent": "not implemented in the screen-only POV runtime"
+    "onReady": "carnal-roulette-ready postMessage v2.1",
+    "onInitialize": "host sends validated character profiles and scene context",
+    "onStateChange": "host sends scene-intensity postMessage v1",
+    "onNarrativeEvent": "runtime sends validated character-mood-change RPC events",
+    "onUnmount": "host removes the sandboxed iframe"
   },
-  "description": "Browser-based, screen-only first-person POV simulation. VR and WebXR implementation have been removed.",
+  "integrationStatus": {
+    "hostAuthority": "Nibhrito F-11 API",
+    "synchronizedToRuntime": [
+      "character-profiles",
+      "character-portrait-references",
+      "scene-phase-and-situation",
+      "scene-intensity",
+      "environment"
+    ],
+    "persistedFromRuntime": [
+      "character-mood-change-events"
+    ],
+    "notYetSynchronized": [
+      "full-action-transcript",
+      "round-clock-and-round-state",
+      "dialogue-output",
+      "local-image-and-model-file-assets"
+    ],
+    "runtimeMode": "screen-only-pov",
+    "webxr": false
+  },
   "presentation": {
     "mode": "screen-only-first-person-pov",
     "input": [
@@ -48,20 +77,11 @@
     "spatialTracking": false,
     "haptics": false
   },
-  "integrationStatus": {
-    "hostAuthority": "Nibhrito F-11 API",
-    "currentlySynchronized": [
-      "validated-intensity-v1",
-      "character-profiles",
-      "character-portrait-textures"
-    ],
-    "notYetSynchronized": [
-      "session-and-message-context",
-      "action-events",
-      "round-state",
-      "narrative-state"
-    ],
-    "webxrCodeDisabled": true,
-    "runtimeMode": "screen-only-pov"
+  "security": {
+    "iframeSandbox": "allow-scripts allow-pointer-lock allow-orientation-lock allow-downloads",
+    "allowSameOrigin": false,
+    "messageAuthentication": "window-source-identity",
+    "remoteScriptDependencies": false,
+    "localAssetLimitBytes": 52428800
   }
 }

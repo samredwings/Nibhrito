@@ -1,28 +1,40 @@
-NIBHRITO SESSION / SCENE CONTEXT
+NIBHRITO SESSION / F-11 SCENE
        |
        v
-React scene host loads API-backed session and F-11 state
+React CarnalRouletteStage host reads API-backed characters and scene state
        |
-       +--> Server persists scene lifecycle and transition history
+       +--> Sends carnal-roulette-init@2.1:
+       |      character profiles, portraits, phase, situation, environment,
+       |      intensity
        |
-       +--> Current limited bridge sends validated intensity to iframe
+       +--> Sends scene-intensity@1 updates while stage is open
        |
        v
-CARNAL ROULETTE BROWSER POV RUNTIME
+SANDBOXED CARNAL ROULETTE POV IFRAME
        |
-       +--> User selects local image references or GLB assets
-       +--> Runtime configures its local scene and game state
+       +--> Maps Nibhrito cast to local partner slots
+       +--> User may select local image / GLB files (browser-only)
+       +--> Local action wheel and round clock update local game state
        +--> Three.js renders a first-person view on the normal screen
-       +--> Mouse, touch, keyboard and on-screen controls drive interaction
-       +--> Local audio / optional local recording remain browser-side
+       +--> Local audio and separately opted-in recording stay browser-side
+       |
+       +--> On a mapped character mood change:
+              carnal-roulette-rpc@2.1
+                       |
+                       v
+              Host checks iframe Window identity, RPC ID and event type
+                       |
+                       v
+              POST /sessions/:id/intimate-scene/runtime-events
+                       |
+                       +--> Requires an existing active F-11 scene
+                       +--> Persists character-mood-change in SceneRuntimeEvent
 
-IMPORTANT CURRENT LIMITATION
-The iframe does not call Nibhrito session/message APIs directly. Its local
-character selections, action-wheel events, round state and narrative state are
-not fully sent back to the host or persisted. F-11 phase transitions and
-history remain API-owned outside the iframe; intensity is the only currently
-synchronized runtime value. A fuller versioned bridge is planned.
+CURRENT LIMITS
+The runtime does not persist full action history, round clock/state,
+dialogue output or local asset files. The bridge does not send a full session
+message transcript and does not restore game state after iframe reload. The
+F-11 host remains authoritative for scene phase, intensity and transitions.
 
-There is no VR mode in the shipped POV runtime. WebXR APIs, immersive session
-requests, XR controller/hand tracking and VR UI have been removed. The imported
-upstream source archive is kept separately for provenance and is not loaded.
+There is no VR mode in the shipped runtime. WebXR APIs, immersive session
+requests, XR controller/hand tracking and VR UI have been removed.

@@ -1,69 +1,76 @@
 {
   "id": "carnal-roulette-pov",
   "name": "Carnal Roulette POV",
-  "version": "2.0.0",
-  "description": "Screen-based first-person POV simulation. No VR or WebXR support.",
+  "version": "3.1.0",
+  "description": "Screen-based first-person POV simulation with a versioned Nibhrito host bridge. No VR or WebXR support.",
   "type": "experience-plugin",
   "api": {
-    "version": "1.0",
+    "version": "2.1",
     "protocol": "postMessage",
-    "events": {
-      "receives": [
-        "carnal:characters:assign",
-        "carnal:asset:provide",
-        "carnal:storyline:context",
-        "carnal:characters:modify",
-        "carnal:state:request",
-        "carnal:permission:grant",
-        "carnal:config:override",
-        "carnal:terminate"
+    "runtimeClient": "js/plugin-interface.js",
+    "messages": {
+      "runtimeToHost": [
+        "carnal-roulette-ready@2.1",
+        "carnal-roulette-rpc@2.1"
       ],
-      "sends": [
-        "carnal:ready",
-        "carnal:asset:request",
-        "carnal:state:update",
-        "carnal:recording:complete",
-        "carnal:interaction:event",
-        "carnal:error"
+      "hostToRuntime": [
+        "carnal-roulette-init@2.1",
+        "scene-intensity@1",
+        "carnal-roulette-rpc-response@2.1"
+      ],
+      "rpcMethods": [
+        "getCharacter",
+        "getSceneContext",
+        "getCharacterMedia",
+        "triggerNarrativeEvent"
+      ],
+      "persistedRuntimeEvents": [
+        "character-mood-change"
       ]
     }
   },
   "capabilities": [
-    "asset-pipeline",
-    "session-recording",
-    "procedural-audio",
-    "character-customization",
-    "procedural-body-generation",
-    "screen-based-pov"
+    "screen-based-pov",
+    "nibhrito-character-cast",
+    "character-portrait-references",
+    "validated-intensity-sync",
+    "persisted-character-mood-change-events",
+    "local-character-asset-import",
+    "optional-local-recording"
   ],
   "sandbox": {
     "iframe": true,
-    "required-permissions": [
-      "load-character-assets",
-      "record-session"
-    ]
+    "allowSameOrigin": false,
+    "permissions": [
+      "scripts",
+      "pointer-lock",
+      "orientation-lock",
+      "downloads",
+      "fullscreen"
+    ],
+    "recording": "requires separate participant opt-in"
   },
-  "requirements": {
-    "browser": "Chrome 90+ / Firefox 90+ / Edge 90+",
-    "threejs": "r128+",
-    "assets": {
-      "min-face-image": "512x512px",
-      "recommended-model": "GLB format, <50MB",
-      "face-landmarks": "468-point MediaPipe compatible"
-    }
-  },
-  "performance": {
-    "target-fps": "60fps (standard browser display)",
-    "max-polygons": "15000 per character",
-    "max-texture-size": "2048x2048",
-    "recommended-gpu": "Adreno 650 / Apple A13 / GTX 1060+"
+  "dependencies": {
+    "threejs": "0.128.0 vendored",
+    "gltfLoader": "0.128.0 vendored classic",
+    "remoteScriptDependencies": false
   },
   "security": {
-    "origin-validation": true,
-    "sandboxed-iframe": true,
-    "asset-source-validation": true,
-    "no-eval": true,
-    "content-security-policy": "script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net"
+    "messageAuthentication": "strict Window source identity checks; opaque iframe origin is not trusted",
+    "assetSourceValidation": true,
+    "noEval": true,
+    "webxr": false
   },
-  "pluginId": "carnal-roulette-pov"
+  "integrationLimits": {
+    "persisted": [
+      "scene-lifecycle-and-transitions-via-host",
+      "mapped-character-mood-change-events"
+    ],
+    "localOnly": [
+      "action-history",
+      "round-clock-and-round-state",
+      "local-asset-files",
+      "dialogue-output"
+    ]
+  }
 }

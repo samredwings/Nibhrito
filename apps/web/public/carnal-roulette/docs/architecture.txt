@@ -1,32 +1,40 @@
 NIBHRITO APP (AUTHORITATIVE HOST)
         |
-        +-- Character profiles (API)
-        +-- Sessions and messages (API)
-        +-- Scene phase, intensity and transition history (F-11 API)
-        +-- React scene host: CarnalRouletteStage.tsx
+        +-- Character profiles, sessions and messages (API)
+        +-- F-11 scene phase, intensity and transition history (API)
+        +-- React host: CarnalRouletteStage.tsx
                  |
-                 | validated, versioned postMessage bridge
-                 | profile/context handshake and intensity synchronization
+                 | v2.1 postMessage handshake and RPC
+                 | character profiles + scene context + intensity
+                 | host validates iframe Window identity and event type
                  v
 +------------------------------------------------+
-| CARNAL ROULETTE BROWSER POV RUNTIME            |
+| CARNAL ROULETTE SCREEN-BASED POV RUNTIME       |
 |                                                |
-| Local asset slots / GLB and image references   |
-| Local game and action state                    |
-| Local dialogue/audio and visual scene systems  |
-| First-person scene rendered to normal screen  |
-| Standard mouse / touch / keyboard input        |
+| Local partner slots and local asset selection |
+| Local action wheel, round clock and game state |
+| Three.js first-person view on normal display   |
+| Mouse / touch / keyboard / on-screen controls  |
+| Local audio and separately opted-in recording |
 +------------------------------------------------+
+                 |
+                 | character-mood-change RPC only
+                 v
+        Nibhrito F-11 runtime-event API
+        (requires an active scene)
 
-PRODUCT BOUNDARY
-- This is a screen-based POV simulation. No VR mode is shipped.
-- WebXR APIs, immersive session requests, XR controller/hand tracking code,
-  VR-specific controls and VR-labelled scene UI have been removed.
-- Nibhrito owns persisted characters, sessions, messages and F-11 scene lifecycle.
-- Age eligibility and scene-consent safeguards are disabled and tracked in
-  docs/PARKING_LOT.md; the scene lifecycle does not enforce them.
-- The embedded runtime keeps round and asset state locally. The host now sends
-  character profiles and scene context and syncs intensity; round state and
-  local character assets are not yet persisted to the API.
-- The original upstream source archive is retained separately for provenance;
-  it is not loaded by or included in the shipped POV runtime.
+PRODUCT AND DATA BOUNDARY
+- This is a screen-based POV simulation. No VR or WebXR implementation ships.
+- Three.js and GLTFLoader are vendored; there are no runtime CDN script loads.
+- The iframe sandbox does not grant allow-same-origin.
+- Host/runtime messages are checked by Window source identity. The host checks
+  the opaque iframe origin and exact contentWindow; the runtime checks
+  event.source === window.parent.
+- Host sends cast profiles, portrait references, scene phase, situation,
+  environment and intensity to the runtime.
+- Runtime character mood changes can be persisted as scene runtime events.
+  Other action events, round state, dialogue output and local files remain local.
+- F-11 lifecycle and transitions remain API-owned by Nibhrito.
+- Age eligibility and scene-consent safeguards are not implemented in the
+  scene lifecycle; their status is documented in docs/PARKING_LOT.md.
+- The upstream source archive is retained separately for provenance only.
