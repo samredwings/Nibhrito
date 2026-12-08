@@ -150,25 +150,6 @@ const GameLogic = {
       pool = pools[chosen] || [];
     }
     if (!pool.length) return null;
-    } else {
-      // Kink/anal categories enter the roulette only after their matching
-      // preference was explicitly enabled; otherwise choose a vanilla pool.
-      const weights = [
-        { cat: 'oral', weight: 30 },
-        { cat: 'vaginal', weight: 30 },
-        ...(enabledKinks.includes('anal') ? [{ cat: 'anal', weight: 20 + Math.floor(this.current.intensity / 5) }] : []),
-        ...(kinkPool.length ? [{ cat: 'kink', weight: 10 + Math.floor(this.current.intensity / 3) }] : []),
-      ];
-      const totalWeight = weights.reduce((sum, item) => sum + item.weight, 0);
-      let roll = Math.random() * totalWeight;
-      let chosen = weights[0].cat;
-      for (const item of weights) {
-        roll -= item.weight;
-        if (roll <= 0) { chosen = item.cat; break; }
-      }
-      pool = chosen === 'kink' ? kinkPool : this.acts[chosen];
-    }
-    if (!pool.length) return null;
     const act = pool[Math.floor(Math.random() * pool.length)];
     this.current.act = act;
     this.emit('act-rolled', { act, category });

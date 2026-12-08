@@ -32,6 +32,7 @@ const POVScene = {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.outputEncoding = THREE.sRGBEncoding;
     this.renderer.toneMappingExposure = 1.2;
     container.appendChild(this.renderer.domElement);
     this.renderer.domElement.tabIndex = 0;

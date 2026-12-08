@@ -16,7 +16,7 @@
     "multi-partner-scenes"
   ],
   "dependencies": {
-    "threejs": ">=0.160.0",
+    "threejs": "0.128.0 (vendored)",
     "tensorflowjs": ">=4.0.0",
     "parent-app": {
       "minimumApiVersion": "2.0",
@@ -27,7 +27,8 @@
         "scene.trigger",
         "assets.getCharacterMedia"
       ]
-    }
+    },
+    "gltfLoader": "0.128.0 classic (vendored)"
   },
   "lifecycle": {
     "onMount": "carnalRoulette.module.mount",
@@ -53,10 +54,11 @@
   "integrationStatus": {
     "hostAuthority": "Nibhrito F-11 API",
     "currentlySynchronized": [
-      "validated-intensity-v1"
+      "validated-intensity-v1",
+      "character-profiles",
+      "character-portrait-textures"
     ],
     "notYetSynchronized": [
-      "character-profiles",
       "session-and-message-context",
       "action-events",
       "round-state",
