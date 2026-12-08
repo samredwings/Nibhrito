@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { Capacitor } from '@capacitor/core'
 import ApiConnectionForm from '../components/network/ApiConnectionForm'
 import ProviderSettings from '../components/providers/ProviderSettings'
@@ -63,7 +64,7 @@ export default function HomePage() {
 
   return (
     <main className="shell">
-      <header className="topbar"><a className="brand" href="/">Nibhrito</a><nav className="workspace-nav" aria-label="Workspace"><a className="character-create-link" href="/characters/">Character library</a><a className="character-create-link" href={corpusHref}>Bengali Corpus</a><a className="character-create-link" href="/characters/new/">＋ Create character</a><span className="local-label">Private · local-first</span></nav></header>
+      <header className="topbar"><Link className="brand" href="/">Nibhrito</Link><nav className="workspace-nav" aria-label="Workspace"><a className="character-create-link" href="/characters/">Character library</a><a className="character-create-link" href={corpusHref}>Bengali Corpus</a><a className="character-create-link" href="/characters/new/">＋ Create character</a><span className="local-label">Private · local-first</span></nav></header>
       <section className="hero">
         <p className="eyebrow">YOUR STORIES, CONTINUED</p>
         <h1>Every story has a place to return to.</h1>
