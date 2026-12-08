@@ -58,6 +58,37 @@ describe('API routes', () => {
     }
   })
 
+  it('keeps message reads scoped to their owning session', async () => {
+    const sessionIds: string[] = []
+    try {
+      const firstSession = await prisma.session.create({
+        data: { title: 'Scoped messages A', mode: 'CHARACTER_FIRST' },
+      })
+      sessionIds.push(firstSession.id)
+      const secondSession = await prisma.session.create({
+        data: { title: 'Scoped messages B', mode: 'CHARACTER_FIRST' },
+      })
+      sessionIds.push(secondSession.id)
+
+      await prisma.message.create({
+        data: { sessionId: firstSession.id, role: 'USER', content: 'Only session A can see this.' },
+      })
+      await prisma.message.create({
+        data: { sessionId: secondSession.id, role: 'USER', content: 'Only session B can see this.' },
+      })
+
+      const unscoped = await request(app).get('/api/messages')
+      expect(unscoped.status).toBe(404)
+
+      const scoped = await request(app).get(`/api/sessions/${firstSession.id}/messages`)
+      expect(scoped.status).toBe(200)
+      expect(scoped.body.data.map((message: { content: string }) => message.content))
+        .toEqual(['Only session A can see this.'])
+    } finally {
+      await prisma.session.deleteMany({ where: { id: { in: sessionIds } } })
+    }
+  })
+
   it('returns health payload', async () => {
     const response = await request(app).get('/health')
     expect(response.status).toBe(200)
