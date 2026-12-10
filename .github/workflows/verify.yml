@@ -41,5 +41,5 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm build
       - run: pnpm test
-      - name: Verify database-backed API loop directly
-        run: pnpm --filter @nibhrito/api test
+      - name: Verify database-backed API routes directly
+        run: pnpm --filter @nibhrito/api exec vitest run src/__tests__/routes.test.ts
