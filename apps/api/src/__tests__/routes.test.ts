@@ -757,6 +757,7 @@ describe('API routes', () => {
         notes: 'source profile',
       })
       expect(restoredProfile?.id).not.toBe(sourceProfile.id)
+      if (restoredProfile) visualProfileIds.push(restoredProfile.id)
       expect(await prisma.visualProfile.findUnique({ where: { id: collidingProfile.id } }))
         .toMatchObject({ characterId: collisionCharacter.id, notes: 'preserve id-collision profile' })
 
@@ -765,6 +766,7 @@ describe('API routes', () => {
       })
       expect(restoredParticipant).toMatchObject({ displayName: 'Backup participant' })
       expect(restoredParticipant?.id).not.toBe(sourceParticipant.id)
+      if (restoredParticipant) participantIds.push(restoredParticipant.id)
       expect(await prisma.sessionParticipant.findUnique({ where: { id: collidingParticipant.id } }))
         .toMatchObject({
           sessionId: collisionSession.id,
@@ -786,6 +788,7 @@ describe('API routes', () => {
         situation: 'Backup-only scene',
       })
       expect(restoredSceneState?.id).not.toBe(sourceSceneState.id)
+      if (restoredSceneState) sceneStateIds.push(restoredSceneState.id)
       expect(await prisma.sceneState.findUnique({ where: { id: collidingSceneState.id } }))
         .toMatchObject({ sessionId: collisionSession.id, phase: 'COLLISION' })
       expect(await prisma.sceneTransition.findUnique({ where: { id: sourceTransition.id } }))
@@ -798,6 +801,7 @@ describe('API routes', () => {
       })
       expect(restoredProvider).toMatchObject({ adapter: 'ollama', model: 'backup-model' })
       expect(restoredProvider?.id).not.toBe(sourceProvider.id)
+      if (restoredProvider) providerIds.push(restoredProvider.id)
       expect(await prisma.providerConfig.findUnique({ where: { id: collidingProvider.id } }))
         .toMatchObject({ name: `${suffix} unrelated provider`, model: 'preserve' })
     } finally {
