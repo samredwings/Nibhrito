@@ -591,4 +591,227 @@ describe('API routes', () => {
     }
   })
 
+
+  it('allocates fresh IDs when backup primary keys collide without a natural-key match', async () => {
+    const suffix = `backup-id-collision-${Date.now()}-${Math.random().toString(36).slice(2)}`
+    const characterIds: string[] = []
+    const sessionIds: string[] = []
+    const visualProfileIds: string[] = []
+    const participantIds: string[] = []
+    const messageIds: string[] = []
+    const sceneStateIds: string[] = []
+    const providerIds: string[] = []
+
+    try {
+      const sourceCharacter = await prisma.character.create({ data: { name: `${suffix} source` } })
+      characterIds.push(sourceCharacter.id)
+      const sourceSession = await prisma.session.create({
+        data: { title: `${suffix} source session`, mode: 'ROLEPLAY', userCharacterId: sourceCharacter.id },
+      })
+      sessionIds.push(sourceSession.id)
+      const sourceProfile = await prisma.visualProfile.create({
+        data: {
+          characterId: sourceCharacter.id,
+          referenceUrl: 'backup://only-source',
+          notes: 'source profile',
+        },
+      })
+      visualProfileIds.push(sourceProfile.id)
+      const sourceParticipant = await prisma.sessionParticipant.create({
+        data: {
+          sessionId: sourceSession.id,
+          characterId: sourceCharacter.id,
+          displayName: 'Backup participant',
+        },
+      })
+      participantIds.push(sourceParticipant.id)
+      const sourceMessage = await prisma.message.create({
+        data: {
+          sessionId: sourceSession.id,
+          participantId: sourceParticipant.id,
+          role: 'assistant',
+          content: 'Message that must point to the newly allocated participant',
+        },
+      })
+      messageIds.push(sourceMessage.id)
+      const sourceSceneState = await prisma.sceneState.create({
+        data: {
+          sessionId: sourceSession.id,
+          phase: 'BUILD',
+          intensity: 8,
+          situation: 'Backup-only scene',
+        },
+      })
+      sceneStateIds.push(sourceSceneState.id)
+      const sourceTransition = await prisma.sceneTransition.create({
+        data: {
+          sceneStateId: sourceSceneState.id,
+          action: 'id-collision-check',
+          fromPhase: 'INTRO',
+          toPhase: 'BUILD',
+          intensity: 8,
+        },
+      })
+      const sourceRuntimeEvent = await prisma.sceneRuntimeEvent.create({
+        data: {
+          sceneStateId: sourceSceneState.id,
+          eventType: 'id-collision-check',
+          data: { origin: 'backup', ok: true },
+        },
+      })
+      const sourceProvider = await prisma.providerConfig.create({
+        data: {
+          name: `${suffix} provider`,
+          adapter: 'ollama',
+          model: 'backup-model',
+        },
+      })
+      providerIds.push(sourceProvider.id)
+
+      const bundle = {
+        version: '3.0.0',
+        data: {
+          characters: [sourceCharacter],
+          sessions: [sourceSession],
+          visualProfiles: [sourceProfile],
+          participants: [sourceParticipant],
+          messages: [sourceMessage],
+          sceneStates: [sourceSceneState],
+          sceneTransitions: [sourceTransition],
+          sceneRuntimeEvents: [sourceRuntimeEvent],
+          providers: [sourceProvider],
+        },
+      }
+
+      // Remove dependent source rows, retaining only the parent character and
+      // session. No destination natural-key matches will exist for the import.
+      await prisma.sceneTransition.deleteMany({ where: { id: sourceTransition.id } })
+      await prisma.sceneRuntimeEvent.deleteMany({ where: { id: sourceRuntimeEvent.id } })
+      await prisma.message.deleteMany({ where: { id: sourceMessage.id } })
+      await prisma.sessionParticipant.deleteMany({ where: { id: sourceParticipant.id } })
+      await prisma.visualProfile.deleteMany({ where: { id: sourceProfile.id } })
+      await prisma.sceneState.deleteMany({ where: { id: sourceSceneState.id } })
+      await prisma.providerConfig.deleteMany({ where: { id: sourceProvider.id } })
+
+      const collisionCharacter = await prisma.character.create({ data: { name: `${suffix} unrelated` } })
+      characterIds.push(collisionCharacter.id)
+      const collisionSession = await prisma.session.create({
+        data: { title: `${suffix} unrelated session`, mode: 'ROLEPLAY', userCharacterId: collisionCharacter.id },
+      })
+      sessionIds.push(collisionSession.id)
+
+      const collidingProfile = await prisma.visualProfile.create({
+        data: {
+          id: sourceProfile.id,
+          characterId: collisionCharacter.id,
+          notes: 'preserve id-collision profile',
+        },
+      })
+      visualProfileIds.push(collidingProfile.id)
+      const collidingParticipant = await prisma.sessionParticipant.create({
+        data: {
+          id: sourceParticipant.id,
+          sessionId: collisionSession.id,
+          characterId: collisionCharacter.id,
+          displayName: 'preserve id-collision participant',
+        },
+      })
+      participantIds.push(collidingParticipant.id)
+      const collidingSceneState = await prisma.sceneState.create({
+        data: {
+          id: sourceSceneState.id,
+          sessionId: collisionSession.id,
+          phase: 'COLLISION',
+          situation: 'preserve id-collision scene',
+        },
+      })
+      sceneStateIds.push(collidingSceneState.id)
+      const collidingProvider = await prisma.providerConfig.create({
+        data: {
+          id: sourceProvider.id,
+          name: `${suffix} unrelated provider`,
+          adapter: 'ollama',
+          model: 'preserve',
+        },
+      })
+      providerIds.push(collidingProvider.id)
+      const collisionMessage = await prisma.message.create({
+        data: {
+          sessionId: collisionSession.id,
+          participantId: collidingParticipant.id,
+          role: 'assistant',
+          content: 'Existing destination message must keep its participant',
+        },
+      })
+      messageIds.push(collisionMessage.id)
+
+      const restored = await request(app).post('/api/backup/import').send(bundle)
+      expect(restored.status).toBe(200)
+      expect(restored.body.data.restored).toBe(true)
+
+      const restoredProfile = await prisma.visualProfile.findUnique({
+        where: { characterId: sourceCharacter.id },
+      })
+      expect(restoredProfile).toMatchObject({
+        referenceUrl: 'backup://only-source',
+        notes: 'source profile',
+      })
+      expect(restoredProfile?.id).not.toBe(sourceProfile.id)
+      expect(await prisma.visualProfile.findUnique({ where: { id: collidingProfile.id } }))
+        .toMatchObject({ characterId: collisionCharacter.id, notes: 'preserve id-collision profile' })
+
+      const restoredParticipant = await prisma.sessionParticipant.findUnique({
+        where: { sessionId_characterId: { sessionId: sourceSession.id, characterId: sourceCharacter.id } },
+      })
+      expect(restoredParticipant).toMatchObject({ displayName: 'Backup participant' })
+      expect(restoredParticipant?.id).not.toBe(sourceParticipant.id)
+      expect(await prisma.sessionParticipant.findUnique({ where: { id: collidingParticipant.id } }))
+        .toMatchObject({
+          sessionId: collisionSession.id,
+          characterId: collisionCharacter.id,
+          displayName: 'preserve id-collision participant',
+        })
+
+      expect(await prisma.message.findUnique({ where: { id: sourceMessage.id } }))
+        .toMatchObject({ participantId: restoredParticipant?.id })
+      expect(await prisma.message.findUnique({ where: { id: collisionMessage.id } }))
+        .toMatchObject({ participantId: collidingParticipant.id })
+
+      const restoredSceneState = await prisma.sceneState.findUnique({
+        where: { sessionId: sourceSession.id },
+      })
+      expect(restoredSceneState).toMatchObject({
+        phase: 'BUILD',
+        intensity: 8,
+        situation: 'Backup-only scene',
+      })
+      expect(restoredSceneState?.id).not.toBe(sourceSceneState.id)
+      expect(await prisma.sceneState.findUnique({ where: { id: collidingSceneState.id } }))
+        .toMatchObject({ sessionId: collisionSession.id, phase: 'COLLISION' })
+      expect(await prisma.sceneTransition.findUnique({ where: { id: sourceTransition.id } }))
+        .toMatchObject({ sceneStateId: restoredSceneState?.id, action: 'id-collision-check' })
+      expect(await prisma.sceneRuntimeEvent.findUnique({ where: { id: sourceRuntimeEvent.id } }))
+        .toMatchObject({ sceneStateId: restoredSceneState?.id, eventType: 'id-collision-check' })
+
+      const restoredProvider = await prisma.providerConfig.findUnique({
+        where: { name: sourceProvider.name },
+      })
+      expect(restoredProvider).toMatchObject({ adapter: 'ollama', model: 'backup-model' })
+      expect(restoredProvider?.id).not.toBe(sourceProvider.id)
+      expect(await prisma.providerConfig.findUnique({ where: { id: collidingProvider.id } }))
+        .toMatchObject({ name: `${suffix} unrelated provider`, model: 'preserve' })
+    } finally {
+      const unique = (ids: string[]) => [...new Set(ids)]
+      await prisma.sceneRuntimeEvent.deleteMany({ where: { sceneStateId: { in: unique(sceneStateIds) } } })
+      await prisma.sceneTransition.deleteMany({ where: { sceneStateId: { in: unique(sceneStateIds) } } })
+      await prisma.message.deleteMany({ where: { id: { in: unique(messageIds) } } })
+      await prisma.sessionParticipant.deleteMany({ where: { id: { in: unique(participantIds) } } })
+      await prisma.sceneState.deleteMany({ where: { id: { in: unique(sceneStateIds) } } })
+      await prisma.visualProfile.deleteMany({ where: { id: { in: unique(visualProfileIds) } } })
+      await prisma.providerConfig.deleteMany({ where: { id: { in: unique(providerIds) } } })
+      await prisma.session.deleteMany({ where: { id: { in: unique(sessionIds) } } })
+      await prisma.character.deleteMany({ where: { id: { in: unique(characterIds) } } })
+    }
+  })
+
 })
