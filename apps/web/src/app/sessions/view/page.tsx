@@ -106,6 +106,7 @@ function Conversation({ sessionId }: { sessionId: string }) {
   const [session, setSession] = useState<SessionSummary | null>(null)
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [draft, setDraft] = useState('')
+  const [allowExternalProcessing, setAllowExternalProcessing] = useState(false)
   const [streaming, setStreaming] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -182,17 +183,20 @@ function Conversation({ sessionId }: { sessionId: string }) {
         receivedDone = true
         setMessages((previous) => [...previous.filter((message) => message.id !== optimisticId), payload.userMessage, payload.assistantMessage])
         setStreaming('')
+        setAllowExternalProcessing(false)
         setBusy(false)
       },
       onError(failure) {
+        setDraft(content)
+        setAllowExternalProcessing(false)
         setError(failure.message)
         setStreaming('')
         setBusy(false)
         void load()
       },
-    }, corpusChunks)
+    }, corpusChunks, allowExternalProcessing)
     if (!receivedDone) setBusy(false)
-  }, [busy, draft, load, sessionId])
+  }, [allowExternalProcessing, busy, draft, load, sessionId])
 
   async function updateScene(action: () => Promise<IntimateScenePayload>) {
     if (sceneBusy) return
@@ -260,7 +264,7 @@ function Conversation({ sessionId }: { sessionId: string }) {
         </ol>
       </div>
       {error ? <p className="chat-error chat-send-error" role="alert">{error}</p> : null}
-      <footer className="chat-composer-wrap"><form className="chat-composer" onSubmit={(event) => { event.preventDefault(); void send() }}><textarea value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={onComposerKeyDown} rows={1} placeholder="Write the next beat…" aria-label="Message" disabled={busy} /><button type="submit" disabled={busy || !draft.trim()} aria-label="Send message">{busy ? <span className="chat-button-spinner" /> : '↑'}</button></form><p className="chat-composer-hint">ENTER TO SEND · SHIFT + ENTER FOR A NEW LINE</p></footer>
+      <footer className="chat-composer-wrap"><label className="chat-external-consent"><input type="checkbox" checked={allowExternalProcessing} disabled={busy} onChange={(event) => setAllowExternalProcessing(event.target.checked)} /><span>Allow this message and relevant conversation context to be sent to a cloud AI provider outside this device. Off by default; configured local providers do not need this.</span></label><form className="chat-composer" onSubmit={(event) => { event.preventDefault(); void send() }}><textarea value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={onComposerKeyDown} rows={1} placeholder="Write the next beat…" aria-label="Message" disabled={busy} /><button type="submit" disabled={busy || !draft.trim()} aria-label="Send message">{busy ? <span className="chat-button-spinner" /> : '↑'}</button></form><p className="chat-composer-hint">ENTER TO SEND · SHIFT + ENTER FOR A NEW LINE</p></footer>
     </main>
   )
 }
