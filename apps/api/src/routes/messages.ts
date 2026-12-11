@@ -8,6 +8,7 @@ import { SendMessageSchema } from '@nibhrito/contracts'
 import type { ScenePhase, SceneState } from '@nibhrito/contracts'
 import { ZodError } from 'zod'
 import { openSse, type SseChannel } from '../lib/sse'
+import { requiresExternalProcessingConsent } from '../lib/external-processing-consent'
 
 const router = asyncRouter({ mergeParams: true })
 const SSE_HEARTBEAT_MS = 15_000
@@ -102,8 +103,8 @@ router.post('/', async (req, res) => {
 
     const character = targetParticipant.character
     const providerResolution = await resolveProvider(input.providerId)
-    if (providerResolution.dataLeftDevice && input.allowExternalProcessing === false) {
-      res.status(428).json({ error: 'EXTERNAL_PROCESSING_CONFIRMATION_REQUIRED', message: 'Confirm that this message may be sent to the configured cloud AI provider, or select a local provider.' })
+    if (requiresExternalProcessingConsent(providerResolution.dataLeftDevice, input.allowExternalProcessing)) {
+      res.status(428).json({ error: 'EXTERNAL_PROCESSING_CONFIRMATION_REQUIRED', message: 'This provider sends your message and conversation context outside this device. Enable cloud-processing consent to continue, or use a configured local provider.' })
       return
     }
     const provider = providerResolution.provider
