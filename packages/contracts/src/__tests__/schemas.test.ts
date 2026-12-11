@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { SendMessageInput } from '../types/message'
 import type { SendMessagePayload as MessagePayload } from '../schemas/message'
 import type { SendMessagePayload as ChatPayload } from '../schemas/chat'
 import { SendMessageSchema } from '../schemas/message'
@@ -33,6 +34,19 @@ describe('contract schemas', () => {
       allowExternalProcessing: false,
       intensity: 5,
     })
+  })
+
+  it('exposes provider, consent and corpus fields on the typed message input', () => {
+    const message: SendMessageInput = {
+      sessionId: characterId,
+      content: 'Continue the scene.',
+      providerId: characterId,
+      allowExternalProcessing: false,
+      corpusChunks: [{ id: 'local-term', content: 'বৃষ্টি: rain' }],
+    }
+
+    expect(message.allowExternalProcessing).toBe(false)
+    expect(message.corpusChunks?.[0].id).toBe('local-term')
   })
 
   it('enforces the shared imported-story character limit at the API boundary', () => {
