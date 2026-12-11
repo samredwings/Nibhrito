@@ -1,4 +1,5 @@
 import type { AppErrorCode, MessageRole, ReplyMeta } from './chat'
+import type { CorpusChunk } from './corpus'
 
 export interface Message {
   id: string
@@ -15,8 +16,11 @@ export interface Message {
 export interface SendMessageInput {
   sessionId: string
   participantId?: string
+  providerId?: string
+  allowExternalProcessing?: boolean
   content: string
   intensity?: number
+  corpusChunks?: Array<Pick<CorpusChunk, 'id' | 'content'>>
 }
 
 export interface SendMessageResult {
