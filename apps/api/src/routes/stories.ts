@@ -1,6 +1,7 @@
 import { asyncRouter } from '../lib/async-router'
 import { StoryCastPreviewSchema } from '@nibhrito/contracts'
 import { resolveProvider } from '../lib/providers'
+import { requiresExternalProcessingConsent } from '../lib/external-processing-consent'
 import { buildDevelopmentStoryCast, buildStoryCastExtractionInput, parseStoryCastResponse } from '../lib/story-cast'
 
 const router = asyncRouter()
@@ -14,10 +15,10 @@ router.post('/cast', async (req, res) => {
   }
 
   const resolution = await resolveProvider()
-  if (input.data.mode === 'IMPORT' && resolution.dataLeftDevice && !input.data.allowExternalProcessing) {
+  if (requiresExternalProcessingConsent(resolution.dataLeftDevice, input.data.allowExternalProcessing)) {
     res.status(428).json({
       error: 'EXTERNAL_PROCESSING_CONFIRMATION_REQUIRED',
-      message: 'Confirm that imported story text may be sent to the configured cloud AI provider, or select a local provider.',
+      message: 'This story content would be processed outside this device. Allow cloud processing to continue, or use a configured local provider.',
     })
     return
   }
