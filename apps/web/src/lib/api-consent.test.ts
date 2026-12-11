@@ -37,7 +37,7 @@ describe('chat external processing consent', () => {
   })
 
   it('sends true only when the caller explicitly grants cloud consent', async () => {
-    const fetchMock = vi.fn(async () =>
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
       new Response(JSON.stringify({
         error: 'EXTERNAL_PROCESSING_CONFIRMATION_REQUIRED',
         message: 'Cloud processing requires consent.',
