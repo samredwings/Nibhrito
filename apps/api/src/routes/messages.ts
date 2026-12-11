@@ -104,7 +104,7 @@ router.post('/', async (req, res) => {
     const character = targetParticipant.character
     const providerResolution = await resolveProvider(input.providerId)
     if (requiresExternalProcessingConsent(providerResolution.dataLeftDevice, input.allowExternalProcessing)) {
-      res.status(428).json({ error: 'EXTERNAL_PROCESSING_CONFIRMATION_REQUIRED', message: 'This provider sends your message and conversation context outside this device. Enable cloud-processing consent to continue, or use a configured local provider.' })
+      res.status(428).json({ error: 'EXTERNAL_PROCESSING_CONFIRMATION_REQUIRED', message: 'This provider sends your message and conversation context outside this device. Enable off-device processing consent to continue, or use a configured on-device provider.' })
       return
     }
     const provider = providerResolution.provider
