@@ -67,6 +67,54 @@ describe('API routes', () => {
     }
   })
 
+  it('allows one-time LAN PIN setup and then protects API data behind the configured PIN', async () => {
+    const previousNodeEnv = process.env.NODE_ENV
+    const previousPinEnforcement = process.env.NIBHRITO_REQUIRE_LOCAL_PIN
+    const previousDevBypass = process.env.NIBHRITO_ALLOW_UNAUTHENTICATED_DEV
+    await prisma.localProfile.deleteMany()
+
+    process.env.NODE_ENV = 'production'
+    process.env.NIBHRITO_REQUIRE_LOCAL_PIN = 'true'
+    delete process.env.NIBHRITO_ALLOW_UNAUTHENTICATED_DEV
+
+    try {
+      const protectedApp = createApp()
+      const status = await request(protectedApp).get('/api/auth/status').expect(200)
+      expect(status.body.data).toMatchObject({ configured: false, required: true })
+
+      const setup = await request(protectedApp)
+        .post('/api/profile/setup')
+        .send({ pin: '482951', name: 'LAN test profile' })
+        .expect(201)
+      expect(setup.body.data).toMatchObject({ name: 'LAN test profile' })
+
+      await request(protectedApp).get('/api/characters').expect(401)
+      await request(protectedApp)
+        .get('/api/characters')
+        .set('X-Local-PIN', '000000')
+        .expect(403)
+
+      const authorized = await request(protectedApp)
+        .get('/api/characters')
+        .set('X-Local-PIN', '482951')
+        .expect(200)
+      expect(Array.isArray(authorized.body.data)).toBe(true)
+
+      await request(protectedApp)
+        .post('/api/profile/setup')
+        .send({ pin: '111111' })
+        .expect(409)
+    } finally {
+      await prisma.localProfile.deleteMany()
+      if (previousNodeEnv === undefined) delete process.env.NODE_ENV
+      else process.env.NODE_ENV = previousNodeEnv
+      if (previousPinEnforcement === undefined) delete process.env.NIBHRITO_REQUIRE_LOCAL_PIN
+      else process.env.NIBHRITO_REQUIRE_LOCAL_PIN = previousPinEnforcement
+      if (previousDevBypass === undefined) delete process.env.NIBHRITO_ALLOW_UNAUTHENTICATED_DEV
+      else process.env.NIBHRITO_ALLOW_UNAUTHENTICATED_DEV = previousDevBypass
+    }
+  })
+
   it('keeps message reads scoped to their owning session', async () => {
     const sessionIds: string[] = []
     try {
