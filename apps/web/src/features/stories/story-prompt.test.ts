@@ -58,8 +58,18 @@ describe('story prompts', () => {
     expect(prompt).toContain('do not restart')
   })
 
-  it('rejects empty imported stories and source text beyond the supported limit', () => {
+  it('accepts the shared API story limit and rejects text beyond it', () => {
     expect(() => buildImportedStoryPrompt({ title: 'Empty', importedText: '  ', characters: cast })).toThrow(/story text/i)
-    expect(() => buildImportedStoryPrompt({ title: 'Too long', importedText: 'x'.repeat(MAX_STORY_SOURCE_CHARACTERS + 1), characters: cast })).toThrow(/17,000/)
+    expect(() => buildImportedStoryPrompt({
+      title: 'At the limit',
+      importedText: 'x'.repeat(MAX_STORY_SOURCE_CHARACTERS),
+      characters: cast,
+    })).not.toThrow()
+    expect(() => buildImportedStoryPrompt({
+      title: 'Too long',
+      importedText: 'x'.repeat(MAX_STORY_SOURCE_CHARACTERS + 1),
+      characters: cast,
+    })).toThrow(/8,000/)
+    expect(MAX_STORY_SOURCE_CHARACTERS).toBe(8_000)
   })
 })
