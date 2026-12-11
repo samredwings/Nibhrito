@@ -115,6 +115,32 @@ describe('API routes', () => {
     }
   })
 
+  it('serializes simultaneous first-run PIN setup so exactly one profile wins', async () => {
+    const previousNodeEnv = process.env.NODE_ENV
+    const previousPinEnforcement = process.env.NIBHRITO_REQUIRE_LOCAL_PIN
+    await prisma.localProfile.deleteMany()
+
+    process.env.NODE_ENV = 'production'
+    process.env.NIBHRITO_REQUIRE_LOCAL_PIN = 'true'
+
+    try {
+      const protectedApp = createApp()
+      const attempts = await Promise.all([
+        request(protectedApp).post('/api/profile/setup').send({ pin: 'first-test-pin', name: 'First setup' }),
+        request(protectedApp).post('/api/profile/setup').send({ pin: 'second-test-pin', name: 'Second setup' }),
+      ])
+
+      expect(attempts.map((response) => response.status).sort()).toEqual([201, 409])
+      expect(await prisma.localProfile.count()).toBe(1)
+    } finally {
+      await prisma.localProfile.deleteMany()
+      if (previousNodeEnv === undefined) delete process.env.NODE_ENV
+      else process.env.NODE_ENV = previousNodeEnv
+      if (previousPinEnforcement === undefined) delete process.env.NIBHRITO_REQUIRE_LOCAL_PIN
+      else process.env.NIBHRITO_REQUIRE_LOCAL_PIN = previousPinEnforcement
+    }
+  })
+
   it('keeps message reads scoped to their owning session', async () => {
     const sessionIds: string[] = []
     try {
