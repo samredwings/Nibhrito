@@ -3,6 +3,7 @@ import type { SendMessagePayload as MessagePayload } from '../schemas/message'
 import type { SendMessagePayload as ChatPayload } from '../schemas/chat'
 import { SendMessageSchema } from '../schemas/message'
 import { SendMessageInputSchema } from '../schemas'
+import { STORY_SOURCE_CHARACTER_LIMIT, StoryCastPreviewSchema } from '../schemas/story'
 import {
   CharacterCreateSchema,
   ParticipantCreateSchema,
@@ -17,6 +18,22 @@ describe('contract schemas', () => {
     const chat: ChatPayload = { sessionId: characterId, content: 'Hello', intensity: 5 }
     expect(SendMessageSchema.parse(message)).toMatchObject({ content: 'Hello' })
     expect(SendMessageInputSchema.parse(chat)).toMatchObject({ content: 'Hello' })
+  })
+
+  it('enforces the shared imported-story character limit at the API boundary', () => {
+    const storyText = 'x'.repeat(STORY_SOURCE_CHARACTER_LIMIT)
+    const parsed = StoryCastPreviewSchema.parse({
+      mode: 'IMPORT',
+      title: 'The Far Bank',
+      storyText,
+    })
+    expect(parsed.storyText).toHaveLength(8_000)
+    expect(parsed.allowExternalProcessing).toBe(false)
+    expect(() => StoryCastPreviewSchema.parse({
+      mode: 'IMPORT',
+      title: 'Too long',
+      storyText: storyText + 'x',
+    })).toThrow()
   })
 
   it('caps client-supplied corpus context', () => {
