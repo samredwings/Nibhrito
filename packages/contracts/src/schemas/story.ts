@@ -22,6 +22,7 @@ export const StoryCastPreviewSchema = z.discriminatedUnion('mode', [
     premise: z.string().max(4000).optional(),
     narration: z.string().max(100).default('Third person'),
     language: z.string().max(10).default('en'),
+    allowExternalProcessing: z.boolean().default(false),
   }),
 ])
 
