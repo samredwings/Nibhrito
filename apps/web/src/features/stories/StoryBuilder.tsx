@@ -100,16 +100,13 @@ export default function StoryBuilder({ initialCharacterIds = [], initialMode }: 
       premise,
       narration,
       language,
+      allowExternalProcessing: storyDataSharingConfirmed,
     }
   }
 
   async function analyzeStory(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault()
     if (!charactersLoaded || busy) return
-    if (method === 'import' && !storyDataSharingConfirmed) {
-      setError('Confirm how imported story text is processed before continuing, or choose a local AI provider.')
-      return
-    }
     setBusy(true)
     setError(null)
     setStatus('Finding the characters in your story…')
@@ -256,7 +253,7 @@ export default function StoryBuilder({ initialCharacterIds = [], initialMode }: 
           onToken() { setStatus('Writing the opening scene…') },
           onDone() { resolve({ ok: true }) },
           onError(failure) { resolve({ ok: false, message: failure.message }) },
-        }, corpusChunks, method !== 'import' || storyDataSharingConfirmed)
+        }, corpusChunks, storyDataSharingConfirmed)
       })
 
       if (outcome.ok) {
@@ -302,7 +299,7 @@ export default function StoryBuilder({ initialCharacterIds = [], initialMode }: 
 
       <section className="story-builder-panel story-method-panel" aria-label="Choose story creation method">
         <div className="story-method-tabs">
-          <button type="button" className={method === 'generate' ? 'is-active' : ''} aria-pressed={method === 'generate'} onClick={() => { setMethod('generate'); setStage('details'); setStoryCharacters([]); setError(null) }}><span>✦</span><strong>Generate a story</strong><small>Start with an idea</small></button>
+          <button type="button" className={method === 'generate' ? 'is-active' : ''} aria-pressed={method === 'generate'} onClick={() => { setMethod('generate'); setStage('details'); setStoryCharacters([]); setStoryDataSharingConfirmed(false); setError(null) }}><span>✦</span><strong>Generate a story</strong><small>Start with an idea</small></button>
           <button type="button" className={method === 'import' ? 'is-active' : ''} aria-pressed={method === 'import'} onClick={() => { setMethod('import'); setStage('details'); setStoryCharacters([]); setStoryDataSharingConfirmed(false); setError(null) }}><span>↥</span><strong>Import a story</strong><small>Continue existing writing</small></button>
         </div>
 
@@ -332,10 +329,11 @@ export default function StoryBuilder({ initialCharacterIds = [], initialMode }: 
                 <label htmlFor="imported-story">Or paste your story</label>
                 <textarea id="imported-story" value={importedText} onChange={(event) => { setImportedText(event.target.value); setStoryCharacters([]); setStoryDataSharingConfirmed(false) }} rows={12} maxLength={MAX_STORY_SOURCE_CHARACTERS} placeholder="Paste the story whose characters you want to assign…" />
                 <p className="story-character-limit">{importedText.length.toLocaleString('en-US')} / {MAX_STORY_SOURCE_CHARACTERS.toLocaleString('en-US')} characters.</p>
-                <p className="story-privacy-note">Character extraction and story continuation send this text to the selected AI provider. A cloud provider processes it outside this device; choose a local provider to keep it local.</p>
-                <label className="story-privacy-confirm"><input type="checkbox" checked={storyDataSharingConfirmed} onChange={(event) => setStoryDataSharingConfirmed(event.target.checked)} /> I understand how imported story text is processed.</label>
               </>
             )}
+
+            <p className="story-privacy-note">Story details, character-extraction requests, and the opening prompt are sent to the configured AI provider. Cloud providers process them outside this device; local providers run on the configured local service.</p>
+            <label className="story-privacy-confirm"><input type="checkbox" checked={storyDataSharingConfirmed} onChange={(event) => setStoryDataSharingConfirmed(event.target.checked)} /> I allow this story content to be processed by a cloud AI provider.</label>
 
             <section className="story-opening-controls" aria-labelledby="story-opening-heading">
               <div className="story-opening-heading"><p className="eyebrow">SCENE DIRECTION</p><h3 id="story-opening-heading">Shape the opening moment</h3><p>Optional details guide the first scene. Leave anything blank to let the story find its own direction.</p></div>
