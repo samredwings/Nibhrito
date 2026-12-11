@@ -26,11 +26,18 @@ export function selectApprovedCorpusChunks(
   const approved = entries.filter((entry) => entry.approved && entry.reviewStatus === 'approved')
   if (!query.trim() || approved.length === 0) return []
 
-  const textById = new Map(approved.map((entry) => [entry.id, entryText(entry)]))
-  const idByText = new Map([...textById.entries()].map(([id, text]) => [text, id]))
+  const idsByText = new Map<string, string[]>()
+  const entriesById = new Map(approved.map((entry) => [entry.id, entry]))
+  const excerpts = approved.map((entry) => {
+    const text = entryText(entry)
+    const ids = idsByText.get(text) ?? []
+    ids.push(entry.id)
+    idsByText.set(text, ids)
+    return text
+  })
   const matches = retrieveCorpusExcerpts(
     query,
-    [...textById.values()],
+    excerpts,
     MAX_CHUNKS,
     undefined,
     approved,
@@ -39,9 +46,12 @@ export function selectApprovedCorpusChunks(
   const chunks: CorpusChunk[] = []
   let totalChars = 0
   for (const match of matches) {
-    const id = idByText.get(match.text)
+    // Retrieval returns excerpt text, not source indexes. Consume IDs in the
+    // same order as the indexed excerpts so identical text cannot collapse to
+    // the last ID in a text-to-ID map.
+    const id = idsByText.get(match.text)?.shift()
     if (!id || totalChars + match.text.length > MAX_TOTAL_CHARS) continue
-    const entry = approved.find((item) => item.id === id)
+    const entry = entriesById.get(id)
     if (!entry) continue
     chunks.push({
       id,
