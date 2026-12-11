@@ -1,4 +1,6 @@
-export const MAX_STORY_SOURCE_CHARACTERS = 17_000
+import { STORY_SOURCE_CHARACTER_LIMIT } from '@nibhrito/contracts'
+
+export const MAX_STORY_SOURCE_CHARACTERS = STORY_SOURCE_CHARACTER_LIMIT
 
 export interface StoryCharacterReference {
   id: string
