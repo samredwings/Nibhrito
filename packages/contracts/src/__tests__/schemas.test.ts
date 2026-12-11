@@ -27,6 +27,8 @@ describe('contract schemas', () => {
       title: 'The Far Bank',
       storyText,
     })
+    expect(parsed.mode).toBe('IMPORT')
+    if (parsed.mode !== 'IMPORT') throw new Error('Expected an imported-story payload.')
     expect(parsed.storyText).toHaveLength(8_000)
     expect(parsed.allowExternalProcessing).toBe(false)
     expect(() => StoryCastPreviewSchema.parse({
