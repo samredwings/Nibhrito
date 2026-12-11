@@ -39,6 +39,18 @@ describe('approved corpus retrieval', () => {
     })
   })
 
+  it('preserves distinct source IDs when approved entries have identical excerpt text', () => {
+    const chunks = selectApprovedCorpusChunks('rain', [
+      entry('first-approved-entry', true, 'approved'),
+      entry('second-approved-entry', true, 'approved'),
+    ])
+
+    expect(chunks.map((chunk) => chunk.id)).toEqual([
+      'first-approved-entry',
+      'second-approved-entry',
+    ])
+  })
+
   it('caps the number of retrieved entries and total prompt size', () => {
     const entries = Array.from({ length: 12 }, (_, index) => ({
       ...entry(`entry-${index}`, true, 'approved'),
