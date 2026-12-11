@@ -207,7 +207,7 @@ export const api = {
   createSession: (input: { title: string; mode: SessionMode; language: string; characterIds: string[]; characterDisplayNames?: string[]; userCharacterId?: string; userCharacterName?: string }) =>
     request<SessionSummary>('/sessions', { method: 'POST', body: JSON.stringify(input) }),
 
-  async streamReply(sessionId: string, content: string, handlers: StreamHandlers, corpusChunks: CorpusChunk[] = [], allowExternalProcessing = true): Promise<void> {
+  async streamReply(sessionId: string, content: string, handlers: StreamHandlers, corpusChunks: CorpusChunk[] = [], allowExternalProcessing = false): Promise<void> {
     let response: Response
     try {
       response = await fetch(apiUrl(`/sessions/${encodeURIComponent(sessionId)}/messages`), {
