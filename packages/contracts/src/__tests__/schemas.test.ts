@@ -20,6 +20,21 @@ describe('contract schemas', () => {
     expect(SendMessageInputSchema.parse(chat)).toMatchObject({ content: 'Hello' })
   })
 
+  it('keeps the client chat contract aligned with provider and consent fields accepted by the API', () => {
+    const parsed = SendMessageInputSchema.parse({
+      sessionId: characterId,
+      content: 'Continue the scene.',
+      providerId: characterId,
+      allowExternalProcessing: false,
+    })
+
+    expect(parsed).toMatchObject({
+      providerId: characterId,
+      allowExternalProcessing: false,
+      intensity: 5,
+    })
+  })
+
   it('enforces the shared imported-story character limit at the API boundary', () => {
     const storyText = 'x'.repeat(STORY_SOURCE_CHARACTER_LIMIT)
     const parsed = StoryCastPreviewSchema.parse({
