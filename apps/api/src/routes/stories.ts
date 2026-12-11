@@ -18,7 +18,7 @@ router.post('/cast', async (req, res) => {
   if (requiresExternalProcessingConsent(resolution.dataLeftDevice, input.data.allowExternalProcessing)) {
     res.status(428).json({
       error: 'EXTERNAL_PROCESSING_CONFIRMATION_REQUIRED',
-      message: 'This story content would be processed outside this device. Allow cloud processing to continue, or use a configured local provider.',
+      message: 'This story content would be processed outside this device. Allow off-device processing to continue, or use a configured on-device provider.',
     })
     return
   }
