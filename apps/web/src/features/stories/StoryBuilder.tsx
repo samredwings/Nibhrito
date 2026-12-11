@@ -332,7 +332,7 @@ export default function StoryBuilder({ initialCharacterIds = [], initialMode }: 
               </>
             )}
 
-            <p className="story-privacy-note">Story details, character-extraction requests, and the opening prompt are sent to the configured AI provider. Cloud providers process them outside this device; local providers run on the configured local service.</p>
+            <p className="story-privacy-note">Story details, character-extraction requests, and the opening prompt are sent to the configured AI provider. A provider running outside this device processes them remotely; an on-device provider keeps them local.</p>
             <label className="story-privacy-confirm"><input type="checkbox" checked={storyDataSharingConfirmed} onChange={(event) => setStoryDataSharingConfirmed(event.target.checked)} /> I allow this story content to be processed by a cloud AI provider.</label>
 
             <section className="story-opening-controls" aria-labelledby="story-opening-heading">
