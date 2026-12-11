@@ -73,6 +73,8 @@ footer { margin: 64px 0 30px; padding-top: 20px; border-top: 1px solid var(--lin
 .chat-composer button:hover:not(:disabled), .chat-pin-form button:hover:not(:disabled) { transform: translateY(-1px); }
 .chat-composer button:disabled, .chat-pin-form button:disabled { opacity: .35; cursor: not-allowed; }
 .chat-composer-hint { width: min(820px, 100%); margin: 8px auto 0; color: #788477; font-size: 10px; text-align: center; }
+.chat-external-consent { display: flex; align-items: flex-start; gap: 9px; width: min(820px, 100%); margin: 0 auto 10px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.chat-external-consent input[type="checkbox"] { flex: 0 0 auto; margin: 2px 0 0; accent-color: var(--accent); }
 .chat-button-spinner { width: 15px; height: 15px; border: 2px solid #17211766; border-top-color: #172117; border-radius: 50%; animation: chat-spin .7s linear infinite; }
 @keyframes chat-spin { to { transform: rotate(360deg); } }
 .chat-error { color: #e7a09a; font-size: 12px; }
