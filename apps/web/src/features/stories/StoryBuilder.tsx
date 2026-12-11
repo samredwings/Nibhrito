@@ -6,6 +6,7 @@ import ApiConnectionForm from '../../components/network/ApiConnectionForm'
 import { api, type CharacterSummary, type SessionMode } from '../../lib/api'
 import { getApiBaseUrl, isApiConnectionError } from '../../lib/api-config'
 import { buildGeneratedStoryPrompt, buildImportedStoryPrompt, MAX_STORY_SOURCE_CHARACTERS } from './story-prompt'
+import { retrieveApprovedCorpusChunks } from '../corpus/retrieve-approved-corpus'
 import {
   CREATE_FROM_STORY,
   createInitialStoryCastChoices,
@@ -247,12 +248,15 @@ export default function StoryBuilder({ initialCharacterIds = [], initialMode }: 
       setCreatedSessionId(session.id)
       setStatus('Writing the opening scene…')
 
+      // Match follow-up chat behavior: inject only locally approved corpus entries
+      // selected for this prompt. Retrieval gracefully returns [] when local storage is unavailable.
+      const corpusChunks = await retrieveApprovedCorpusChunks(prompt)
       const outcome = await new Promise<{ ok: true } | { ok: false; message: string }>((resolve) => {
         void api.streamReply(session.id, prompt, {
           onToken() { setStatus('Writing the opening scene…') },
           onDone() { resolve({ ok: true }) },
           onError(failure) { resolve({ ok: false, message: failure.message }) },
-        }, [], method !== 'import' || storyDataSharingConfirmed)
+        }, corpusChunks, method !== 'import' || storyDataSharingConfirmed)
       })
 
       if (outcome.ok) {
