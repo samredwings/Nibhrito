@@ -169,7 +169,7 @@ describe('external processing consent', () => {
 
       expect(response.status).toBe(503)
       expect(response.body.error).toBe('INTERNAL')
-      expect(response.body.message).toContain('GGUF is unavailable')
+      expect(response.body.message).toContain('provider is unavailable')
       expect(await prisma.message.count({ where: { sessionId: session.id } })).toBe(1)
     } finally {
       await prisma.message.deleteMany({ where: { sessionId: session.id } })
