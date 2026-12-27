@@ -16,19 +16,19 @@ export function normalizeApiBaseUrl(value: string): string {
   try {
     url = new URL(trimmed)
   } catch {
-    throw new Error('Enter a valid server URL ending in /api.')
+    throw new ApiConfigurationError('Enter a valid server URL ending in /api.')
   }
 
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    throw new Error('The server URL must use http:// or https://.')
+    throw new ApiConfigurationError('The server URL must use http:// or https://.')
   }
   if (url.username || url.password || url.search || url.hash) {
-    throw new Error('The server URL cannot contain credentials, a query, or a fragment.')
+    throw new ApiConfigurationError('The server URL cannot contain credentials, a query, or a fragment.')
   }
 
   const pathname = url.pathname.replace(/\/+$/, '')
   if (!pathname.endsWith('/api')) {
-    throw new Error('The server URL must end in /api.')
+    throw new ApiConfigurationError('The server URL must end in /api.')
   }
 
   return url.origin + pathname

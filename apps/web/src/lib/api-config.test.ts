@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { resolveApiBaseUrl, normalizeApiBaseUrl, verifyApiBaseUrl } from './api-config'
+import { ApiConfigurationError, isApiConnectionError, resolveApiBaseUrl, normalizeApiBaseUrl, verifyApiBaseUrl } from './api-config'
 
 describe('API configuration', () => {
   it('does not use a loopback build URL on a native device', () => {
@@ -28,6 +28,18 @@ describe('API configuration', () => {
 
   it('rejects API URLs that do not end in /api', () => {
     expect(() => normalizeApiBaseUrl('http://192.168.1.20:3001')).toThrow('must end in /api')
+  })
+
+  it('treats an invalid saved API URL as recoverable connection setup', () => {
+    let error: unknown
+    try {
+      resolveApiBaseUrl({ nativePlatform: true, storedValue: 'not a URL' })
+    } catch (cause) {
+      error = cause
+    }
+
+    expect(error).toBeInstanceOf(ApiConfigurationError)
+    expect(isApiConnectionError(error)).toBe(true)
   })
 })
 

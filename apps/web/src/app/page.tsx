@@ -27,6 +27,7 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [connectionRequired, setConnectionRequired] = useState(false)
+  const [showServerSettings, setShowServerSettings] = useState(false)
   const [connectionRetry, setConnectionRetry] = useState(0)
   const [accessGranted, setAccessGranted] = useState(false)
 
@@ -60,13 +61,13 @@ export default function HomePage() {
 
   return (
     <main className="shell">
-      <header className="topbar"><Link className="brand" href="/">Nibhrito</Link><nav className="workspace-nav" aria-label="Workspace"><a className="character-create-link" href="/characters/">Character library</a><a className="character-create-link" href={corpusHref}>Bengali Corpus</a><a className="character-create-link" href="/characters/new/">＋ Create character</a><span className="local-label">Private · local-first</span></nav></header>
+      <header className="topbar"><Link className="brand" href="/">Nibhrito</Link><nav className="workspace-nav" aria-label="Workspace"><a className="character-create-link" href="/characters/">Character library</a><a className="character-create-link" href={corpusHref}>Bengali Corpus</a><a className="character-create-link" href="/characters/new/">＋ Create character</a>{accessGranted ? <button className="server-settings-toggle" type="button" onClick={() => setShowServerSettings((visible) => !visible)}>{showServerSettings ? 'Hide server setup' : 'Change server'}</button> : null}<span className="local-label">Private · local-first</span></nav></header>
       <section className="hero">
         <p className="eyebrow">YOUR STORIES, CONTINUED</p>
         <h1>Every story has a place to return to.</h1>
         <p className="intro">Your sessions and their continuity, collected in one private workspace.</p>
       </section>
-      {connectionRequired ? <ApiConnectionForm onConnected={() => setConnectionRetry((value) => value + 1)} /> : null}
+      {connectionRequired || showServerSettings ? <ApiConnectionForm onConnected={() => { setShowServerSettings(false); setConnectionRetry((value) => value + 1) }} /> : null}
       {accessGranted ? <ProviderSettings apiBaseUrl={getApiBaseUrl()} /> : null}
       <section className="sessions" aria-labelledby="sessions-heading">
         <div className="section-heading">
