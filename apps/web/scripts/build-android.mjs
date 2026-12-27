@@ -6,6 +6,15 @@ const appRoot = process.cwd();
 const androidRoot = resolve(appRoot, 'android');
 const isWindows = process.platform === 'win32';
 const pnpm = isWindows ? 'pnpm.cmd' : 'pnpm';
+const python = isWindows ? 'python' : 'python3';
+const requiredExportFiles = [
+  'index.html',
+  'characters/index.html',
+  'characters/new/index.html',
+  'characters/edit/index.html',
+  'corpus/index.html',
+  'sessions/view/index.html',
+];
 
 async function exists(path) {
   try { await access(path); return true; }
@@ -25,11 +34,21 @@ function run(command, args, cwd) {
 }
 
 const androidExists = await exists(androidRoot);
+for (const file of requiredExportFiles) {
+  if (!(await exists(resolve(appRoot, 'dist', file)))) {
+    throw new Error(`Static app export is missing dist/${file}. Run the web build before building Android.`);
+  }
+}
+
 console.log(androidExists
   ? 'Synchronizing the existing Capacitor Android project…'
   : 'Creating the Capacitor Android project for this checkout…');
 
 run(pnpm, ['exec', 'cap', androidExists ? 'sync' : 'add', 'android'], appRoot);
+run(python, [
+  resolve(appRoot, '../../scripts/enable-android-local-http.py'),
+  resolve(androidRoot, 'app/src/main/AndroidManifest.xml'),
+], appRoot);
 run(
   isWindows ? 'gradlew.bat' : './gradlew',
   ['assembleDebug'],

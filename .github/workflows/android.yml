@@ -49,14 +49,18 @@ jobs:
       - name: Verify static export files
         run: |
           test -s apps/web/dist/index.html
+          test -s apps/web/dist/characters/index.html
+          test -s apps/web/dist/characters/new/index.html
+          test -s apps/web/dist/characters/edit/index.html
+          test -s apps/web/dist/corpus/index.html
           test -s apps/web/dist/sessions/view/index.html
-          echo "Static Capacitor bundle verified: dist/index.html and dist/sessions/view/index.html"
+          echo "Static Capacitor bundle verified: home, character, corpus, and session routes"
       - name: Add Android platform
         run: pnpm --filter @nibhrito/web exec cap add android
-      - name: Enable HTTP for configured local API on debug APK
-        run: python3 scripts/enable-android-local-http.py apps/web/android/app/src/main/AndroidManifest.xml
       - name: Sync Capacitor Android
         run: pnpm --filter @nibhrito/web exec cap sync android
+      - name: Enable HTTP for configured local API on debug APK
+        run: python3 scripts/enable-android-local-http.py apps/web/android/app/src/main/AndroidManifest.xml
       - name: Assemble debug APK
         run: chmod +x apps/web/android/gradlew && cd apps/web/android && ./gradlew assembleDebug
       - name: Verify debug APK

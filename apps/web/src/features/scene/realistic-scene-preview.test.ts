@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 
 const preview = readFileSync('src/features/scene/RealisticScenePreview.tsx', 'utf8')
 const stage = readFileSync('src/features/scene/CarnalRouletteStage.tsx', 'utf8')
+const packagedCarnalCss = readFileSync('public/carnal-roulette/css/main.css', 'utf8')
+const packagedCarnalHtml = readFileSync('public/carnal-roulette/index.html', 'utf8')
 
 describe('realistic scene preview integration', () => {
   it('lazy-loads the existing Three.js dependency only after the client component mounts', () => {
@@ -44,5 +46,12 @@ describe('realistic scene preview integration', () => {
     expect(stage).not.toContain('canLaunchLegacyCarnalRoulette')
     expect(stage).not.toContain('likenessConsentConfirmed')
     expect(stage).not.toContain('adultCastEligible')
+  })
+
+  it('keeps the packaged legacy runtime self-contained', () => {
+    expect(packagedCarnalCss).not.toContain('fonts.googleapis.com')
+    expect(packagedCarnalCss).not.toContain('@import')
+    expect(packagedCarnalHtml).not.toContain('cdnjs.cloudflare.com')
+    expect(packagedCarnalHtml).not.toContain('cdn.jsdelivr.net')
   })
 })
