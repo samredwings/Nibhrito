@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { buildRoleplayInstructions, type CharacterRoleplayProfile } from './roleplay-profile'
 
@@ -11,10 +12,6 @@ const profile: CharacterRoleplayProfile = {
   pacing: 'Slow-burn',
   narrationStyle: 'Dialogue-led',
   perspective: 'First-person (character voice)',
-  adultContent: 'Explicit only when invited',
-  consentApproach: 'Ask before escalation',
-  hardLimits: 'Never ignore a stop request',
-  softBoundaries: 'Check in around new dynamics',
   notes: 'Speaks with dry humour',
   stayInCharacter: true,
   proactiveHooks: true,
@@ -38,11 +35,22 @@ describe('buildRoleplayInstructions', () => {
     expect(instructions).toContain('Character role: An old custom role')
   })
 
-  it('keeps user agency and consent boundaries in the generated character directions', () => {
+  it('preserves roleplay performance and user-controlled character agency', () => {
     const instructions = buildRoleplayInstructions(profile)
 
-    expect(instructions).toContain('Hard limits (never cross): Never ignore a stop request')
-    expect(instructions).toContain('Never assume consent')
+    expect(instructions).toContain('Stay in character')
     expect(instructions).toContain('Never write the user character’s dialogue')
+    expect(instructions).not.toMatch(/consent|hard limits|soft boundaries|adult-content preference/i)
+  })
+})
+
+describe('RoleplayProfileForm', () => {
+  it('keeps age and consent safeguard controls out of the active character studio', () => {
+    const source = readFileSync('src/features/character/RoleplayProfileForm.tsx', 'utf8')
+
+    expect(source).not.toMatch(/18\+|adult fiction only|adult roleplay preferences|age eligibility|adult confirmation/i)
+    expect(source).not.toMatch(/consent|hard limits|soft boundaries|adultContent|consentApproach|hardLimits|softBoundaries/i)
+    expect(source).toContain('Additional roleplay instructions')
+    expect(source).toContain('value={notes}')
   })
 })

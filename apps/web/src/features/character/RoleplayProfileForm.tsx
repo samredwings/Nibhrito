@@ -53,16 +53,12 @@ export function RoleplayProfileForm() {
   const [pacing, setPacing] = useState('Slow-burn')
   const [narrationStyle, setNarrationStyle] = useState('Balanced')
   const [perspective, setPerspective] = useState('First-person (character voice)')
-  const [adultContent, setAdultContent] = useState('Explicit only when invited')
-  const [consentApproach, setConsentApproach] = useState('Ask before escalation')
   const [voiceStyle, setVoiceStyle] = useState('')
   const [backstory, setBackstory] = useState('')
   const [scenario, setScenario] = useState('')
   const [greeting, setGreeting] = useState('')
   const [exampleDialogue, setExampleDialogue] = useState('')
   const [keyMemories, setKeyMemories] = useState('')
-  const [hardLimits, setHardLimits] = useState('')
-  const [softBoundaries, setSoftBoundaries] = useState('')
   const [notes, setNotes] = useState('')
   const [stayInCharacter, setStayInCharacter] = useState(true)
   const [proactiveHooks, setProactiveHooks] = useState(true)
@@ -143,10 +139,6 @@ export function RoleplayProfileForm() {
         pacing,
         narrationStyle,
         perspective,
-        adultContent,
-        consentApproach,
-        hardLimits,
-        softBoundaries,
         notes,
         stayInCharacter,
         proactiveHooks,
@@ -218,7 +210,7 @@ export function RoleplayProfileForm() {
           <span className="character-success-mark" aria-hidden="true">✓</span>
           <p className="eyebrow">PROFILE SAVED</p>
           <h1>{savedCharacter.name} is ready.</h1>
-          <p className="intro">The role, voice, pacing, and boundary instructions are now part of this character’s generation context.</p>
+          <p className="intro">The role, voice, pacing, and performance instructions are now part of this character’s generation context.</p>
           <div className="character-success-actions">
             <button className="character-submit" type="button" onClick={() => void startRoleplay()} disabled={starting}>
               {starting ? 'Opening…' : 'Start roleplay →'}
@@ -239,16 +231,16 @@ export function RoleplayProfileForm() {
       </header>
 
       <section className="character-hero">
-        <p className="eyebrow">CHARACTER STUDIO · ADULT FICTION ONLY</p>
+        <p className="eyebrow">CHARACTER STUDIO</p>
         <h1>Build someone who feels real.</h1>
-        <p className="intro">Define the role, rhythm, voice, and boundaries once. Nibhrito will carry those instructions into every reply.</p>
+        <p className="intro">Define the role, rhythm, voice, and behavior once. Nibhrito will carry those instructions into every reply.</p>
       </section>
 
       <section className="character-template-panel" aria-label="Gym and fitness character starter dataset">
         <div className="character-template-copy">
           <p className="eyebrow">STARTER DATASET · HUGGING FACE</p>
           <h2>Gym &amp; fitness character</h2>
-          <p>Fill in a randomized name, appearance, personality, training setting, and opening line. Every field stays editable. Age eligibility and adult confirmation controls are parked outside the active flow.</p>
+          <p>Fill in a randomized name, appearance, personality, training setting, and opening line. Every field stays editable.</p>
           <p className="character-template-source">Adapted from the <a href={GYM_CHARACTER_DATASET_SOURCE.url} target="_blank" rel="noreferrer">DeepSite Project on Hugging Face</a>.</p>
         </div>
         <button className="character-template-button" type="button" onClick={applyGymCharacterStarter}>
@@ -440,6 +432,10 @@ export function RoleplayProfileForm() {
             <label><input type="checkbox" checked={stayInCharacter} onChange={(event) => setStayInCharacter(event.target.checked)} /><span><strong>Stay in character</strong><small>Keep voice, history, and emotional continuity consistent.</small></span></label>
             <label><input type="checkbox" checked={proactiveHooks} onChange={(event) => setProactiveHooks(event.target.checked)} /><span><strong>Initiate natural scene hooks</strong><small>Ask questions and introduce small actions without forcing outcomes.</small></span></label>
           </div>
+          <label className="character-field character-field-wide">
+            <span>Additional roleplay instructions <em>optional</em></span>
+            <textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows={3} maxLength={3000} placeholder="Specific mannerisms, recurring behaviours, setting rules, or role-specific details…" />
+          </label>
         </section>
 
         <section className="character-card">
@@ -464,47 +460,9 @@ export function RoleplayProfileForm() {
           </div>
         </section>
 
-        <section className="character-card">
-          <div className="character-section-heading">
-            <div><span className="character-step">07</span><div><h2>Adult roleplay preferences</h2><p>Set the content ceiling; a scene still needs its own clear invitation and consent.</p></div></div>
-            <span className="character-18">18+</span>
-          </div>
-          <div className="character-grid">
-            <label className="character-field">
-              <span>Content preference</span>
-              <select value={adultContent} onChange={(event) => setAdultContent(event.target.value)}>
-                <option>Off — keep it non-sexual</option>
-                <option>Suggestive only — fade to black</option>
-                <option>Explicit only when invited</option>
-              </select>
-            </label>
-            <label className="character-field">
-              <span>Consent style</span>
-              <select value={consentApproach} onChange={(event) => setConsentApproach(event.target.value)}>
-                <option>Ask before escalation</option>
-                <option>Check in at major shifts</option>
-                <option>Use only clear, explicit cues</option>
-              </select>
-            </label>
-            <label className="character-field">
-              <span>Hard limits <em>optional</em></span>
-              <textarea value={hardLimits} onChange={(event) => setHardLimits(event.target.value)} rows={3} maxLength={1500} placeholder="Absolute no-go topics or actions. These are never crossed." />
-            </label>
-            <label className="character-field">
-              <span>Soft boundaries <em>optional</em></span>
-              <textarea value={softBoundaries} onChange={(event) => setSoftBoundaries(event.target.value)} rows={3} maxLength={1500} placeholder="Topics that need a check-in or a slower approach." />
-            </label>
-            <label className="character-field character-field-wide">
-              <span>Additional roleplay instructions <em>optional</em></span>
-              <textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows={3} maxLength={3000} placeholder="Specific mannerisms, recurring behaviours, setting rules, or role-specific details…" />
-            </label>
-          </div>
-          <p className="character-safety-note">Hard limits are treated as absolute. The character will not decide your dialogue, thoughts, feelings, consent, or actions, and will pause when a cue is unclear.</p>
-        </section>
-
         <section className="character-card character-final-card">
           <div className="character-section-heading">
-            <div><span className="character-step">08</span><div><h2>Save the character</h2><p>Profile instructions are stored with the character and included in future replies.</p></div></div>
+            <div><span className="character-step">07</span><div><h2>Save the character</h2><p>Profile instructions are stored with the character and included in future replies.</p></div></div>
           </div>
           {error ? <p className="character-error" role="alert">{error}</p> : null}
           <button className="character-submit" type="submit" disabled={busy || portraitBusy || !name.trim() || !isValidCharacterTags(tags)}>

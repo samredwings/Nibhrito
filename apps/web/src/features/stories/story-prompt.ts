@@ -62,7 +62,7 @@ export function buildGeneratedStoryPrompt(input: GeneratedStoryPromptInput): str
     `Begin a new story titled "${title}".`,
     ...details,
     `The cast is ${names}. These are already saved characters attached to this story. Use their existing profiles, personalities, histories and voices; do not create, rename or replace them.`,
-    input.userCharacterName ? `The user is playing ${input.userCharacterName}. This is the user's character: never write their dialogue, thoughts, feelings, choices, consent, or actions. Leave their next move to the user.` : '',
+    input.userCharacterName ? `The user is playing ${input.userCharacterName}. This is the user's character: never write their dialogue, thoughts, feelings, choices or actions. Leave their next move to the user.` : '',
     'Write an engaging opening scene that introduces the setting and gives the selected cast a meaningful reason to interact. Keep the characters distinct and consistent with their saved profiles. Do not summarize the prompt; begin the story itself.',
   ].join('\n')
 }
@@ -79,7 +79,7 @@ export function buildImportedStoryPrompt(input: ImportedStoryPromptInput): strin
 
   return [
     `Continue the imported story "${title}" using ${names}. These are already saved characters attached to this story. Use their existing profiles, personalities, histories and voices; do not create, rename or replace them.`,
-    input.userCharacterName ? `The user is playing ${input.userCharacterName}. Never write their dialogue, thoughts, feelings, choices, consent, or actions; leave their next move to the user.` : '',
+    input.userCharacterName ? `The user is playing ${input.userCharacterName}. Never write their dialogue, thoughts, feelings, choices or actions; leave their next move to the user.` : '',
     input.openingLocation?.trim() ? `Continue at this requested location: ${input.openingLocation.trim()}.` : '',
     input.openingBeat?.trim() ? `Honor this requested next beat: ${input.openingBeat.trim()}.` : '',
     input.openingTension?.trim() ? `Build toward or preserve this immediate tension: ${input.openingTension.trim()}.` : '',

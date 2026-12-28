@@ -165,10 +165,6 @@ export default function StoryBuilder({ initialCharacterIds = [], initialMode }: 
   async function startStory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy || !charactersLoaded || storyCharacters.length === 0) return
-    if (method === 'import' && !storyDataSharingConfirmed) {
-      setError('Confirm how imported story text is processed before continuing, or choose a local AI provider.')
-      return
-    }
     setBusy(true)
     setError(null)
     setStatus('Preparing the character cast…')
@@ -217,7 +213,7 @@ export default function StoryBuilder({ initialCharacterIds = [], initialMode }: 
           name: `${title.trim() || 'Story'} Narrator`.slice(0, 200),
           personality: 'A clear, unobtrusive narrator who keeps scenes moving and portrays supporting characters consistently.',
           backstory: `Narrates the world and supporting cast for this story: ${storyContext || title}.`,
-          roleplayInstructions: 'Narrate the world and all supporting characters. Never write or decide the user-controlled character’s dialogue, thoughts, feelings, choices, consent, or actions.',
+          roleplayInstructions: 'Narrate the world and all supporting characters. Never write or decide the user-controlled character’s dialogue, thoughts, feelings, choices or actions.',
           language,
         })
         participantIds.push(narrator.id)

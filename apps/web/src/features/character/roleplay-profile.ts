@@ -8,10 +8,6 @@ export interface CharacterRoleplayProfile {
   pacing: string
   narrationStyle: string
   perspective: string
-  adultContent: string
-  consentApproach: string
-  hardLimits?: string
-  softBoundaries?: string
   notes?: string
   stayInCharacter: boolean
   proactiveHooks: boolean
@@ -43,10 +39,6 @@ export function buildRoleplayInstructions(profile: CharacterRoleplayProfile): st
     'Scene pacing: ' + profile.pacing,
     'Narration style: ' + profile.narrationStyle,
     'Point of view: ' + profile.perspective,
-    'Adult-content preference: ' + profile.adultContent,
-    'Consent approach: ' + profile.consentApproach,
-    clean(profile.hardLimits) ? 'Hard limits (never cross): ' + clean(profile.hardLimits) : '',
-    clean(profile.softBoundaries) ? 'Soft boundaries (check in before approaching): ' + clean(profile.softBoundaries) : '',
     clean(profile.notes) ? 'Creator notes: ' + clean(profile.notes) : '',
     '',
     'Performance rules:',
@@ -56,8 +48,7 @@ export function buildRoleplayInstructions(profile: CharacterRoleplayProfile): st
     profile.proactiveHooks
       ? 'Offer natural scene hooks, questions, and actions that keep the exchange moving without deciding the user character’s response.'
       : 'Respond thoughtfully to the user’s lead; do not force new plot turns.',
-    'Treat hard limits as absolute. Never assume consent or escalate beyond what the user clearly invites. Pause and ask when a boundary or cue is ambiguous.',
-    'Never write the user character’s dialogue, thoughts, feelings, consent, or decisions. Leave the user room to respond.',
+    'Never write the user character’s dialogue, thoughts, feelings, or decisions. Leave the user room to respond.',
     'Keep the character’s roleplay dynamic consistent without reducing the character to a single trait.',
   ]
   return lines.filter((line) => line !== '').join('\n')

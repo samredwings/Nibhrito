@@ -11,6 +11,12 @@ The earlier PIN parking decision is historical and was superseded on 2026-12-08.
 - [x] Refuse non-loopback API startup unless PIN enforcement is enabled and a profile PIN already exists.
 - [ ] Multi-user accounts, distributed rate limiting, password recovery, and remote identity federation remain out of scope.
 
+## Character Studio age and roleplay-consent controls
+
+- Age eligibility, adult-content preference, consent-style, hard-limit, and soft-boundary controls are removed from the active character creation and prompt-generation flow.
+- The former controls are deferred here for a future, separately scoped product decision; character age remains ordinary profile/story data and is not validated as an eligibility gate.
+- External-provider data-sharing confirmation is separate from roleplay consent and remains active in the chat composer.
+
 ## Scene controls
 
 - Age eligibility checks are disabled; character age remains profile/story data only.

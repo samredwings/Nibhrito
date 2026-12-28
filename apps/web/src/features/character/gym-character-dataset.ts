@@ -5,7 +5,7 @@
  * Source Space revision inspected: d9b86e534e536f4ccf02c899a9c69665c5277a81
  * The Space is a static app with data embedded in index.html, not a separate
  * Hugging Face dataset repository. These entries are rewritten for Nibhrito's
- * profile fields and consent-first scene conventions.
+ * profile fields and character-performance settings.
  */
 export const GYM_CHARACTER_DATASET_SOURCE = {
   url: 'https://huggingface.co/spaces/mitdow/deepsite-project-g7pus',

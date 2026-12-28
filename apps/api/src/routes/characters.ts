@@ -18,7 +18,7 @@ async function ensureDefaultUserCharacter() {
         language: 'en',
         personality: 'The user-controlled character in a story. Their choices, words, feelings, and actions belong to the user.',
         backstory: 'Default user character. Adapt to the story role selected by the user; do not invent personal history beyond what the user provides.',
-        roleplayInstructions: 'This character is controlled by the user, not the AI. Never write their dialogue, thoughts, feelings, consent, decisions, or actions. Leave their next move open for the user.',
+        roleplayInstructions: 'This character is controlled by the user, not the AI. Never write their dialogue, thoughts, feelings, decisions, or actions. Leave their next move open for the user.',
       },
     })
   } catch (error) {

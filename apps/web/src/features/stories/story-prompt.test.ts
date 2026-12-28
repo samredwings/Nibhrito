@@ -33,6 +33,7 @@ describe('story prompts', () => {
     expect(prompt).toContain('In medias res')
     expect(prompt).toContain('The user is playing Mira')
     expect(prompt).toContain('never write their dialogue')
+    expect(prompt).not.toMatch(/consent/i)
   })
 
   it('preserves imported story text and asks the model to continue rather than restart', () => {
@@ -45,6 +46,7 @@ describe('story prompts', () => {
       openingBeat: 'Resume with the missing key being discovered.',
       openingTension: 'The ferry is about to leave.',
       openingPacing: 'Dialogue-led',
+      userCharacterName: 'Mira',
     })
 
     expect(prompt).toContain('The old ferry terminal')
@@ -56,6 +58,7 @@ describe('story prompts', () => {
     expect(prompt).toContain('Rafi')
     expect(prompt).toContain('continue')
     expect(prompt).toContain('do not restart')
+    expect(prompt).not.toMatch(/consent/i)
   })
 
   it('accepts the shared API story limit and rejects text beyond it', () => {

@@ -33,7 +33,7 @@ footer { margin: 64px 0 30px; padding-top: 20px; border-top: 1px solid var(--lin
 @media (max-width: 560px) { .hero { padding: 64px 0 50px; } .session-card { align-items: flex-start; flex-direction: column; } .local-label { font-size: 10px; } }
 
 /* Session chat */
-.chat-page { display: flex; flex-direction: column; width: 100%; height: 100dvh; min-height: 480px; overflow: hidden; background: radial-gradient(ellipse at 50% -12%, #29372b 0, var(--bg) 44rem); }
+.chat-page { display: flex; flex-direction: column; width: 100%; min-height: 100dvh; padding-bottom: 150px; overflow-x: hidden; background: radial-gradient(ellipse at 50% -12%, #29372b 0, var(--bg) 44rem); }
 .chat-header { flex: 0 0 auto; display: flex; align-items: center; gap: 16px; width: min(900px, calc(100% - 40px)); margin: 0 auto; padding: 18px 0; border-bottom: 1px solid var(--line); }
 .chat-back-link { display: grid; place-items: center; width: 38px; height: 38px; flex: 0 0 auto; border: 1px solid var(--line); border-radius: 50%; color: var(--accent); font-size: 22px; transition: background .2s ease; }
 .chat-back-link:hover { background: #29372b; }
@@ -41,7 +41,7 @@ footer { margin: 64px 0 30px; padding-top: 20px; border-top: 1px solid var(--lin
 .chat-header-kicker { display: block; margin-bottom: 4px; color: var(--accent); font-size: 9px; font-weight: 700; letter-spacing: .2em; }
 .chat-header h1 { overflow: hidden; margin: 0; font: 500 23px/1.2 'Playfair Display', Georgia, serif; text-overflow: ellipsis; white-space: nowrap; }
 .chat-session-mode { color: var(--muted); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
-.chat-scroll-area { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: #3b493c transparent; }
+.chat-scroll-area { flex: 1 0 220px; min-height: 220px; max-height: 42dvh; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: #3b493c transparent; }
 .chat-transcript { display: flex; flex-direction: column; gap: 24px; width: min(820px, calc(100% - 40px)); min-height: 100%; margin: 0 auto; padding: 36px 0 170px; }
 .chat-message { display: flex; flex-direction: column; width: fit-content; max-width: min(78%, 620px); }
 .chat-message-user { align-self: flex-end; align-items: flex-end; }
