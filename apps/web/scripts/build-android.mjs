@@ -1,8 +1,15 @@
 import { access } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
+import { configureAndroidSdk } from './android-sdk.mjs';
 
 const appRoot = process.cwd();
+const androidSdk = configureAndroidSdk();
+if (androidSdk) {
+  console.log(`Using Android SDK at ${androidSdk}`);
+} else {
+  throw new Error('Android SDK not found. Set ANDROID_HOME or ANDROID_SDK_ROOT, or install it in a standard SDK location.');
+}
 const androidRoot = resolve(appRoot, 'android');
 const isWindows = process.platform === 'win32';
 const pnpm = isWindows ? 'pnpm.cmd' : 'pnpm';
