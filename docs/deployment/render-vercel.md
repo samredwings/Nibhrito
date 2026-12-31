@@ -40,8 +40,11 @@ The normal local first-run flow remains unchanged: a loopback-only server can cr
 Create a Vercel project for this repository with:
 
 - **Root Directory:** `apps/web` (leave inclusion of files outside the root directory enabled so the pnpm workspace packages and root lockfile are available).
-- **Framework:** Next.js.
-- The checked-in `apps/web/vercel.json` supplies the workspace install command, the existing filtered build command, and `dist` as the static export directory.
+- **Framework Preset:** Other (leave the framework unset). Nibhrito is exported as a static site; do not select the Vercel Next.js adapter.
+- **Output Directory:** `dist`.
+- The checked-in `apps/web/vercel.json` supplies the workspace install command, the filtered build command, and `dist` as the static export directory.
+
+The project must use the **Other** preset because the Next.js build writes static files to `apps/web/dist`, while its Next build manifest stays in `.next`. Selecting the Next.js adapter while forcing `dist` as the output directory makes Vercel search for `dist/routes-manifest.json` and fail with `NEXT_NO_ROUTES_MANIFEST`. The current Vercel project has been configured for static output and the production routes have been smoke-tested.
 
 Set the Vercel Production Environment Variable:
 
