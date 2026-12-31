@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: nibhrito-api
+    runtime: node
+    plan: free # Hobby/preview only; use a paid plan for always-on private data workloads.
+    region: singapore
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @nibhrito/api... build
+    startCommand: pnpm --filter @nibhrito/api exec prisma migrate deploy --schema=prisma/schema.prisma && pnpm --filter @nibhrito/api start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.14.0
+      - key: NODE_ENV
+        value: production
+      - key: NIBHRITO_API_HOST
+        value: 0.0.0.0
+      - key: NIBHRITO_REQUIRE_LOCAL_PIN
+        value: "true"
+      - key: NIBHRITO_EMBEDDING_PROVIDER
+        value: hash
+      - key: DATABASE_URL
+        sync: false
+      - key: NIBHRITO_CORS_ORIGINS
+        sync: false
+      - key: NIBHRITO_INITIAL_OWNER_PIN
+        sync: false

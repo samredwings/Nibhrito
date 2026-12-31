@@ -37,6 +37,10 @@ pnpm dev
 
 The API listens on `127.0.0.1` by default and does not require a PIN on loopback. To enable trusted LAN access, first start the API on loopback and create the local PIN from the web app. Then restart the API with both `NIBHRITO_API_HOST=0.0.0.0` and `NIBHRITO_REQUIRE_LOCAL_PIN=true`. The API refuses a non-loopback bind unless PIN enforcement is enabled and a profile PIN already exists. Configure `NIBHRITO_CORS_ORIGINS` with the exact web app origin(s) used by your browser/device. The web app prompts for first-time PIN setup or unlock and sends `X-Local-PIN` only from in-memory state; reloading the page requires unlocking again. Five incorrect attempts from one client address cause a 60-second lockout.
 
+## Cloud deployment (single-owner)
+
+See [`docs/deployment/render-vercel.md`](docs/deployment/render-vercel.md) for the Render API + Supabase PostgreSQL + Vercel static frontend setup. Cloud hosting does not add user accounts or Supabase Auth: it provisions the existing single LocalProfile PIN before the public API listener starts.
+
 ## Use your OpenRouter account
 
 Nibhrito already includes an OpenRouter-compatible streaming adapter. To use your account, configure these variables on the **API server only** (not in the Next.js web app):

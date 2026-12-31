@@ -1,7 +1,6 @@
 import express, { type Express } from 'express'
 import cors from 'cors'
 import routes from './routes'
-import profile from './routes/profile'
 import { localAuth } from './middleware/auth'
 import { errorHandler } from './middleware/error'
 
@@ -48,7 +47,6 @@ export function createApp(): Express {
   // PIN enforcement is explicitly enabled for trusted LAN deployments. The
   // server startup guard refuses a non-loopback bind without this protection.
   if (process.env.NIBHRITO_REQUIRE_LOCAL_PIN === 'true') app.use('/api', localAuth)
-  app.use('/api/profile', profile)
   app.use('/api', routes)
   app.use(errorHandler)
   app.use((_req, res) => {
